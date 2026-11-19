@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# Qt Creator 本地配置
+*.user
+*.user.*
+CMakeUserPresets.json
+
+# 本地构建目录
+/build/
+/build-*/
+/cmake-build-*/
