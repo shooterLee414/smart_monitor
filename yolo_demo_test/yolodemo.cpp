@@ -21,8 +21,8 @@ bool YoloDemo::loadModel(const std::string& model_path)
 bool YoloDemo::loadImage(const std::string& file_name)
 {
     try{
-        mat = cv::imread(file_name);
-        return !mat.empty();
+        original_image = cv::imread(file_name);
+        return !original_image.empty();
     }catch(const cv::Exception& error){
         qDebug() << "照片加载失败：" << error.what();
         return false;
@@ -39,8 +39,6 @@ cv::Mat YoloDemo::resizeImage(const cv::Mat mat, int *new_height, int *new_width
     // 写会新的宽高
     *new_width = cvRound(mat.cols * rate);
     *new_height = cvRound(mat.rows * rate);
-    this->new_width = cvRound(mat.cols * rate);
-    this->new_height = cvRound(mat.rows * rate);
     // 把图片换为新的宽高
     // 先复制一份，防止直接对原片进行修改
     cv::Mat copy = mat.clone();
@@ -54,8 +52,6 @@ cv::Mat YoloDemo::resizeImage(const cv::Mat mat, int *new_height, int *new_width
     int gap_height_bottom = 640 - output_resize.rows - gap_height_top;
     *padding_height = gap_height_top;
     *padding_width = gap_width_left;
-    this->padding_width = gap_width_left;
-    this->padding_height = gap_height_top;
     // 文档参考：https://docs.opencv.org/4.13.0/dc/da3/tutorial_copyMakeBorder.html#autotoc_md658
     cv::Mat output_fill_border;
     int borderType = cv::BORDER_CONSTANT;
@@ -82,15 +78,25 @@ cv::Mat YoloDemo::infer(const cv::Mat &blob)
     return net.forward();
 }
 
-std::vector<cv::Rect> YoloDemo::detectPersonBoxes(cv::Mat result)    // 传入一个转换比例后的图像就可以
+/*
+ * detectPersonBoxes:
+ * 在这个函数中我们处理了以下几个内容
+ * 1.对原图 image 进行了缩放，调用了 resizeImage 函数
+ * 2.将缩放后的图像形式转换为 yolo26 可以识别的 blob 形式
+ * 3.将这个 blob 形式的函数传入 infer 进行训练
+ * 4.用 vector 去接收所有出现的方形框
+ */
+std::vector<cv::Rect> YoloDemo::detectPersonBoxes(const cv::Mat& image)    // 传入原图
 {
+    int new_height = 0, new_width = 0;
+    int padding_height = 0, padding_width = 0;
+    cv::Mat result = resizeImage(image, &new_height, &new_width, &padding_height, &padding_width);
     cv::Mat model_result;
     model_result = infer(changeToBlob(result));
     qDebug() << model_result.dims;
     for(size_t i = 0; i < 3; i++){
         qDebug() << model_result.size[i];
     }
-    int personCount = 0;
     // 用 vector 这个队列去接受所有的方形框，方便后续我来画图
     std::vector<cv::Rect> boxes;
     for(int i = 0; i < model_result.size[1]; i++){
@@ -100,19 +106,18 @@ std::vector<cv::Rect> YoloDemo::detectPersonBoxes(cv::Mat result)    // 传入�
         const float confidence = detection[4];
         const float classId = detection[5];
         if(classId == 0.0f && confidence >= 0.25f){
-            ++personCount;
-            boxes.push_back(mapBoxToOriginal(detection, cv::Size(mat.cols, mat.rows), cv::Size(new_width, new_height), cv::Point(padding_width, padding_height)));
+            boxes.push_back(mapBoxToOriginal(detection, image.size(), cv::Size(new_width, new_height), cv::Point(padding_width, padding_height)));
             qDebug() << "person: " << "置信度：" << confidence
                      << "框坐标：" << detection[0] << detection[1] << detection[2] << detection[3];
         }
     }
-    qDebug() << "通过筛选的人脸框候选数量" << personCount;
+    qDebug() << "通过筛选的人体框候选数量" << boxes.size();
     return boxes;
 }
 
 cv::Rect YoloDemo::mapBoxToOriginal(const float *detection, cv::Size originalSize, cv::Size resizedSize, cv::Point padding)
 {
-    int x1 = detection[0], y1 = detection[1], x2 = detection[2], y2 = detection[3];
+    float x1 = detection[0], y1 = detection[1], x2 = detection[2], y2 = detection[3];
     int gap_left = padding.x, gap_top = padding.y;
     // 根据 padding 更新转换后的第一次坐标
     x1 = x1 - gap_left;
@@ -134,7 +139,33 @@ cv::Rect YoloDemo::mapBoxToOriginal(const float *detection, cv::Size originalSiz
     return cv::Rect(top_left, top_bottom) & image_bounds;
 }
 
-std::vector<cv::Rect> YoloDemo::drawDetection(const cv::Mat& result, cv::Size originalSize, cv::Size resizedSize, cv::Point padding)
+cv::Mat YoloDemo::drawDetection(const cv::Mat &result, std::vector<cv::Rect> &boxes)
 {
-
+    cv::Mat copy = result.clone();
+    for(const cv::Rect& box : boxes){
+        cv::rectangle(copy, box, cv::Scalar(0, 255, 0), 2);
+    }
+    return copy;
 }
+
+cv::Mat YoloDemo::yoloToDetectPerson(std::string model_path, std::string file_path)
+{
+    // 确认模型和照片是否成功读取
+    if(loadModel(model_path) == false){
+        qDebug() << "ONNX 模型加载失败";
+        return cv::Mat{};
+    }
+    if(loadImage(file_path) == false){
+        qDebug() << "照片加载失败";
+        return cv::Mat{};
+    }
+    // 由于读取成功之后就可以直接得到原图像
+    // 对人体选择框进行获取
+    std::vector<cv::Rect> boxes;
+    boxes = detectPersonBoxes(original_image);
+    // 转换之后，直接进行最后的图片输出
+    cv::Mat result;
+    result = drawDetection(original_image, boxes);
+    return result;
+}
+
