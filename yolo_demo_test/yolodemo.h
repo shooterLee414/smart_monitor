@@ -12,6 +12,8 @@ public:
     // 把照片格式转为 Mat
     bool loadImage(const std::string& file_name);
     static cv::Mat resizeImage(const cv::Mat mat, int* new_height, int* new_width, int* padding_height, int* padding_width);
+    cv::Mat changeToBlob(const cv::Mat mat);
+    cv::Mat infer(const cv::Mat& blob);
 
 private:
     cv::dnn::Net net;

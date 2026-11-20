@@ -59,3 +59,21 @@ cv::Mat YoloDemo::resizeImage(const cv::Mat mat, int *new_height, int *new_width
     // 最后返回
     return output_fill_border;
 }
+
+cv::Mat YoloDemo::changeToBlob(const cv::Mat mat)
+{
+    cv::Mat blob;
+    // 由于都是在同一个模型中进行一致的转换
+    // 为了降低重复参数以及提高代码可读性
+    // 故将 blob 的转换进行封装
+    blob = cv::dnn::blobFromImage(mat, 1.0 / 255.0, cv::Size(640, 640), cv::Scalar(), true, false, CV_32F);
+    qDebug() << blob.dims;
+    return blob;
+}
+
+cv::Mat YoloDemo::infer(const cv::Mat &blob)
+{
+    // 见文档 https://docs.opencv.org/4.13.0/db/d30/classcv_1_1dnn_1_1Net.html#a5586b0bb38700bd7294133e81eea6219
+    net.setInput(blob);
+    return net.forward();
+}
