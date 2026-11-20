@@ -1,7 +1,7 @@
 #include "widget.h"
 #include "yolo_demo_test/yolodemo.h"
+#include <opencv2/highgui.hpp>
 #include <QDebug>
-
 #include <QApplication>
 
 int main(int argc, char *argv[])
@@ -15,5 +15,19 @@ int main(int argc, char *argv[])
     const bool loaded_img = demo.loadImage("Picture/bus.jpg");
     qDebug() << "YOLO26n loaded:" << loaded;
     qDebug() << "picture:" << loaded_img;
+    // 测试 resize
+    const cv::Mat image = cv::imread("Picture/bus.jpg");
+    if(image.empty()){
+        qDebug() << "读取失败";
+        return 1;
+    }
+    cv::imshow("Original", image);
+    int new_height = 0, new_width = 0, padding_height = 0, padding_width = 0;
+    const cv::Mat result = demo.resizeImage(image, &new_height, &new_width, &padding_height, &padding_width);
+    qDebug() << "缩放后的宽高：" << new_width << "," << new_height;
+    qDebug() << "左边和顶部补边：" << padding_width << "," << padding_height;
+    qDebug() << "最终的宽高：" << result.cols << "," << result.rows;
+    cv::imshow("Changed", result);
+    cv::waitKey(0);
     return QApplication::exec();
 }

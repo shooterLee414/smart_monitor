@@ -1,4 +1,5 @@
 #include "yolodemo.h"
+#include <opencv2/imgproc.hpp>
 #include <QDebug>
 
 
@@ -26,4 +27,35 @@ bool YoloDemo::loadImage(const std::string& file_name)
         qDebug() << "照片加载失败：" << error.what();
         return false;
     }
+}
+
+cv::Mat YoloDemo::resizeImage(const cv::Mat mat, int *new_height, int *new_width, int *padding_height, int *padding_width)
+{
+    // 计算缩放的比例
+    // 逻辑：取宽、高中比较小的比例
+    double width_rate = 640.0 / mat.cols;
+    double height_rate = 640.0 / mat.rows;
+    double rate = (width_rate > height_rate) ? height_rate : width_rate;
+    // 写会新的宽高
+    *new_width = cvRound(mat.cols * rate);
+    *new_height = cvRound(mat.rows * rate);
+    // 把图片换为新的宽高
+    // 先复制一份，防止直接对原片进行修改
+    cv::Mat copy = mat.clone();
+    cv::Mat output_resize;
+    cv::resize(copy, output_resize, cv::Size(*new_width, *new_height));
+    // 对 resize 之后的图片进行补边
+    // 先获得四个地方分别需要补充多少像素点
+    int gap_width_left = (640 - output_resize.cols) / 2;
+    int gap_width_right = 640 - output_resize.cols - gap_width_left;
+    int gap_height_top = (640 - output_resize.rows) / 2;
+    int gap_height_bottom = 640 - output_resize.rows - gap_height_top;
+    *padding_height = gap_height_top;
+    *padding_width = gap_width_left;
+    // 文档参考：https://docs.opencv.org/4.13.0/dc/da3/tutorial_copyMakeBorder.html#autotoc_md658
+    cv::Mat output_fill_border;
+    int borderType = cv::BORDER_CONSTANT;
+    cv::copyMakeBorder(output_resize, output_fill_border, gap_height_top, gap_height_bottom, gap_width_left, gap_width_right, borderType);
+    // 最后返回
+    return output_fill_border;
 }

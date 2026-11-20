@@ -4,7 +4,7 @@ CONFIG += c++17
 OPENCV_ROOT = /opt/homebrew/opt/opencv@4
 
 INCLUDEPATH += $$OPENCV_ROOT/include/opencv4
-LIBS += -L$$OPENCV_ROOT/lib -lopencv_dnn -lopencv_core -lopencv_imgcodecs
+LIBS += -L$$OPENCV_ROOT/lib -lopencv_dnn -lopencv_core -lopencv_imgcodecs -lopencv_imgproc -lopencv_highgui
 
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
