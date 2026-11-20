@@ -1,5 +1,6 @@
 #include "yolodemo.h"
 #include <opencv2/imgproc.hpp>
+#include <opencv2/highgui.hpp>
 #include <QDebug>
 
 
@@ -18,13 +19,23 @@ bool YoloDemo::loadModel(const std::string& model_path)
     }
 }
 
-bool YoloDemo::loadImage(const std::string& file_name)
+bool YoloDemo::loadImage(const std::string& image_path)
 {
     try{
-        original_image = cv::imread(file_name);
+        original_image = cv::imread(image_path);
         return !original_image.empty();
     }catch(const cv::Exception& error){
         qDebug() << "照片加载失败：" << error.what();
+        return false;
+    }
+}
+
+bool YoloDemo::loadVideo(const std::string& video_path)
+{
+    try{
+        return video.open(video_path);
+    }catch(const cv::Exception& error){
+        qDebug() << "视频打开失败：" << error.what();
         return false;
     }
 }
@@ -148,16 +159,16 @@ cv::Mat YoloDemo::drawDetection(const cv::Mat &result, std::vector<cv::Rect> &bo
     return copy;
 }
 
-cv::Mat YoloDemo::yoloToDetectPerson(std::string model_path, std::string file_path)
+bool YoloDemo::yoloToDetectPersonImage(const std::string model_path, const std::string file_path)
 {
     // 确认模型和照片是否成功读取
     if(loadModel(model_path) == false){
         qDebug() << "ONNX 模型加载失败";
-        return cv::Mat{};
+        return false;
     }
     if(loadImage(file_path) == false){
         qDebug() << "照片加载失败";
-        return cv::Mat{};
+        return false;
     }
     // 由于读取成功之后就可以直接得到原图像
     // 对人体选择框进行获取
@@ -166,6 +177,45 @@ cv::Mat YoloDemo::yoloToDetectPerson(std::string model_path, std::string file_pa
     // 转换之后，直接进行最后的图片输出
     cv::Mat result;
     result = drawDetection(original_image, boxes);
-    return result;
+    imshow("Image", result);
+    return true;
 }
+
+bool YoloDemo::yoloToDetectPersonVideo(const std::string model_path, const std::string video_path)
+{
+    // 确认模型和照片是否成功读取
+    if(loadModel(model_path) == false){
+        qDebug() << "ONNX 模型加载失败";
+        return false;
+    }
+    if(loadVideo(video_path) == false){
+        qDebug() << "视频加载失败";
+        return false;
+    }
+    // 然后开始进行视频标记人体框
+    cv::Mat frame;
+    int total_frame = 0;
+    int frame_with_person = 0;
+    // 对视频进行逐帧读取
+    while(video.read(frame)){
+        // 用不了 yoloToDetectPersonImage，所以这里还是重新来进行操作和使用
+        auto boxes = detectPersonBoxes(frame);
+        cv::Mat result = drawDetection(frame, boxes);
+        cv::imshow("Video", result);
+        cv::waitKey(1);
+        ++total_frame;
+        if(!boxes.empty()){
+            // 有检测到人体的话就增加一下检测到的帧数
+            ++frame_with_person;
+        }
+    }
+    qDebug() << "视频总帧数：" << total_frame
+             << "检出人体的帧数：" << frame_with_person;
+    video.release();
+    if(total_frame == 0){
+        qDebug() << "视频已成功打开，但没有可处理的帧数";
+        return false;
+    }
+    return true;
+ }
 

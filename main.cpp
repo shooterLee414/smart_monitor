@@ -9,14 +9,16 @@ int main(int argc, char *argv[])
     QApplication a(argc, argv);
     std::string model_path = "models/yolo26n.onnx";
     std::string to_be_detected_image = "Picture/bus.jpg";
+    std::string to_be_detected_video = "video/test-video.mp4";
     YoloDemo demo;
-    cv::Mat result;
-    result = demo.yoloToDetectPerson(model_path, to_be_detected_image);
-    if(result.empty()){
-        qDebug() << "返回了空图，没有检测到";
-        return 1;
+    // if(!demo.yoloToDetectPersonVideo(model_path, to_be_detected_video)){
+    //     qDebug() << "视频或模型加载异常";
+    //     return 0;
+    // }
+    if(!demo.yoloToDetectPersonImage(model_path, to_be_detected_image)){
+        qDebug() << "照片加载异常";
+        return 0;
     }
-    imshow("Result", result);
     cv::waitKey(0);
     return QApplication::exec();
 }

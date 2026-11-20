@@ -4,7 +4,7 @@ CONFIG += c++17
 OPENCV_ROOT = /opt/homebrew/opt/opencv@4
 
 INCLUDEPATH += $$OPENCV_ROOT/include/opencv4
-LIBS += -L$$OPENCV_ROOT/lib -lopencv_dnn -lopencv_core -lopencv_imgcodecs -lopencv_imgproc -lopencv_highgui
+LIBS += -L$$OPENCV_ROOT/lib -lopencv_dnn -lopencv_core -lopencv_imgcodecs -lopencv_imgproc -lopencv_highgui -lopencv_videoio
 
 # You can make your code fail to compile if it uses deprecated APIs.
 # In order to do so, uncomment the following line.
@@ -26,4 +26,5 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 
 DISTFILES += \
     Picture/bus.jpg \
+    video/test-video.mp4 \
     yolo_demo_test/README.md
