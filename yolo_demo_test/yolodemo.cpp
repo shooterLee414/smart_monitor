@@ -101,3 +101,32 @@ void YoloDemo::recordPassPersonCount(cv::Mat result)    // 传入一个转换比
     }
     qDebug() << "通过筛选的人脸框候选数量" << personCount;
 }
+
+cv::Rect YoloDemo::mapBoxToOriginal(const float *detection, cv::Size originalSize, cv::Size resizedSize, cv::Point padding)
+{
+    int x1 = detection[0], y1 = detection[1], x2 = detection[2], y2 = detection[3];
+    int gap_left = padding.x, gap_top = padding.y;
+    // 根据 padding 更新转换后的第一次坐标
+    x1 = x1 - gap_left;
+    x2 = x2 - gap_left;
+    y1 = y1 - gap_top;
+    y2 = y2 - gap_top;
+    // 进行缩放
+    // 先获得缩放系数
+    const double scale_x = originalSize.width / resizedSize.width;
+    const double scale_y = originalSize.height / resizedSize.height;
+    // 按理来说这里的缩放系数是相同的
+    // 但是前面我处理的时候进行了 cvRound
+    // 所以在这里就对 width 和 height 进行单独缩放
+    const cv::Point top_left(cvRound(x1 / scale_x), cvRound(y1 / scale_y));
+    const cv::Point top_bottom(cvRound(x2 / scale_x), cvRound(y2 / scale_y));
+    //  重新界定边界，把右边原来没有处理过的 padding 给删去
+    // 同时的话也是界定一下原来图片的范围，确保后面 return 的时候可以跟他一起
+    const cv::Rect image_bounds(0, 0, originalSize.width, originalSize.height);
+    return cv::Rect(top_left, top_bottom) & image_bounds;
+}
+
+std::vector<cv::Rect> YoloDemo::drawDetection(const cv::Mat& result, cv::Size originalSize, cv::Size resizedSize, cv::Point padding)
+{
+
+}

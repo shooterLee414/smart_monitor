@@ -15,6 +15,9 @@ public:
     cv::Mat changeToBlob(const cv::Mat mat);
     cv::Mat infer(const cv::Mat& blob);
     void recordPassPersonCount(cv::Mat model_result);
+    // 用于将处理完之后的图像补回成原来的图像
+    static cv::Rect mapBoxToOriginal(const float* detection, cv::Size originalSize, cv::Size resizedSize, cv::Point padding);
+    std::vector<cv::Rect> drawDetection(const cv::Mat& result, cv::Size originalSize, cv::Size resizedSize, cv::Point padding);
 
 private:
     cv::dnn::Net net;
