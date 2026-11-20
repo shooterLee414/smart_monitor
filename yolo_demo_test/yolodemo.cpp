@@ -52,6 +52,8 @@ cv::Mat YoloDemo::resizeImage(const cv::Mat mat, int *new_height, int *new_width
     int gap_height_bottom = 640 - output_resize.rows - gap_height_top;
     *padding_height = gap_height_top;
     *padding_width = gap_width_left;
+    this->padding_width = gap_width_left;
+    this->padding_height = gap_height_top;
     // 文档参考：https://docs.opencv.org/4.13.0/dc/da3/tutorial_copyMakeBorder.html#autotoc_md658
     cv::Mat output_fill_border;
     int borderType = cv::BORDER_CONSTANT;
@@ -78,7 +80,7 @@ cv::Mat YoloDemo::infer(const cv::Mat &blob)
     return net.forward();
 }
 
-void YoloDemo::recordPassPersonCount(cv::Mat result)    // 传入一个转换比例后的图像就可以
+std::vector<cv::Rect> YoloDemo::detectPersonBoxes(cv::Mat result)    // 传入一个转换比例后的图像就可以
 {
     cv::Mat model_result;
     model_result = infer(changeToBlob(result));
@@ -87,6 +89,8 @@ void YoloDemo::recordPassPersonCount(cv::Mat result)    // 传入一个转换比
         qDebug() << model_result.size[i];
     }
     int personCount = 0;
+    // 用 vector 这个队列去接受所有的方形框，方便后续我来画图
+    std::vector<cv::Rect> boxes;
     for(int i = 0; i < model_result.size[1]; i++){
         // model_result.ptr<float>(0, i);
         // 文档参考：https://docs.ultralytics.com/zh/modes/export#faq
@@ -98,8 +102,10 @@ void YoloDemo::recordPassPersonCount(cv::Mat result)    // 传入一个转换比
             qDebug() << "person: " << "置信度：" << confidence
                      << "框坐标：" << detection[0] << detection[1] << detection[2] << detection[3];
         }
+        boxes.push_back(mapBoxToOriginal(detection, cv::Size(mat.cols, mat.rows), cv::Size(result.cols, result.rows), cv::Point(padding_width, padding_height)));
     }
     qDebug() << "通过筛选的人脸框候选数量" << personCount;
+    return boxes;
 }
 
 cv::Rect YoloDemo::mapBoxToOriginal(const float *detection, cv::Size originalSize, cv::Size resizedSize, cv::Point padding)
@@ -113,8 +119,8 @@ cv::Rect YoloDemo::mapBoxToOriginal(const float *detection, cv::Size originalSiz
     y2 = y2 - gap_top;
     // 进行缩放
     // 先获得缩放系数
-    const double scale_x = originalSize.width / resizedSize.width;
-    const double scale_y = originalSize.height / resizedSize.height;
+    const double scale_x = static_cast<double>(resizedSize.width / originalSize.width);
+    const double scale_y = static_cast<double>(resizedSize.height / originalSize.height);
     // 按理来说这里的缩放系数是相同的
     // 但是前面我处理的时候进行了 cvRound
     // 所以在这里就对 width 和 height 进行单独缩放
