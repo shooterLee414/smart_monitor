@@ -39,6 +39,8 @@ cv::Mat YoloDemo::resizeImage(const cv::Mat mat, int *new_height, int *new_width
     // 写会新的宽高
     *new_width = cvRound(mat.cols * rate);
     *new_height = cvRound(mat.rows * rate);
+    this->new_width = cvRound(mat.cols * rate);
+    this->new_height = cvRound(mat.rows * rate);
     // 把图片换为新的宽高
     // 先复制一份，防止直接对原片进行修改
     cv::Mat copy = mat.clone();
@@ -99,10 +101,10 @@ std::vector<cv::Rect> YoloDemo::detectPersonBoxes(cv::Mat result)    // 传入�
         const float classId = detection[5];
         if(classId == 0.0f && confidence >= 0.25f){
             ++personCount;
+            boxes.push_back(mapBoxToOriginal(detection, cv::Size(mat.cols, mat.rows), cv::Size(new_width, new_height), cv::Point(padding_width, padding_height)));
             qDebug() << "person: " << "置信度：" << confidence
                      << "框坐标：" << detection[0] << detection[1] << detection[2] << detection[3];
         }
-        boxes.push_back(mapBoxToOriginal(detection, cv::Size(mat.cols, mat.rows), cv::Size(result.cols, result.rows), cv::Point(padding_width, padding_height)));
     }
     qDebug() << "通过筛选的人脸框候选数量" << personCount;
     return boxes;
@@ -119,8 +121,8 @@ cv::Rect YoloDemo::mapBoxToOriginal(const float *detection, cv::Size originalSiz
     y2 = y2 - gap_top;
     // 进行缩放
     // 先获得缩放系数
-    const double scale_x = static_cast<double>(resizedSize.width / originalSize.width);
-    const double scale_y = static_cast<double>(resizedSize.height / originalSize.height);
+    const double scale_x = static_cast<double>(resizedSize.width) / originalSize.width;
+    const double scale_y = static_cast<double>(resizedSize.height) / originalSize.height;
     // 按理来说这里的缩放系数是相同的
     // 但是前面我处理的时候进行了 cvRound
     // 所以在这里就对 width 和 height 进行单独缩放

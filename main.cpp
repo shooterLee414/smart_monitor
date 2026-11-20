@@ -28,7 +28,7 @@ int main(int argc, char *argv[])
     qDebug() << "左边和顶部补边：" << padding_width << "," << padding_height;
     qDebug() << "最终的宽高：" << result.cols << "," << result.rows;
     cv::imshow("Changed", result);
-    demo.recordPassPersonCount(result);
+    demo.detectPersonBoxes(result);
     cv::waitKey(0);
     return QApplication::exec();
 }

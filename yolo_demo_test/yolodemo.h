@@ -23,8 +23,10 @@ public:
 private:
     cv::dnn::Net net;
     cv::Mat mat;
-    int** padding_width;
-    int** padding_height;
+    int padding_width;
+    int padding_height;
+    int new_width;
+    int new_height;
 };
 
 #endif // YOLODEMO_H
