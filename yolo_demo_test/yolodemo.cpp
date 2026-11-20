@@ -77,3 +77,27 @@ cv::Mat YoloDemo::infer(const cv::Mat &blob)
     net.setInput(blob);
     return net.forward();
 }
+
+void YoloDemo::recordPassPersonCount(cv::Mat result)    // 传入一个转换比例后的图像就可以
+{
+    cv::Mat model_result;
+    model_result = infer(changeToBlob(result));
+    qDebug() << model_result.dims;
+    for(size_t i = 0; i < 3; i++){
+        qDebug() << model_result.size[i];
+    }
+    int personCount = 0;
+    for(int i = 0; i < model_result.size[1]; i++){
+        // model_result.ptr<float>(0, i);
+        // 文档参考：https://docs.ultralytics.com/zh/modes/export#faq
+        const float* detection = model_result.ptr<float>(0, i);
+        const float confidence = detection[4];
+        const float classId = detection[5];
+        if(classId == 0.0f && confidence >= 0.25f){
+            ++personCount;
+            qDebug() << "person: " << "置信度：" << confidence
+                     << "框坐标：" << detection[0] << detection[1] << detection[2] << detection[3];
+        }
+    }
+    qDebug() << "通过筛选的人脸框候选数量" << personCount;
+}

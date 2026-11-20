@@ -14,6 +14,7 @@ public:
     static cv::Mat resizeImage(const cv::Mat mat, int* new_height, int* new_width, int* padding_height, int* padding_width);
     cv::Mat changeToBlob(const cv::Mat mat);
     cv::Mat infer(const cv::Mat& blob);
+    void recordPassPersonCount(cv::Mat model_result);
 
 private:
     cv::dnn::Net net;
