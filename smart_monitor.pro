@@ -1,4 +1,4 @@
-QT += widgets
+QT += widgets sql
 
 CONFIG += c++17
 OPENCV_ROOT = /opt/homebrew/opt/opencv@4
@@ -12,10 +12,27 @@ LIBS += -L$$OPENCV_ROOT/lib -lopencv_dnn -lopencv_core -lopencv_imgcodecs -lopen
 
 SOURCES += \
     main.cpp \
+    model/dbconn.cpp \
+    view/loginwindow.cpp \
+    view/logreviewwindow.cpp \
+    view/mainwindow.cpp \
+    view/monitormainwindow.cpp \
+    view/movingdetectvideoreviewwindow.cpp \
+    view/normalvideoreviewwindow.cpp \
+    view/settingwindow.cpp \
     widget.cpp \
     yolo_demo_test/yolodemo.cpp
 
 HEADERS += \
+    model/dbconn.h \
+    view/loginwindow.h \
+    view/logreview.h \
+    view/logreviewwindow.h \
+    view/mainwindow.h \
+    view/monitormainwindow.h \
+    view/movingdetectvideoreviewwindow.h \
+    view/normalvideoreviewwindow.h \
+    view/settingwindow.h \
     widget.h \
     yolo_demo_test/yolodemo.h
 
@@ -26,5 +43,11 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 
 DISTFILES += \
     Picture/bus.jpg \
+    controller/README.md \
+    model/README.md \
     video/test-video.mp4 \
+    view/README.md \
     yolo_demo_test/README.md
+
+RESOURCES += \
+    icons/icons.qrc

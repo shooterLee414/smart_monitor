@@ -1,0 +1,30 @@
+<RCC>
+    <qresource prefix="/">
+        <file>chevron-left.png</file>
+        <file>chevron-right.png</file>
+        <file>clapperboard-active.png</file>
+        <file>clapperboard.png</file>
+        <file>eye.png</file>
+        <file>hard-drive.png</file>
+        <file>icons.qrc</file>
+        <file>image.png</file>
+        <file>layout-grid-active.png</file>
+        <file>layout-grid.png</file>
+        <file>LICENSE.txt</file>
+        <file>list-checks-active.png</file>
+        <file>list-checks.png</file>
+        <file>minus.png</file>
+        <file>monitor.png</file>
+        <file>play-light.png</file>
+        <file>play.png</file>
+        <file>plus.png</file>
+        <file>scan-eye-active.png</file>
+        <file>scan-eye.png</file>
+        <file>scan-line.png</file>
+        <file>settings-2-active.png</file>
+        <file>settings-2.png</file>
+        <file>square.png</file>
+        <file>video.png</file>
+        <file>x.png</file>
+    </qresource>
+</RCC>
