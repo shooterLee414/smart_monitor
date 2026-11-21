@@ -23,7 +23,29 @@ bool DbConn::open(const QString &user, const QString &password)
     return true;
 }
 
-const QSqlDatabase DbConn::getDb()
+bool DbConn::execPrepared(const QString &sql, const QVariantMap &params, QSqlQuery &query)  // 调用该函数可以直接处理 SQL 语句
 {
-    return db;
+    // 先检测数据库有没有正常连接
+    if(!db.isOpen()){
+        return false;
+    }
+    // 接下来对 SQL 进行编译
+    // 先建立连接，并检测是否可行
+    query = QSqlQuery(db);
+    if(!query.prepare(sql)){
+        qDebug() << "准备 SQL 失败：" << query.lastError().text();
+        return false;
+    }
+    // 文档参考：https://doc.qt.io/qt-6/qvariant.html#details
+    // 插入我想要的参数
+    for(auto it = params.cbegin(); it != params.cend(); ++it){
+        query.bindValue(it.key(), it.value());
+    }
+    // 执行 SQL
+    if(!query.exec()){
+        qDebug() << "执行 SQL 失败：" << query.lastError().text();
+        return false;
+    }
+    return true;
 }
+

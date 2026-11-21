@@ -4,6 +4,7 @@
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QVariantMap>
 #include <QCryptographicHash>
 
 class DbConn
@@ -12,7 +13,7 @@ public:
     DbConn();
     ~DbConn();
     bool open(const QString& user, const QString& password);
-    // const QSqlDatabase getDb();
+    bool execPrepared(const QString& sql, const QVariantMap& params, QSqlQuery& query);
 
 private:
     QSqlDatabase db;

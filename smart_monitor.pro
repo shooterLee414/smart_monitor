@@ -1,4 +1,4 @@
-QT += widgets sql
+QT += widgets sql core
 
 CONFIG += c++17
 OPENCV_ROOT = /opt/homebrew/opt/opencv@4
