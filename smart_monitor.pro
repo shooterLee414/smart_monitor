@@ -50,4 +50,5 @@ DISTFILES += \
     yolo_demo_test/README.md
 
 RESOURCES += \
-    icons/icons.qrc
+    icons/icons.qrc \
+    styles/styles.qrc

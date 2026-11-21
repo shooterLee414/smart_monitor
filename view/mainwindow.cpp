@@ -1,5 +1,82 @@
 #include "mainwindow.h"
 
+#include <QDebug>
+#include <QFile>
+#include <QStyle>
+
 MainWindow::MainWindow(QWidget *parent)
     : QWidget{parent}
-{}
+{
+    this->initLeftWidget();
+
+    QFile sidebar_style(":/styles/sidebar.qss");
+    if (sidebar_style.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        left_widget->setStyleSheet(QString::fromUtf8(sidebar_style.readAll()));
+    } else {
+        qWarning() << "无法加载侧栏样式：" << sidebar_style.errorString();
+    }
+}
+
+void MainWindow::initLeftWidget()
+{
+    // 先定出 Widget
+    left_widget = new QWidget(this);
+    left_widget->setObjectName("sidebar");
+    // 设置缩放
+    left_widget->setMinimumWidth(200);
+    left_widget->setMaximumWidth(300);
+
+    // 开始创建整个布局逻辑
+    // 先定出整体 Vertical 基调
+    QVBoxLayout* left_layout = new QVBoxLayout(left_widget);
+    // 绘制应用名称
+    QHBoxLayout* brand_layout = new QHBoxLayout;
+    // 设置 Gap
+    brand_layout->setSpacing(16);
+    QLabel* brand_icon = new QLabel(left_widget);
+    brand_icon->setObjectName("sidebarBrandIcon");
+    brand_icon->setFixedSize(28, 28);
+    brand_icon->setAlignment(Qt::AlignCenter);
+    brand_icon->setPixmap(QIcon(":/scan-line.png").pixmap(QSize(20, 20)));
+    // 作出应用名并设置样式
+    QLabel* brand_title = new QLabel("智能监控系统", left_widget);
+    brand_title->setObjectName("sidebarBrandTitle");
+    // 将 icon 和应用名添加到 QHBoxLayout
+    brand_layout->addWidget(brand_icon);
+    brand_layout->addWidget(brand_title, 1);
+    left_layout->addLayout(brand_layout);
+
+    // 下面五个导航栏
+    navigate_group = new QButtonGroup(this);
+    // lamda 表达式封装添加逻辑
+    auto add_navigate_group = [&](int page_id, const QString& text, const QString& icon_path){
+        auto* button = new QPushButton(QIcon(icon_path), text, left_widget);
+        button->setIconSize(QSize(18, 18));
+        button->setMinimumHeight(40);
+        button->setProperty("navigation", true);
+        left_layout->addWidget(button);
+        navigate_group->addButton(button, page_id);
+    };
+    // 添加五个导航栏
+    add_navigate_group(0, "监控主页面", ":/layout-grid.png");
+    add_navigate_group(1, "普通视频回看", ":/clapperboard.png");
+    add_navigate_group(2, "移动侦测回看", ":/scan-eye.png");
+    add_navigate_group(3, "日志查看", ":/list-checks.png");
+    add_navigate_group(4, "系统设置", ":/settings-2.png");
+    // 信号槽来连接
+    connect(navigate_group, &QButtonGroup::idClicked, this, &MainWindow::pageRequested);  
+    setActiveNavigate(0);
+}
+
+void MainWindow::setActiveNavigate(int page_id)
+{
+    if(!navigate_group || !navigate_group->button(page_id)){
+        return;
+    }
+    for(auto* button : navigate_group->buttons()){
+        bool is_active = navigate_group->id(button) == page_id;
+        button->setProperty("active", is_active);
+        button->style()->unpolish(button);
+        button->update();
+    }
+}
