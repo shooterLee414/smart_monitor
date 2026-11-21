@@ -116,10 +116,10 @@ std::vector<cv::Rect> YoloDemo::detectPersonBoxes(const cv::Mat& image)    // �
         const float* detection = model_result.ptr<float>(0, i);
         const float confidence = detection[4];
         const float classId = detection[5];
-        if(classId == 0.0f && confidence >= 0.25f){
+        if(classId == 0.0f && confidence >= 0.40f){
             boxes.push_back(mapBoxToOriginal(detection, image.size(), cv::Size(new_width, new_height), cv::Point(padding_width, padding_height)));
-            qDebug() << "person: " << "置信度：" << confidence
-                     << "框坐标：" << detection[0] << detection[1] << detection[2] << detection[3];
+            // qDebug() << "person: " << "置信度：" << confidence
+            //          << "框坐标：" << detection[0] << detection[1] << detection[2] << detection[3];
         }
     }
     qDebug() << "通过筛选的人体框候选数量" << boxes.size();
