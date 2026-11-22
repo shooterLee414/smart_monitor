@@ -38,6 +38,12 @@ void CameraPreview::startCamera(int camera_id)
                            });
 }
 
+void CameraPreview::showFrame(const QImage &image)
+{
+    const QPixmap pixmap = QPixmap::fromImage(image);
+    preview_label->setPixmap(pixmap.scaled(preview_label->size(), Qt::KeepAspectRatio));
+}
+
 void CameraPreview::updateFrame()
 {
     // 里面直接处理完一套逻辑
@@ -53,6 +59,7 @@ void CameraPreview::updateFrame()
     // 转换成 QImage
     QImage image(rgb.data, rgb.cols, rgb.rows, rgb.step[0], QImage::Format_RGB888);
     // 复制像素信息
-    QPixmap pixmap = QPixmap::fromImage(image.copy());
-    preview_label->setPixmap(pixmap.scaled(preview_label->size(), Qt::KeepAspectRatio));
+    // QPixmap pixmap = QPixmap::fromImage(image.copy());
+    // preview_label->setPixmap(pixmap.scaled(preview_label->size(), Qt::KeepAspectRatio));
+    showFrame(image);
 }

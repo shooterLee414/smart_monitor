@@ -5,6 +5,7 @@
 #include <opencv2/videoio.hpp>
 #include <QTimer>
 #include <QLabel>
+#include <QFrame>
 
 class CameraPreview : public QWidget
 {
@@ -12,6 +13,7 @@ class CameraPreview : public QWidget
 public:
     explicit CameraPreview(QWidget *parent = nullptr);
     void startCamera(int camera_id);
+    void showFrame(const QImage& image);
 private:
     void updateFrame();
     cv::VideoCapture camera;
