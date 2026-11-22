@@ -21,6 +21,7 @@ MonitorMainWindow::MonitorMainWindow(QWidget *parent)
     bottom_stack->setCurrentIndex(0);
 
     QVBoxLayout* page_layout = new QVBoxLayout(this);
+    page_layout->setSpacing(10);
     page_layout->addWidget(top_widget);
     page_layout->addLayout(bottom_stack, 1);
 
@@ -77,6 +78,7 @@ QWidget* MonitorMainWindow::initBottomSingleWidget()
     bottom_widget = new QWidget(this);
     QVBoxLayout* bottom_layout = new QVBoxLayout(bottom_widget);
     QHBoxLayout* monitor_row = new QHBoxLayout;
+    bottom_layout->setContentsMargins(0, 0, 0, 0);
     bottom_layout->addLayout(monitor_row, 1);
     // 划分四个区域
     auto* grid_panel = new QFrame(bottom_widget);
@@ -207,6 +209,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
 {
     bottom_widget = new QWidget(this);
     QVBoxLayout* bottom_layout = new QVBoxLayout(bottom_widget);
+    bottom_layout->setContentsMargins(0, 0, 0, 0);
     QHBoxLayout* monitor_row = new QHBoxLayout;
     bottom_layout->addLayout(monitor_row, 1);
     // 划分四个区域
