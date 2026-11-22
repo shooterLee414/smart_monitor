@@ -10,6 +10,7 @@
 #include <QRadioButton>
 #include <QStackedLayout>
 #include "camerapreview.h"
+#include "floatingcapturebutton.h"
 
 
 class MonitorMainWindow : public QWidget
@@ -20,12 +21,18 @@ public:
     void initTopWidget();
     QWidget* initBottomQuadWidget();
     QWidget* initBottomSingleWidget();
+    void initUnderWidget();
+    void initButtonWidget(QVBoxLayout* channel_layout);
+    void initFloatingCaptureButton();
     QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected);
     CameraPreview* addCameraPreview(QGridLayout* grid_layout, int row, int column);
+
 
 private:
     QWidget* top_widget;
     QWidget* bottom_widget;
+    QWidget* under_widget;
+    QVBoxLayout* channel_layout;
     QStackedLayout* bottom_stack;
 
 signals:

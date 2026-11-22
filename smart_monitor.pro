@@ -15,6 +15,7 @@ SOURCES += \
     main.cpp \
     model/dbconn.cpp \
     view/camerapreview.cpp \
+    view/floatingcapturebutton.cpp \
     view/loginwindow.cpp \
     view/logreviewwindow.cpp \
     view/mainwindow.cpp \
@@ -28,6 +29,7 @@ SOURCES += \
 HEADERS += \
     model/dbconn.h \
     view/camerapreview.h \
+    view/floatingcapturebutton.h \
     view/loginwindow.h \
     view/logreview.h \
     view/logreviewwindow.h \

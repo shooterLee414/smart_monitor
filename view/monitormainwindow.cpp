@@ -6,7 +6,9 @@
 #include <QFrame>
 #include <QPushButton>
 #include <QButtonGroup>
-
+#include <QApplication>
+#include <QStorageInfo>
+#include <QCheckBox>
 
 
 MonitorMainWindow::MonitorMainWindow(QWidget *parent)
@@ -21,6 +23,10 @@ MonitorMainWindow::MonitorMainWindow(QWidget *parent)
     QVBoxLayout* page_layout = new QVBoxLayout(this);
     page_layout->addWidget(top_widget);
     page_layout->addLayout(bottom_stack, 1);
+
+    initUnderWidget();
+    page_layout->addWidget(under_widget);
+    initFloatingCaptureButton();
 }
 
 void MonitorMainWindow::initTopWidget()
@@ -121,6 +127,8 @@ QWidget* MonitorMainWindow::initBottomSingleWidget()
     quad_button->setIconSize(QSize(16, 16));
     mode_layout->addWidget(single_button);
     mode_layout->addWidget(quad_button);
+    // 添加移动侦测
+    initButtonWidget(channel_layout);
     channel_layout->addLayout(mode_layout);
     connect(single_button, &QPushButton::clicked, this, &MonitorMainWindow::switch_to_channel1);
     connect(quad_button, &QPushButton::clicked, this, &MonitorMainWindow::switch_to_channel4);
@@ -132,6 +140,67 @@ QWidget* MonitorMainWindow::initBottomSingleWidget()
     // 按照权重分配空间
     grid_layout->setRowStretch(0, 1);
     return bottom_widget;
+}
+
+void MonitorMainWindow::initUnderWidget()
+{
+    under_widget = new QFrame(this);
+    under_widget->setObjectName("IOMessage");
+    under_widget->setStyleSheet(
+        "QFrame#IOMessage {"
+        "    background-color: #1C2127;"
+        "    border: 1px solid #303944;"
+        "    border-radius: 8px;"
+        "}"
+        "QFrame#IOMessage QLabel { color: #E6EDF3; }");
+    // 磁盘显示
+    auto* under_layout = new QHBoxLayout(under_widget);
+    under_layout->setContentsMargins(8, 8, 8, 8);
+    under_layout->setSpacing(8);
+    // 画出磁盘相关信息
+    auto* io_icon = new QLabel(under_widget);
+    io_icon->setPixmap(QIcon(":/hard-drive.png").pixmap(16, 16));
+    auto* io_label = new QLabel(under_widget);
+    // 文档：https://doc.qt.io/qt-6/qstorageinfo.html
+    // 找到程序所在的磁盘卷
+    QStorageInfo storage(qApp->applicationDirPath());
+    // 读取总容量
+    const qint64 total_bytes = storage.bytesTotal();
+    if (storage.isValid() && storage.isReady() && total_bytes > 0) {    // 如果可以计算
+        // 计算剩余的百分比
+        const double percent = 100.0 * storage.bytesAvailable() / total_bytes;
+        // 把结果放进 QLabel
+        io_label->setText(tr("本地磁盘剩余 %1%").arg(percent, 0, 'f', 2));
+    }
+
+    // 布局
+    under_layout->addWidget(io_icon);
+    under_layout->addWidget(io_label);
+    under_layout->addStretch(1);
+}
+
+void MonitorMainWindow::initButtonWidget(QVBoxLayout *channel_layout)
+{
+    auto* motion_check_box = new QCheckBox("移动侦测", channel_layout->parentWidget());
+    motion_check_box->setEnabled(false);
+    channel_layout->addWidget(motion_check_box);
+}
+
+void MonitorMainWindow::initFloatingCaptureButton()
+{
+    auto* capture_button = new FloatingCaptureButton(this);
+    capture_button->setFixedSize(44, 44);
+    capture_button->setIcon(QIcon(":/image.png"));
+    capture_button->setIconSize(QSize(20, 20));
+    capture_button->setToolTip("截取当前画面");
+    capture_button->setAccessibleName("截取当前画面");
+    capture_button->setStyleSheet(
+        "QPushButton { background-color: #223341; "
+        "border: 1px solid #5684A3; border-radius: 22px; }");
+
+    capture_button->move(16, 100);
+    capture_button->raise();
+    connect(bottom_stack, &QStackedLayout::currentChanged, capture_button, &QWidget::raise);
 }
 
 QWidget* MonitorMainWindow::initBottomQuadWidget()
@@ -164,7 +233,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
         "QFrame#channelPanel QLabel { color: #E6EDF3; }"
         );
     // 设置垂直布局，子控件 spacing 为 6，margin 为 12
-    auto* channel_layout = new QVBoxLayout(channel_panel);
+    channel_layout = new QVBoxLayout(channel_panel);
     channel_layout->setContentsMargins(12, 12, 12, 12);
     channel_layout->setSpacing(6);
     // 设置 horizontal 标题栏
@@ -192,7 +261,9 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
     quad_button->setIconSize(QSize(16, 16));
     mode_layout->addWidget(single_button);
     mode_layout->addWidget(quad_button);
+    initButtonWidget(channel_layout);
     channel_layout->addLayout(mode_layout);
+
 
     // CH01：Mac 内置摄像头
     auto* channel1 = addCameraPreview(grid_layout, 0, 0);
