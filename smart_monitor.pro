@@ -13,6 +13,7 @@ LIBS += -L$$OPENCV_ROOT/lib -lopencv_dnn -lopencv_core -lopencv_imgcodecs -lopen
 SOURCES += \
     main.cpp \
     model/dbconn.cpp \
+    view/camerapreview.cpp \
     view/loginwindow.cpp \
     view/logreviewwindow.cpp \
     view/mainwindow.cpp \
@@ -25,6 +26,7 @@ SOURCES += \
 
 HEADERS += \
     model/dbconn.h \
+    view/camerapreview.h \
     view/loginwindow.h \
     view/logreview.h \
     view/logreviewwindow.h \

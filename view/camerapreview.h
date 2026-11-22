@@ -1,0 +1,25 @@
+#ifndef CAMERAPREVIEW_H
+#define CAMERAPREVIEW_H
+
+#include <QWidget>
+#include <opencv2/videoio.hpp>
+#include <QTimer>
+#include <QLabel>
+
+class CameraPreview : public QWidget
+{
+    Q_OBJECT
+public:
+    explicit CameraPreview(QWidget *parent = nullptr);
+    void startCamera(int camera_id);
+private:
+    void openCamera(int camera_id);
+    void updateFrame();
+    cv::VideoCapture camera;
+    QTimer frame_timer;
+    QLabel* preview_label = nullptr;
+
+signals:
+};
+
+#endif // CAMERAPREVIEW_H
