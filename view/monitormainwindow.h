@@ -3,6 +3,7 @@
 
 #include <QWidget>
 #include <QVBoxLayout>
+#include <QHBoxLayout>
 #include <QGridLayout>
 #include <QIcon>
 #include <QLabel>
@@ -15,10 +16,10 @@ class MonitorMainWindow : public QWidget
 public:
     explicit MonitorMainWindow(QWidget *parent = nullptr);
     void initTopWidget();
-    void initRightWidget();
+    void initBottomWidget();
 private:
     QWidget* top_widget;
-    QWidget* right_widget;
+    QWidget* bottom_widget;
 
 signals:
 };

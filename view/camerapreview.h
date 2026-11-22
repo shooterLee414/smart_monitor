@@ -13,7 +13,6 @@ public:
     explicit CameraPreview(QWidget *parent = nullptr);
     void startCamera(int camera_id);
 private:
-    void openCamera(int camera_id);
     void updateFrame();
     cv::VideoCapture camera;
     QTimer frame_timer;

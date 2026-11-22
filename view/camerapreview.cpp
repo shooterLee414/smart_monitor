@@ -3,6 +3,8 @@
 #include <opencv2/imgproc.hpp>
 #include <QImage>
 #include <QPixmap>
+#include <QCoreApplication>
+#include <QPermissions>
 
 CameraPreview::CameraPreview(QWidget *parent)
     : QWidget{parent}
@@ -18,21 +20,22 @@ CameraPreview::CameraPreview(QWidget *parent)
 void CameraPreview::startCamera(int camera_id)
 {
     // 文档：https://docs.opencv.org/4.13.0/d8/dfe/classcv_1_1VideoCapture.html
-    camera.open(camera_id);
-    if(!camera.isOpened()){
-        preview_label->setText("摄像头打开失败");
-        return;
-    }
-    frame_timer.start(50);
-}
+    auto *app = QCoreApplication::instance();
 
-void CameraPreview::openCamera(int camera_id)
-{
-    if(!camera.open(camera_id, cv::CAP_AVFOUNDATION)){
-        preview_label->setText("打开摄像头失败");
-        return;
-    }
-    frame_timer.start(50);
+    app->requestPermission(QCameraPermission{}, this,
+                           [this, camera_id](const QPermission &permission) {
+                               if (permission.status() != Qt::PermissionStatus::Granted) {
+                                   preview_label->setText(tr("摄像头权限未授权"));
+                                   return;
+                               }
+
+                               if (!camera.open(camera_id, cv::CAP_AVFOUNDATION)) {
+                                   preview_label->setText(tr("已授权，但摄像头打开失败"));
+                                   return;
+                               }
+
+                               frame_timer.start(50);
+                           });
 }
 
 void CameraPreview::updateFrame()

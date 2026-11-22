@@ -2,16 +2,18 @@
 #include <QDateTime>
 #include <QTimer>
 #include <QLocale>
+#include <opencv2/videoio.hpp>
+#include "camerapreview.h"
 
 MonitorMainWindow::MonitorMainWindow(QWidget *parent)
     : QWidget{parent}
 {
     this->initTopWidget();
-    this->initRightWidget();
+    this->initBottomWidget();
 
     QVBoxLayout* page_layout = new QVBoxLayout(this);
     page_layout->addWidget(top_widget);
-    page_layout->addWidget(right_widget, 1);
+    page_layout->addWidget(bottom_widget, 1);
 }
 
 void MonitorMainWindow::initTopWidget()
@@ -47,7 +49,24 @@ void MonitorMainWindow::initTopWidget()
     top_layout->addWidget(time_label, 0, Qt::AlignVCenter);
 }
 
-void MonitorMainWindow::initRightWidget()
+void MonitorMainWindow::initBottomWidget()
 {
+    bottom_widget = new QWidget(this);
+    QVBoxLayout* bottom_layout = new QVBoxLayout(bottom_widget);
+    QHBoxLayout* monitor_row = new QHBoxLayout;
+    bottom_layout->addLayout(monitor_row, 1);
+    // 划分四个区域
+    QGridLayout* grid_layout = new QGridLayout;
+    monitor_row->addLayout(grid_layout, 1);
+    // 划分列表
+    QLabel* channel_panel = new QLabel("通道列表", bottom_widget);
+    channel_panel->setFixedWidth(190);
+    channel_panel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    monitor_row->addWidget(channel_panel);
 
+    // 读取摄像头
+    auto* preview = new CameraPreview(bottom_widget);
+    preview->setMinimumHeight(100);
+    grid_layout->addWidget(preview, 0, 0);
+    preview->startCamera(0);
 }
