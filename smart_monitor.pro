@@ -1,6 +1,7 @@
 QT += widgets sql core
 
 CONFIG += c++17
+macx: QMAKE_INFO_PLIST = $$PWD/Info.plist
 OPENCV_ROOT = /opt/homebrew/opt/opencv@4
 
 INCLUDEPATH += $$OPENCV_ROOT/include/opencv4

@@ -64,9 +64,22 @@ void MonitorMainWindow::initBottomWidget()
     channel_panel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     monitor_row->addWidget(channel_panel);
 
-    // 读取摄像头
-    auto* preview = new CameraPreview(bottom_widget);
-    preview->setMinimumHeight(100);
-    grid_layout->addWidget(preview, 0, 0);
-    preview->startCamera(0);
+    // CH01：Mac 内置摄像头
+    auto* preview_channel1 = new CameraPreview(bottom_widget);
+    preview_channel1->setMinimumHeight(100);
+    grid_layout->addWidget(preview_channel1, 0, 0);
+    preview_channel1->startCamera(0);
+    // CH02：iPhone 连续互通相机
+    auto* preview_channel2 = new CameraPreview(bottom_widget);
+    preview_channel2->setMinimumHeight(100);
+    grid_layout->addWidget(preview_channel2, 0, 1);
+    preview_channel2->startCamera(1);
+    // CH03：
+    auto* preview_channel3 = new CameraPreview(bottom_widget);
+    preview_channel3->setMinimumHeight(100);
+    grid_layout->addWidget(preview_channel3, 1, 0);
+    // CH04：
+    auto* preview_channel4 = new CameraPreview(bottom_widget);
+    preview_channel4->setMinimumHeight(100);
+    grid_layout->addWidget(preview_channel4, 1, 1);
 }
