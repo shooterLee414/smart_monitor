@@ -3,7 +3,9 @@
 #include <QTimer>
 #include <QLocale>
 #include <opencv2/videoio.hpp>
-#include "camerapreview.h"
+#include <QFrame>
+
+
 
 MonitorMainWindow::MonitorMainWindow(QWidget *parent)
     : QWidget{parent}
@@ -19,7 +21,15 @@ MonitorMainWindow::MonitorMainWindow(QWidget *parent)
 void MonitorMainWindow::initTopWidget()
 {
     // 最上面有两个部分
-    top_widget = new QWidget(this);
+    top_widget = new QFrame(this);
+    top_widget->setObjectName("monitorTopBar");
+    top_widget->setStyleSheet(
+        "QFrame#monitorTopBar {"
+        "    background-color: #1C2127;"
+        "    border: 1px solid #303944;"
+        "    border-radius: 8px;"
+        "}"
+        "QFrame#monitorTopBar QLabel { color: #E6EDF3; }");
     QHBoxLayout* top_layout = new QHBoxLayout(top_widget);
     top_layout->setContentsMargins(20, 20, 20, 20);
     top_layout->setSpacing(4);
@@ -37,6 +47,8 @@ void MonitorMainWindow::initTopWidget()
         const auto now = QDateTime::currentDateTime();
         const QLocale chinese(QLocale::Chinese, QLocale::China);
         time_label->setText(chinese.toString(now, "yyyy-MM-dd HH:mm:ss"));
+        time_label->setStyleSheet("font-size: 24px; font-weight: bold;");
+        time_label->setAlignment(Qt::AlignCenter);
     };
     refresh_time();
     auto* timer = new QTimer(this);
@@ -56,30 +68,100 @@ void MonitorMainWindow::initBottomWidget()
     QHBoxLayout* monitor_row = new QHBoxLayout;
     bottom_layout->addLayout(monitor_row, 1);
     // 划分四个区域
-    QGridLayout* grid_layout = new QGridLayout;
-    monitor_row->addLayout(grid_layout, 1);
-    // 划分列表
-    QLabel* channel_panel = new QLabel("通道列表", bottom_widget);
+    auto* grid_panel = new QFrame(bottom_widget);
+    grid_panel->setObjectName("cameraGridPanel");
+    grid_panel->setStyleSheet(
+        "QFrame#cameraGridPanel {"
+        "    background-color: #151A20;"
+        "    border: 1px solid #303944;"
+        "    border-radius: 8px;"
+        "}");
+    auto* grid_layout = new QGridLayout(grid_panel);
+    grid_layout->setContentsMargins(8, 8, 8, 8);
+    grid_layout->setSpacing(8);
+    monitor_row->addWidget(grid_panel, 1);
+    // 创建面板容器
+    auto* channel_panel = new QFrame(bottom_widget);
+    channel_panel->setObjectName("channelPanel");
     channel_panel->setFixedWidth(190);
-    channel_panel->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    // 设定样式
+    channel_panel->setStyleSheet(
+        "QFrame#channelPanel { background: #1C2127; "
+        "border: 1px solid #303944; border-radius: 8px; }"
+        "QFrame#channelPanel QLabel { color: #E6EDF3; }"
+        );
+    // 设置垂直布局，子控件 spacing 为 6，margin 为 12
+    auto* channel_layout = new QVBoxLayout(channel_panel);
+    channel_layout->setContentsMargins(12, 12, 12, 12);
+    channel_layout->setSpacing(6);
+    // 设置 horizontal 标题栏
+    // 通道 + 在线监控数
+    auto* header_layout = new QHBoxLayout;
+    header_layout->addWidget(new QLabel("通道", channel_panel));
+    header_layout->addStretch();
+    header_layout->addWidget(new QLabel("2/4 在线", channel_panel));
+    // 将 header 放入到 channel 布局中
+    channel_layout->addLayout(header_layout);
+    // 加入父布局
     monitor_row->addWidget(channel_panel);
+    channel_layout->addWidget(drawChannelRow(channel_panel, "iphone", "CH_01", true, true));
+    channel_layout->addWidget(drawChannelRow(channel_panel, "iphone", "CH_02", true, false));
+    channel_layout->addWidget(drawChannelRow(channel_panel, "NULL", "CH_03", false, false));
+    channel_layout->addWidget(drawChannelRow(channel_panel, "NULL", "CH_04", false, false));
+    channel_layout->addStretch(1);
 
     // CH01：Mac 内置摄像头
-    auto* preview_channel1 = new CameraPreview(bottom_widget);
-    preview_channel1->setMinimumHeight(100);
-    grid_layout->addWidget(preview_channel1, 0, 0);
-    preview_channel1->startCamera(0);
+    auto* channel1 = addCameraPreview(grid_layout, 0, 0);
+    channel1->startCamera(0);
     // CH02：iPhone 连续互通相机
-    auto* preview_channel2 = new CameraPreview(bottom_widget);
-    preview_channel2->setMinimumHeight(100);
-    grid_layout->addWidget(preview_channel2, 0, 1);
-    preview_channel2->startCamera(1);
+    auto* channel2 = addCameraPreview(grid_layout, 0, 1);
+    channel2->startCamera(1);
     // CH03：
-    auto* preview_channel3 = new CameraPreview(bottom_widget);
-    preview_channel3->setMinimumHeight(100);
-    grid_layout->addWidget(preview_channel3, 1, 0);
+    auto* channel3 = addCameraPreview(grid_layout, 1, 0);
+    channel3->startCamera(2);
     // CH04：
-    auto* preview_channel4 = new CameraPreview(bottom_widget);
-    preview_channel4->setMinimumHeight(100);
-    grid_layout->addWidget(preview_channel4, 1, 1);
+    auto* channel4 = addCameraPreview(grid_layout, 1, 1);
+    channel4->startCamera(2);
+    // 按照权重分配空间
+    grid_layout->setRowStretch(0, 1);
+    grid_layout->setRowStretch(1, 1);
+    grid_layout->setColumnStretch(0, 1);
+    grid_layout->setColumnStretch(1, 1);
+}
+
+QFrame* MonitorMainWindow::drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected)
+{
+    auto* channel_row = new QFrame(channel_panel);
+
+    if (selected) {
+        channel_row->setObjectName("selectedChannelRow");
+        channel_row->setStyleSheet("QFrame#selectedChannelRow {background-color: #223341;border-radius: 6px;}");
+    }
+
+    auto* row_layout = new QHBoxLayout(channel_row);
+    row_layout->setContentsMargins(8, 8, 8, 8);
+
+    auto* icon_label = new QLabel(channel_row);
+    icon_label->setPixmap(QIcon(":/video.png").pixmap(16, 16));
+    row_layout->addWidget(icon_label);
+
+    auto* text_layout = new QVBoxLayout;
+    text_layout->setSpacing(2);
+    text_layout->addWidget(new QLabel(name, channel_row));
+    text_layout->addWidget(new QLabel(channel_number, channel_row));
+    row_layout->addLayout(text_layout, 1);
+
+    auto* status_label = new QLabel(QStringLiteral("●"), channel_row);
+    status_label->setStyleSheet(online ? "color: #8AD5AE;" : "color: #8C99A6;");
+    row_layout->addWidget(status_label);
+
+    return channel_row;
+}
+
+CameraPreview *MonitorMainWindow::addCameraPreview(QGridLayout *grid_layout, int row, int column)
+{
+    auto* preview_channel = new CameraPreview(bottom_widget);
+    preview_channel->setMinimumHeight(100);
+    grid_layout->addWidget(preview_channel, row, column);
+    return preview_channel;
 }

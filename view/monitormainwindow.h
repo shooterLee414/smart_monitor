@@ -9,6 +9,8 @@
 #include <QLabel>
 #include <QRadioButton>
 #include <QStackedLayout>
+#include "camerapreview.h"
+
 
 class MonitorMainWindow : public QWidget
 {
@@ -17,6 +19,8 @@ public:
     explicit MonitorMainWindow(QWidget *parent = nullptr);
     void initTopWidget();
     void initBottomWidget();
+    QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected);
+    CameraPreview* addCameraPreview(QGridLayout* grid_layout, int row, int column);
 private:
     QWidget* top_widget;
     QWidget* bottom_widget;
