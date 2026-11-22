@@ -4,6 +4,8 @@
 #include <QLocale>
 #include <opencv2/videoio.hpp>
 #include <QFrame>
+#include <QPushButton>
+#include <QButtonGroup>
 
 
 
@@ -109,6 +111,18 @@ void MonitorMainWindow::initBottomWidget()
     channel_layout->addWidget(drawChannelRow(channel_panel, "NULL", "CH_03", false, false));
     channel_layout->addWidget(drawChannelRow(channel_panel, "NULL", "CH_04", false, false));
     channel_layout->addStretch(1);
+    // 刻画单通道和四通道
+    auto* mode_layout = new QHBoxLayout;
+    auto* single_button = new QPushButton("单通道", channel_panel);
+    auto* quad_button = new QPushButton("四通道", channel_panel);
+    single_button->setIcon(QIcon(":/square.png"));
+    quad_button->setIcon(QIcon(":/layout-grid.png"));
+    single_button->setIconSize(QSize(16, 16));
+    quad_button->setIconSize(QSize(16, 16));
+    mode_layout->addWidget(single_button);
+    mode_layout->addWidget(quad_button);
+    channel_layout->addLayout(mode_layout);
+
 
     // CH01：Mac 内置摄像头
     auto* channel1 = addCameraPreview(grid_layout, 0, 0);
