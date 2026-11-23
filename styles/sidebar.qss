@@ -39,3 +39,36 @@ QPushButton[navigation="true"][active="true"] {
 QPushButton[navigation="true"]:focus {
     border-color: #6B9BBC;
 }
+
+QFrame#sidebarAccount {
+    background-color: #192532;
+    border: 1px solid #2D3B4B;
+    border-radius: 8px;
+}
+
+QPushButton#sidebarAvatar {
+    background-color: #223B4F;
+    border: 1px solid #365970;
+    border-radius: 20px;
+    padding: 0;
+    color: #A7D6FC;
+    font-weight: bold;
+    min-width: 38px;
+    min-height: 38px;
+}
+
+QPushButton#sidebarAvatar:hover,
+QPushButton#sidebarAvatar:focus {
+    background-color: #2B4960;
+    border-color: #73BCEB;
+}
+
+QLabel#sidebarAccountName {
+    color: #E3EDF6;
+    font-weight: bold;
+}
+
+QLabel#sidebarAccountRole {
+    color: #A7B9CA;
+    font-size: 12px;
+}

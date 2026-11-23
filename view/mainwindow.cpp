@@ -9,6 +9,7 @@
 #include <QSize>
 #include <QVBoxLayout>
 #include <QStyle>
+#include <QFrame>
 #include "movingdetectvideoreviewwindow.h"
 #include "logreviewwindow.h"
 #include "settingwindow.h"
@@ -88,6 +89,37 @@ void MainWindow::initLeftWidget()
     add_navigate_group(3, "日志查看", ":/list-checks.png");
     add_navigate_group(4, "系统设置", ":/settings-2.png");
     left_layout->addStretch(1);
+
+    // 添加登陆路口
+    auto* login_card = new QFrame(left_widget);
+    login_card->setObjectName("sidebarAccount");
+    auto* login_layout = new QHBoxLayout(login_card);
+    login_layout->setContentsMargins(10, 8, 10, 8);
+    login_layout->setSpacing(10);
+    // 头像
+    auto* login_head = new QPushButton("访客", login_card);
+    login_head->setObjectName("sidebarAvatar");
+    login_head->setFixedSize(40, 40);
+    login_head->setToolTip("登录");
+    login_head->setAccessibleName("账号入口");
+    // 名称和身份绘制
+    auto* info_layout = new QVBoxLayout;
+    info_layout->setSpacing(2);
+    auto* login_name = new QLabel("未登录", login_card);
+    login_name->setObjectName("sidebarAccountName");
+    auto* login_status = new QLabel("游客", login_card);
+    login_status->setObjectName("sidebarAccountRole");
+    info_layout->addWidget(login_name);
+    info_layout->addWidget(login_status);
+
+    login_layout->addWidget(login_head, 0, Qt::AlignVCenter);
+    login_layout->addLayout(info_layout, 1);
+
+    left_layout->addWidget(login_card);
+    connect(login_head, &QPushButton::clicked, this, /*&MainWindow::accountRequested*/[]{
+        qDebug() << "点击了账号头像";
+    });
+
     // 信号槽来连接
     connect(navigate_group, &QButtonGroup::idClicked, this, &MainWindow::pageRequested);  
     setActiveNavigate(1);

@@ -23,6 +23,7 @@ private:
 
 signals:
     void pageRequested(int page_id);
+    void accountRequested();
 };
 
 #endif // MAINWINDOW_H
