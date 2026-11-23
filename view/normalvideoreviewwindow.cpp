@@ -16,6 +16,7 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QSlider>
+#include <QTabBar>
 
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
@@ -24,6 +25,7 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     this->initTopWidget();
     auto* page_layout = new QVBoxLayout(this);
     page_layout->addWidget(top_widget);
+    page_layout->addWidget(initDoubleButton());
     auto* body_row = new QHBoxLayout;
     body_row->addWidget(initSelectListWidget());
     body_row->addWidget(initPlayerWidget(), 1);
@@ -242,4 +244,29 @@ QWidget *NormalVideoReviewWindow::initPlayerWidget()
     control_layout->addStretch();
     player_layout->addLayout(control_layout);
     return player_panel;
+}
+
+QWidget* NormalVideoReviewWindow::initDoubleButton()
+{
+    auto* tabs = new QTabBar(this);
+    tabs->setExpanding(false);
+    tabs->setDrawBase(false);
+    // 添加标签
+    tabs->addTab("视频回看");
+    tabs->addTab("图片预览");
+    tabs->setCurrentIndex(0);
+    tabs->setStyleSheet(
+        "QTabBar::tab {"
+        "    background: transparent;"
+        "    color: #AAB6C2;"
+        "    padding: 8px 12px;"
+        "    border: none;"
+        "    border-bottom: 2px solid transparent;"
+        "}"
+        "QTabBar::tab:selected {"
+        "    color: #A7D6FC;"
+        "    border-bottom: 2px solid #78B7E1;"
+        "}");
+
+    return tabs;
 }

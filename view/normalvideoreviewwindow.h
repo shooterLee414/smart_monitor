@@ -22,6 +22,7 @@ public:
     void initFloatingCaptureButton();
     QWidget* initSelectListWidget();
     QWidget* initPlayerWidget();
+    QWidget* initDoubleButton();
 private:
     QWidget* top_widget;
     QWidget* under_widget;
