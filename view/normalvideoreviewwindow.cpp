@@ -21,7 +21,7 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     : QWidget{parent}
 {
     this->initTopWidget();
-    auto* page_layout = new QVBoxLayout;
+    auto* page_layout = new QVBoxLayout(this);
     page_layout->addWidget(top_widget);
     auto* body_row = new QHBoxLayout;
     body_row->addWidget(initBodyWidget());
