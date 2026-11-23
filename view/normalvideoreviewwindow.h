@@ -30,6 +30,7 @@ public:
 private:
     QWidget* top_widget;
     QWidget* under_widget;
+    FloatingCaptureButton* capture_button;
 signals:
 };
 

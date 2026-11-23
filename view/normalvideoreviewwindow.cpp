@@ -53,6 +53,11 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     initUnderWidget();
     page_layout->addWidget(under_widget);
     initFloatingCaptureButton();
+    connect(body_stack, &QStackedLayout::currentChanged, this, [this](int index){
+        if(index == 0){
+            capture_button->raise();
+        }
+    });
 }
 
 void NormalVideoReviewWindow::initTopWidget()
@@ -137,7 +142,7 @@ void NormalVideoReviewWindow::initUnderWidget()
 
 void NormalVideoReviewWindow::initFloatingCaptureButton()
 {
-    auto* capture_button = new FloatingCaptureButton(this);
+    capture_button = new FloatingCaptureButton(this);
     capture_button->setFixedSize(44, 44);
     capture_button->setIcon(QIcon(":/image.png"));
     capture_button->setIconSize(QSize(20, 20));
