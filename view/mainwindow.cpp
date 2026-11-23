@@ -13,6 +13,7 @@
 #include "movingdetectvideoreviewwindow.h"
 #include "logreviewwindow.h"
 #include "settingwindow.h"
+#include "loginwindow.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QWidget{parent}
@@ -37,6 +38,23 @@ MainWindow::MainWindow(QWidget *parent)
     connect(right_stack, &QStackedWidget::currentChanged, this, &MainWindow::setActiveNavigate);
 
     setActiveNavigate(right_stack->currentIndex());
+
+    connect(this, &MainWindow::accountRequested, this, [this]{
+        auto* login_page = new LoginWindow(this);
+        login_page->setGeometry(rect());
+        // 登陆页关闭后释放
+        login_page->setAttribute(Qt::WA_DeleteOnClose);
+        // 在里面再处理返回的逻辑
+        connect(login_page, &LoginWindow::backRequested, this, [this, login_page] {
+            login_page->close();
+            left_widget->show();
+            right_stack->show();
+        });
+        // 没有接收到的话就处理登陆页继续展示
+        left_widget->hide();
+        right_stack->hide();
+        login_page->show();
+    });
 }
 
 void MainWindow::initLeftWidget()
@@ -116,18 +134,16 @@ void MainWindow::initLeftWidget()
     login_layout->addLayout(info_layout, 1);
 
     left_layout->addWidget(login_card);
-    connect(login_head, &QPushButton::clicked, this, /*&MainWindow::accountRequested*/[]{
-        qDebug() << "点击了账号头像";
-    });
+    connect(login_head, &QPushButton::clicked, this, &MainWindow::accountRequested);
 
     // 信号槽来连接
     connect(navigate_group, &QButtonGroup::idClicked, this, &MainWindow::pageRequested);  
-    setActiveNavigate(1);
+
 }
 
 void MainWindow::setActiveNavigate(int page_id)
 {
-    if(!navigate_group || !navigate_group->button(page_id)){
+    if (!navigate_group) {
         return;
     }
     for(auto* button : navigate_group->buttons()){

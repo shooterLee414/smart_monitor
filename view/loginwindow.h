@@ -20,6 +20,7 @@ public:
     void initLoginWindow();
     void checkAccount();
 
+
 signals:
     void backRequested();
 };

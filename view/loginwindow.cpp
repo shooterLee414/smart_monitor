@@ -88,6 +88,8 @@ void LoginWindow::initLoginWindow()
     auto* button_layout = new QHBoxLayout;
     auto* login_button = new QPushButton("登录");
     auto* back_button = new QPushButton("退出");
+    // 点击退出，返回主界面
+    connect(back_button, &QPushButton::clicked, this, &LoginWindow::backRequested);
 
     login_button->setObjectName("primaryButton");
     login_button->ensurePolished();
@@ -105,8 +107,7 @@ void LoginWindow::initLoginWindow()
     auto* video_sink = new QVideoSink(this);
     player->setVideoSink(video_sink);
 
-    connect(video_sink, &QVideoSink::videoFrameChanged, this,
-            [video_label](const QVideoFrame &frame) {
+    connect(video_sink, &QVideoSink::videoFrameChanged, this,[video_label](const QVideoFrame &frame) {
                 const QImage image = frame.toImage();
                 if (image.isNull() || video_label->size().isEmpty()) {
                     return;
@@ -122,4 +123,3 @@ void LoginWindow::initLoginWindow()
     player->setLoops(QMediaPlayer::Infinite);
     player->play();
 }
-
