@@ -23,7 +23,7 @@ public:
     void initFloatingCaptureButton();
     QWidget* initSelectVideoListWidget();
     QWidget* initPlayerWidget();
-    QWidget* initPreviewImageWIdget();
+    QWidget* initPreviewImageWidget();
     QTabBar* initDoubleButton();
     QWidget* initSelectImageListWidget();
     QWidget* createThumbnailCard(QWidget* parent, const QString& channel_name, const QString& capture_time);

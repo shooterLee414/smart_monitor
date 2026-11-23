@@ -40,7 +40,7 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     auto* body_image_row = new QHBoxLayout(image_page);
     body_image_row->setContentsMargins(0, 0, 0, 0);
     body_image_row->addWidget(initSelectImageListWidget());
-    body_image_row->addWidget(initPreviewImageWIdget(), 1);
+    body_image_row->addWidget(initPreviewImageWidget(), 1);
 
     auto* body_stack = new QStackedLayout;
     body_stack->addWidget(video_page);  // 0: 视频筛选
@@ -271,7 +271,7 @@ QWidget *NormalVideoReviewWindow::initPlayerWidget()
     return player_panel;
 }
 
-QWidget *NormalVideoReviewWindow::initPreviewImageWIdget()
+QWidget *NormalVideoReviewWindow::initPreviewImageWidget()
 {
     auto* image_panel = new QFrame(this);
     auto* thumb_nail_grid = new QGridLayout(image_panel);
