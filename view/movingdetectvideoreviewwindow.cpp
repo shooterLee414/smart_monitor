@@ -31,6 +31,7 @@ MovingDetectVideoReviewWindow::MovingDetectVideoReviewWindow(QWidget *parent)
     page_layout->addWidget(video_page);
     this->initUnderWidget();
     page_layout->addWidget(under_widget);
+    initFloatingCaptureButton();
 }
 
 void MovingDetectVideoReviewWindow::initTopWidget()
@@ -53,7 +54,7 @@ void MovingDetectVideoReviewWindow::initTopWidget()
     QPixmap pixels = monitor_logo.pixmap(QSize(20, 20));
     QLabel* title_icon = new QLabel(this);
     title_icon->setPixmap(pixels);
-    QLabel* title_label = new QLabel("移动视频侦测", top_widget);
+    QLabel* title_label = new QLabel("移动侦测回看", top_widget);
     title_label->setStyleSheet("font-size: 24px; font-weight: bold;");
 
     // 2.展示实时时间
@@ -111,6 +112,22 @@ void MovingDetectVideoReviewWindow::initUnderWidget()
     under_layout->addWidget(io_icon);
     under_layout->addWidget(io_label);
     under_layout->addStretch(1);
+}
+
+void MovingDetectVideoReviewWindow::initFloatingCaptureButton()
+{
+    auto* capture_button = new FloatingCaptureButton(this);
+    capture_button->setFixedSize(44, 44);
+    capture_button->setIcon(QIcon(":/image.png"));
+    capture_button->setIconSize(QSize(20, 20));
+    capture_button->setToolTip("截取当前画面");
+    capture_button->setAccessibleName("截取当前画面");
+    capture_button->setStyleSheet(
+        "QPushButton { background-color: #223341; "
+        "border: 1px solid #5684A3; border-radius: 22px; }");
+
+    capture_button->move(16, 100);
+    capture_button->raise();
 }
 
 QWidget *MovingDetectVideoReviewWindow::initSelectVideoListWidget()

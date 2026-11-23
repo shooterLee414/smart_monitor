@@ -20,6 +20,7 @@ public:
     explicit MovingDetectVideoReviewWindow(QWidget *parent = nullptr);
     void initTopWidget();
     void initUnderWidget();
+    void initFloatingCaptureButton();
     QWidget* initSelectVideoListWidget();
     QWidget* initPlayerWidget();
 private:
