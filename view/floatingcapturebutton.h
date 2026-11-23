@@ -1,7 +1,6 @@
 #ifndef FLOATINGCAPTUREBUTTON_H
 #define FLOATINGCAPTUREBUTTON_H
 
-#include <QWidget>
 #include <QMouseEvent>
 #include <QPushButton>
 #include <QPoint>

@@ -1,11 +1,8 @@
 #ifndef DBCONN_H
 #define DBCONN_H
-#include <QDebug>
 #include <QSqlDatabase>
-#include <QSqlError>
 #include <QSqlQuery>
 #include <QVariantMap>
-#include <QCryptographicHash>
 
 class DbConn
 {

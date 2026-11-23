@@ -2,15 +2,6 @@
 #define LOGREVIEWWINDOW_H
 
 #include <QWidget>
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QGridLayout>
-#include <QIcon>
-#include <QLabel>
-#include <QRadioButton>
-#include <QStackedLayout>
-#include "camerapreview.h"
-#include "floatingcapturebutton.h"
 #include <QTabBar>
 
 class LogReviewWindow : public QWidget

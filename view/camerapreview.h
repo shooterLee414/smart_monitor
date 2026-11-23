@@ -5,7 +5,6 @@
 #include <opencv2/videoio.hpp>
 #include <QTimer>
 #include <QLabel>
-#include <QFrame>
 
 class CameraPreview : public QWidget
 {

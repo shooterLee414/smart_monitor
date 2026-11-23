@@ -2,15 +2,11 @@
 #define MONITORMAINWINDOW_H
 
 #include <QWidget>
+#include <QFrame>
 #include <QVBoxLayout>
-#include <QHBoxLayout>
 #include <QGridLayout>
-#include <QIcon>
-#include <QLabel>
-#include <QRadioButton>
 #include <QStackedLayout>
 #include "camerapreview.h"
-#include "floatingcapturebutton.h"
 
 
 class MonitorMainWindow : public QWidget

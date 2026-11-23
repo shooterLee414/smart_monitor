@@ -1,21 +1,19 @@
 #include "logreviewwindow.h"
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QVBoxLayout>
 #include <QDateTime>
 #include <QTimer>
 #include <QLocale>
-#include <opencv2/videoio.hpp>
 #include <QFrame>
 #include <QPushButton>
-#include <QButtonGroup>
 #include <QApplication>
 #include <QStorageInfo>
-#include <QCheckBox>
 #include <QLabel>
 #include <QDateEdit>
 #include <QComboBox>
 #include <QTimeEdit>
-#include <QListWidget>
-#include <QListWidgetItem>
-#include <QSlider>
 #include <QTableWidget>
 #include <QHeaderView>
 

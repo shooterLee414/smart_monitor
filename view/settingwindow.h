@@ -2,15 +2,7 @@
 #define SETTINGWINDOW_H
 
 #include <QWidget>
-#include <QVBoxLayout>
-#include <QHBoxLayout>
-#include <QGridLayout>
-#include <QIcon>
-#include <QLabel>
-#include <QRadioButton>
-#include <QStackedLayout>
-#include <QComboBox>
-#include "camerapreview.h"
+#include <QString>
 
 class SettingWindow : public QWidget
 {

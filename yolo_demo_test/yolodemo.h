@@ -1,7 +1,6 @@
 #ifndef YOLODEMO_H
 #define YOLODEMO_H
 #include <opencv2/dnn.hpp>
-#include <opencv2/imgcodecs.hpp>
 #include <opencv2/videoio.hpp>
 #include <string>
 #include <vector>

@@ -1,14 +1,15 @@
 #include "imagedetailwidget.h"
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QVBoxLayout>
 #include <QDateTime>
 #include <QTimer>
 #include <QLocale>
-#include <opencv2/videoio.hpp>
 #include <QFrame>
 #include <QPushButton>
-#include <QButtonGroup>
 #include <QApplication>
 #include <QStorageInfo>
-#include <QCheckBox>
 
 
 ImageDetailWidget::ImageDetailWidget(QWidget *parent)

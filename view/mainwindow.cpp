@@ -2,6 +2,12 @@
 
 #include <QDebug>
 #include <QFile>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QPushButton>
+#include <QSize>
+#include <QVBoxLayout>
 #include <QStyle>
 
 MainWindow::MainWindow(QWidget *parent)

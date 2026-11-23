@@ -1,4 +1,6 @@
 #include "dbconn.h"
+#include <QDebug>
+#include <QSqlError>
 
 DbConn::DbConn() : db(QSqlDatabase::addDatabase("QMYSQL", "smart_monitor_main")) {}
 

@@ -1,14 +1,16 @@
 #include "normalvideoreviewwindow.h"
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QStackedLayout>
+#include <QVBoxLayout>
 #include <QDateTime>
 #include <QTimer>
 #include <QLocale>
-#include <opencv2/videoio.hpp>
 #include <QFrame>
 #include <QPushButton>
-#include <QButtonGroup>
 #include <QApplication>
 #include <QStorageInfo>
-#include <QCheckBox>
 #include <QLabel>
 #include <QDateEdit>
 #include <QComboBox>
@@ -16,9 +18,6 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QSlider>
-
-
-
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     : QWidget{parent}
