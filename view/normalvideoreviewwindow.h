@@ -21,10 +21,12 @@ public:
     void initTopWidget();
     void initUnderWidget();
     void initFloatingCaptureButton();
-    QWidget* initSelectListWidget();
+    QWidget* initSelectVideoListWidget();
     QWidget* initPlayerWidget();
     QWidget* initPreviewImageWIdget();
     QTabBar* initDoubleButton();
+    QWidget* initSelectImageListWidget();
+    QWidget* createThumbnailCard(QWidget* parent, const QString& channel_name, const QString& capture_time);
 private:
     QWidget* top_widget;
     QWidget* under_widget;

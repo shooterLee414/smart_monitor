@@ -30,21 +30,26 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     auto* tabs = initDoubleButton();
     page_layout->addWidget(tabs);
     auto* video_page = new QWidget(this);
+    auto* image_page = new QWidget(this);
 
     auto* body_row = new QHBoxLayout(video_page);
     body_row->setContentsMargins(0, 0, 0, 0);
-    body_row->addWidget(initSelectListWidget());
+    body_row->addWidget(initSelectVideoListWidget());
     body_row->addWidget(initPlayerWidget(), 1);
+
+    auto* body_image_row = new QHBoxLayout(image_page);
+    body_image_row->setContentsMargins(0, 0, 0, 0);
+    body_image_row->addWidget(initSelectImageListWidget());
+    body_image_row->addWidget(initPreviewImageWIdget(), 1);
 
     auto* body_stack = new QStackedLayout;
     body_stack->addWidget(video_page);  // 0: 视频筛选
-    body_stack->addWidget(initPreviewImageWIdget());    // 1: 图片预览
+    body_stack->addWidget(image_page);    // 1: 图片预览
     page_layout->addLayout(body_stack, 1);
 
     connect(tabs, &QTabBar::currentChanged, body_stack, &QStackedLayout::setCurrentIndex);
     body_stack->setCurrentIndex(tabs->currentIndex());
 
-    page_layout->addLayout(body_row, 1);
     initUnderWidget();
     page_layout->addWidget(under_widget);
     initFloatingCaptureButton();
@@ -142,11 +147,11 @@ void NormalVideoReviewWindow::initFloatingCaptureButton()
         "QPushButton { background-color: #223341; "
         "border: 1px solid #5684A3; border-radius: 22px; }");
 
-    capture_button->move(16, 100);
+    capture_button->move(320, 150);
     capture_button->raise();
 }
 
-QWidget *NormalVideoReviewWindow::initSelectListWidget()
+QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
 {
     auto* select_video = new QFrame(this);
     select_video->setObjectName("SelectVideo");
@@ -263,38 +268,31 @@ QWidget *NormalVideoReviewWindow::initPlayerWidget()
 
 QWidget *NormalVideoReviewWindow::initPreviewImageWIdget()
 {
-    auto* image_page = new QFrame(this);
-    image_page->setObjectName("PreviewImage");
-    image_page->setStyleSheet(
-        "QFrame#PreviewImage { background-color: #1C2127;"
-        "border: 1px solid #303944; border-radius: 8px; }"
-        "QFrame#PreviewImage QLabel { color: #E6EDF3; }"
-        "QLabel#PreviewImage { background-color: #151A20; border-radius: 6px; }");
-    auto* image_layout = new QVBoxLayout(image_page);
-    image_layout->setContentsMargins(0, 0, 0, 0);
-    image_layout->setSpacing(10);
-    // 横向筛选栏
-    auto* filter_panel = new QFrame(image_page);
-    auto* filter_row = new QHBoxLayout(filter_panel);
-    // 日期选择
-    auto* date_column = new QVBoxLayout;
-    date_column->addWidget(new QLabel("日期", filter_panel));
-    // 编辑
-    auto* date_edit = new QDateEdit(QDate::currentDate(), filter_panel);
-    date_edit->setDisplayFormat("yyyy/MM/dd");
-    date_edit->setCalendarPopup(true);
-    date_column->addWidget(date_edit);
-    filter_row->addLayout(date_column);
-    // 做适应并且创建两个按钮
-    filter_row->addStretch(1);
-    filter_row->addWidget(new QPushButton("导出选中", filter_panel), 0, Qt::AlignBottom);
-    filter_row->addWidget(new QPushButton("删除选中", filter_panel), 0, Qt::AlignBottom);
-    image_layout->addWidget(filter_panel);
-    // 摆放不同的照片预览
-    auto* thumb_nail_grid = new QGridLayout;
+    auto* image_panel = new QFrame(this);
+    auto* thumb_nail_grid = new QGridLayout(image_panel);
+    thumb_nail_grid->setContentsMargins(0, 0, 0, 0);
     thumb_nail_grid->setSpacing(10);
-    image_layout->addLayout(thumb_nail_grid, 1);
-    return image_page;
+
+    const QStringList channels{
+        "大厅入口",
+        "地下车库",
+        "仓库通道"
+    };
+    const QStringList times{
+        "16:41:08", "16:38:00", "16:34:15",
+        "16:29:02", "16:26:00", "16:20:44",
+        "16:16:00", "16:09:12", "16:04:06"
+    };
+    for(int i = 0; i < 3; ++i){
+        thumb_nail_grid->setRowStretch(i, 1);
+        thumb_nail_grid->setColumnStretch(i, 1);
+    }
+    for(int i = 0; i < times.size(); ++i){
+        auto* card = createThumbnailCard(image_panel, channels[i%3], times[i]);
+        thumb_nail_grid->addWidget(card, i/3, i%3);
+    }
+
+    return image_panel;
 }
 
 QTabBar* NormalVideoReviewWindow::initDoubleButton()
@@ -320,4 +318,103 @@ QTabBar* NormalVideoReviewWindow::initDoubleButton()
         "}");
 
     return tabs;
+}
+
+QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
+{
+    auto* select_video = new QFrame(this);
+    select_video->setObjectName("SelectVideo");
+    select_video->setStyleSheet(
+        "QFrame#SelectVideo {"
+        "    background-color: #1C2127;"
+        "    border: 1px solid #303944;"
+        "    border-radius: 8px;"
+        "}"
+        "QFrame#SelectVideo QLabel { color: #E6EDF3; }");
+    auto* select_layout = new QVBoxLayout(select_video);
+    select_layout->setContentsMargins(12, 12, 12, 12);
+    select_layout->setSpacing(8);
+    // 设置装饰，并且把它添加到布局中
+    auto* select_label = new QLabel("照片预览", select_video);
+    select_label->setStyleSheet("font-weight: bold;");
+    select_layout->addWidget(select_label);
+    // 刻画日期
+    select_layout->addWidget(new QLabel("日期", select_video));
+    auto* date_edit = new QDateEdit(QDate::currentDate(), select_video);
+    date_edit->setDisplayFormat("yyyy/MM/dd");
+    date_edit->setCalendarPopup(true);
+    select_layout->addWidget(date_edit);
+    // 设置通道
+    select_layout->addWidget(new QLabel("通道", select_video));
+    auto* channel_box = new QComboBox(select_video);
+    channel_box->addItems({
+        "全部通道",
+        "CH01",
+        "CH02",
+        "CH03",
+        "CH04"
+    });
+    select_layout->addWidget(channel_box);
+    // 设置开始和结束时间设置
+    // 先设置 QLabel
+    auto* time_layout = new QGridLayout;
+    time_layout->addWidget(new QLabel("开始", select_video), 0, 0);
+    time_layout->addWidget(new QLabel("结束", select_video), 0, 1);
+    // 再设置 Time
+    auto* start_time = new QTimeEdit(QTime(0, 0), select_video);
+    auto* end_time = new QTimeEdit(QTime(23, 59), select_video);
+    start_time->setDisplayFormat("HH:mm");
+    end_time->setDisplayFormat("HH:mm");
+    // 全部添加到布局
+    time_layout->addWidget(start_time, 1, 0);
+    time_layout->addWidget(end_time, 1, 1);
+    time_layout->setColumnStretch(0, 1);
+    time_layout->setColumnStretch(1, 1);
+    select_layout->addLayout(time_layout);
+    // 展示记录的列表
+    auto* record_list = new QListWidget(select_video);
+    record_list->setIconSize(QSize(36, 28));
+    record_list->setStyleSheet("QListWidget { background: transparent; border: 0; color: #E6EDF3; }"
+                               "QListWidget::item:selected { background: #223341; border-radius: 6px; }");
+    // 补充记录条数
+    auto* first_record = new QListWidgetItem(QIcon(":/video.png"), "16:41 – 16:42\n大厅入口 · 侦测", record_list);
+    first_record->setSizeHint(QSize(0, 46));
+    auto* second_record = new QListWidgetItem(QIcon(":/video.png"), "16:38 – 16:39\n地下车库", record_list);
+    second_record->setSizeHint(QSize(0, 46));
+    // 录像列表
+    auto* list_header = new QHBoxLayout;
+    list_header->addWidget(new QLabel("照片列表", select_video));
+    list_header->addStretch();
+    list_header->addWidget(new QLabel(QString("%1 条").arg(record_list->count()), select_video));
+    select_layout->addLayout(list_header);
+    select_layout->addWidget(record_list, 1);
+    record_list->setCurrentRow(0);
+
+    return select_video;
+}
+
+QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, const QString &channel_name, const QString &capture_time)
+{
+    auto* card = new QFrame(parent);
+    card->setObjectName("ThumbnailCard");
+    card->setStyleSheet(
+        "QFrame#ThumbnailCard { background-color: #1C2127;"
+        "border: 1px solid #303944; border-radius: 8px; }"
+        "QFrame#ThumbnailCard QLabel { color: #E6EDF3; }");
+    // 进行布局
+    auto* card_layout = new QVBoxLayout(card);
+    card_layout->setContentsMargins(8, 8, 8, 8);
+    card_layout->setSpacing(4);
+    // 作出预览
+    auto* preview = new QLabel(card);
+    preview->setMinimumHeight(56);
+    preview->setAlignment(Qt::AlignCenter);
+    preview->setPixmap(QIcon(":/image.png").pixmap(28, 28));
+    preview->setStyleSheet("background-color: #151A20; border-radius: 5px;");
+    // 放入布局
+    card_layout->addWidget(preview, 1);
+    card_layout->addWidget(new QLabel(channel_name, card));
+    card_layout->addWidget(new QLabel(capture_time, card));
+
+    return card;
 }
