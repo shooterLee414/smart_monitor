@@ -9,6 +9,9 @@
 #include <QSize>
 #include <QVBoxLayout>
 #include <QStyle>
+#include "movingdetectvideoreviewwindow.h"
+#include "logreviewwindow.h"
+#include "settingwindow.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QWidget{parent}
@@ -29,6 +32,9 @@ MainWindow::MainWindow(QWidget *parent)
     main_layout->setSpacing(0);
     main_layout->addWidget(left_widget);
     main_layout->addWidget(right_stack, 1);
+    connect(this, &MainWindow::pageRequested, right_stack, &QStackedWidget::setCurrentIndex);
+    connect(right_stack, &QStackedWidget::currentChanged, this, &MainWindow::setActiveNavigate);
+
     setActiveNavigate(right_stack->currentIndex());
 }
 
@@ -108,4 +114,7 @@ void MainWindow::initRightWidget()
 
     right_stack->addWidget(new MonitorMainWindow(right_stack));        // 0
     right_stack->addWidget(new NormalVideoReviewWindow(right_stack));  // 1
+    right_stack->addWidget(new MovingDetectVideoReviewWindow(right_stack)); //2
+    right_stack->addWidget(new LogReviewWindow(right_stack)); //3
+    right_stack->addWidget(new SettingWindow(right_stack)); //4
 }
