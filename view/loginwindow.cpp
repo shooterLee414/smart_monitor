@@ -1,7 +1,125 @@
 #include "loginwindow.h"
+#include <QImage>
+#include <QPixmap>
+#include <QSizePolicy>
+#include <QStackedLayout>
+#include <QVideoFrame>
+#include <QVideoSink>
+
 
 LoginWindow::LoginWindow(QWidget *parent)
     : QWidget{parent}
 {
-
+    initLoginWindow();
 }
+
+void LoginWindow::initLoginWindow()
+{
+    auto* stack_layout = new QStackedLayout(this);
+    stack_layout->setContentsMargins(0, 0, 0, 0);
+    stack_layout->setStackingMode(QStackedLayout::StackAll);
+    // 视频占满
+    auto* video_label = new QLabel(this);
+    video_label->setAlignment(Qt::AlignCenter);
+    video_label->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+    stack_layout->addWidget(video_label);
+    // 上层：左半边留空，右半边放登录面板
+    auto* foreground = new QWidget(this);
+    auto* main_layout = new QHBoxLayout(foreground);
+    main_layout->setContentsMargins(0, 0, 0, 0);
+    main_layout->setSpacing(0);
+    auto* login_panel = new QFrame(foreground);
+    login_panel->setObjectName("loginPanel");
+    login_panel->setStyleSheet(
+        "QFrame#loginPanel { background-color: #111720; }"
+        "QFrame#loginCard { background-color: #19222D; "
+        "border: 1px solid #2D3B4B; border-radius: 8px; }"
+        );
+
+    main_layout->addStretch(1);
+    main_layout->addWidget(login_panel, 1);
+    stack_layout->addWidget(foreground);
+    stack_layout->setCurrentWidget(foreground);
+
+    // 右半边：把原来的登录卡片居中
+    auto* panel_layout = new QVBoxLayout(login_panel);
+    auto* login_widget = new QFrame(login_panel);
+    login_widget->setObjectName("loginCard");
+    login_widget->setFixedWidth(360);
+    panel_layout->addWidget(login_widget, 0, Qt::AlignCenter);
+
+    auto* card_layout = new QVBoxLayout(login_widget);
+    card_layout->setContentsMargins(24, 24, 24, 24);
+
+    card_layout->setSpacing(16);
+    // 标题
+    auto* login_title = new QLabel("智能物流管理系统登录页面");
+    login_title->setAlignment(Qt::AlignCenter); // 标题居中
+    QFont font = login_title->font();
+    font.setPointSize(14);
+    font.setBold(true);
+    login_title->setFont(font);
+    card_layout->addWidget(login_title);
+    // 输入表单
+    auto* form_layout = new QFormLayout;
+    form_layout->setSpacing(12);
+    // 账号
+    auto* account_input = new QLineEdit;
+    account_input->setPlaceholderText("请输入账号");
+    form_layout->addRow("账号", account_input);
+    // 密码
+    auto* password_edit = new QLineEdit;
+    password_edit->setEchoMode(QLineEdit::Password);
+    password_edit->setPlaceholderText("请输入密码");
+    form_layout->addRow("密码", password_edit);
+    // 验证码（验证码输入框 + 图片/文字）
+    auto* captcha_layout = new QHBoxLayout;
+    auto* captcha_edit = new QLineEdit;
+    captcha_edit->setPlaceholderText("4位验证码");
+    auto* captcha_check = new QLabel("AK72");
+    captcha_check->setStyleSheet("background: #e0e0e0; font-weight: bold; padding: 4px;");
+
+    captcha_layout->addWidget(captcha_edit);
+    captcha_layout->addWidget(captcha_check);
+    form_layout->addRow("验证码", captcha_layout);
+    // 将表单添加到卡片布局中
+    card_layout->addLayout(form_layout);
+    // 5. 按钮栏（登录 & 退出）
+    auto* button_layout = new QHBoxLayout;
+    auto* login_button = new QPushButton("登录");
+    auto* back_button = new QPushButton("退出");
+
+    login_button->setObjectName("primaryButton");
+    login_button->ensurePolished();
+    back_button->ensurePolished();
+
+    login_button->setFixedSize(120, 44);
+    back_button->setFixedSize(120, 44);
+    button_layout->setSpacing(12);
+
+    button_layout->addWidget(login_button);
+    button_layout->addWidget(back_button);
+    card_layout->addLayout(button_layout);
+
+    auto* player = new QMediaPlayer(this);
+    auto* video_sink = new QVideoSink(this);
+    player->setVideoSink(video_sink);
+
+    connect(video_sink, &QVideoSink::videoFrameChanged, this,
+            [video_label](const QVideoFrame &frame) {
+                const QImage image = frame.toImage();
+                if (image.isNull() || video_label->size().isEmpty()) {
+                    return;
+                }
+
+                video_label->setPixmap(QPixmap::fromImage(image).scaled(
+                    video_label->size(),
+                    Qt::KeepAspectRatioByExpanding,
+                    Qt::SmoothTransformation));
+            });
+
+    player->setSource(QUrl("qrc:/video/login-cat.mp4"));
+    player->setLoops(QMediaPlayer::Infinite);
+    player->play();
+}
+
