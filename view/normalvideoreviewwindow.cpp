@@ -16,7 +16,8 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QSlider>
-#include <QTabBar>
+
+
 
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
@@ -25,10 +26,24 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     this->initTopWidget();
     auto* page_layout = new QVBoxLayout(this);
     page_layout->addWidget(top_widget);
-    page_layout->addWidget(initDoubleButton());
-    auto* body_row = new QHBoxLayout;
+
+    auto* tabs = initDoubleButton();
+    page_layout->addWidget(tabs);
+    auto* video_page = new QWidget(this);
+
+    auto* body_row = new QHBoxLayout(video_page);
+    body_row->setContentsMargins(0, 0, 0, 0);
     body_row->addWidget(initSelectListWidget());
     body_row->addWidget(initPlayerWidget(), 1);
+
+    auto* body_stack = new QStackedLayout;
+    body_stack->addWidget(video_page);  // 0: 视频筛选
+    body_stack->addWidget(initPreviewImageWIdget());    // 1: 图片预览
+    page_layout->addLayout(body_stack, 1);
+
+    connect(tabs, &QTabBar::currentChanged, body_stack, &QStackedLayout::setCurrentIndex);
+    body_stack->setCurrentIndex(tabs->currentIndex());
+
     page_layout->addLayout(body_row, 1);
     initUnderWidget();
     page_layout->addWidget(under_widget);
@@ -246,7 +261,43 @@ QWidget *NormalVideoReviewWindow::initPlayerWidget()
     return player_panel;
 }
 
-QWidget* NormalVideoReviewWindow::initDoubleButton()
+QWidget *NormalVideoReviewWindow::initPreviewImageWIdget()
+{
+    auto* image_page = new QFrame(this);
+    image_page->setObjectName("PreviewImage");
+    image_page->setStyleSheet(
+        "QFrame#PreviewImage { background-color: #1C2127;"
+        "border: 1px solid #303944; border-radius: 8px; }"
+        "QFrame#PreviewImage QLabel { color: #E6EDF3; }"
+        "QLabel#PreviewImage { background-color: #151A20; border-radius: 6px; }");
+    auto* image_layout = new QVBoxLayout(image_page);
+    image_layout->setContentsMargins(0, 0, 0, 0);
+    image_layout->setSpacing(10);
+    // 横向筛选栏
+    auto* filter_panel = new QFrame(image_page);
+    auto* filter_row = new QHBoxLayout(filter_panel);
+    // 日期选择
+    auto* date_column = new QVBoxLayout;
+    date_column->addWidget(new QLabel("日期", filter_panel));
+    // 编辑
+    auto* date_edit = new QDateEdit(QDate::currentDate(), filter_panel);
+    date_edit->setDisplayFormat("yyyy/MM/dd");
+    date_edit->setCalendarPopup(true);
+    date_column->addWidget(date_edit);
+    filter_row->addLayout(date_column);
+    // 做适应并且创建两个按钮
+    filter_row->addStretch(1);
+    filter_row->addWidget(new QPushButton("导出选中", filter_panel), 0, Qt::AlignBottom);
+    filter_row->addWidget(new QPushButton("删除选中", filter_panel), 0, Qt::AlignBottom);
+    image_layout->addWidget(filter_panel);
+    // 摆放不同的照片预览
+    auto* thumb_nail_grid = new QGridLayout;
+    thumb_nail_grid->setSpacing(10);
+    image_layout->addLayout(thumb_nail_grid, 1);
+    return image_page;
+}
+
+QTabBar* NormalVideoReviewWindow::initDoubleButton()
 {
     auto* tabs = new QTabBar(this);
     tabs->setExpanding(false);

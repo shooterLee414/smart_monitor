@@ -11,6 +11,7 @@
 #include <QStackedLayout>
 #include "camerapreview.h"
 #include "floatingcapturebutton.h"
+#include <QTabBar>
 
 class NormalVideoReviewWindow : public QWidget
 {
@@ -22,7 +23,8 @@ public:
     void initFloatingCaptureButton();
     QWidget* initSelectListWidget();
     QWidget* initPlayerWidget();
-    QWidget* initDoubleButton();
+    QWidget* initPreviewImageWIdget();
+    QTabBar* initDoubleButton();
 private:
     QWidget* top_widget;
     QWidget* under_widget;
