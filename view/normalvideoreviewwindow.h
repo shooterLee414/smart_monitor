@@ -20,7 +20,8 @@ public:
     void initTopWidget();
     void initUnderWidget();
     void initFloatingCaptureButton();
-    QWidget* initBodyWidget();
+    QWidget* initSelectListWidget();
+    QWidget* initPlayerWidget();
 private:
     QWidget* top_widget;
     QWidget* under_widget;

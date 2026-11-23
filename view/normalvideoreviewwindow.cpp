@@ -15,6 +15,7 @@
 #include <QTimeEdit>
 #include <QListWidget>
 #include <QListWidgetItem>
+#include <QSlider>
 
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
@@ -24,8 +25,8 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     auto* page_layout = new QVBoxLayout(this);
     page_layout->addWidget(top_widget);
     auto* body_row = new QHBoxLayout;
-    body_row->addWidget(initBodyWidget());
-    body_row->addStretch(1);
+    body_row->addWidget(initSelectListWidget());
+    body_row->addWidget(initPlayerWidget(), 1);
     page_layout->addLayout(body_row, 1);
     initUnderWidget();
     page_layout->addWidget(under_widget);
@@ -128,7 +129,7 @@ void NormalVideoReviewWindow::initFloatingCaptureButton()
     capture_button->raise();
 }
 
-QWidget *NormalVideoReviewWindow::initBodyWidget()
+QWidget *NormalVideoReviewWindow::initSelectListWidget()
 {
     auto* select_video = new QFrame(this);
     select_video->setObjectName("SelectVideo");
@@ -198,6 +199,47 @@ QWidget *NormalVideoReviewWindow::initBodyWidget()
     select_layout->addWidget(record_list, 1);
     record_list->setCurrentRow(0);
 
-
     return select_video;
+}
+
+QWidget *NormalVideoReviewWindow::initPlayerWidget()
+{
+    auto* player_panel = new QFrame(this);
+    player_panel->setObjectName("ReviewPlayer");
+    player_panel->setStyleSheet(
+        "QFrame#ReviewPlayer { background-color: #1C2127;"
+        "border: 1px solid #303944; border-radius: 8px; }"
+        "QFrame#ReviewPlayer QLabel { color: #E6EDF3; }"
+        "QLabel#ReviewScreen { background-color: #151A20; border-radius: 6px; }");
+    auto* player_layout = new QVBoxLayout(player_panel);
+    player_layout->setContentsMargins(12, 12, 12, 12);
+    player_layout->setSpacing(8);
+    // 创建上方的播放画面
+    auto* screen = new QLabel("选择录像后播放", player_panel);
+    screen->setObjectName("ReviewScreen");
+    screen->setAlignment(Qt::AlignCenter);
+    player_layout->addWidget(screen, 1);
+    // 创建时间和进度条
+    auto* progress_layout = new QHBoxLayout;
+    auto* progress_slider = new QSlider(Qt::Horizontal, player_panel);
+    progress_slider->setRange(0, 60);
+    progress_layout->addWidget(new QLabel("00:00", player_panel));
+    progress_layout->addWidget(progress_slider, 1);
+    progress_layout->addWidget(new QLabel("01:00", player_panel));
+    player_layout->addLayout(progress_layout);
+    // 播放停止和倍速
+    auto* control_layout = new QHBoxLayout;
+    control_layout->addWidget(new QPushButton("播放", player_panel));
+    control_layout->addWidget(new QPushButton("暂停", player_panel));
+    auto* speed_box = new QComboBox(player_panel);
+    speed_box->addItems({
+        "1×",
+        "2×",
+        "3×",
+        "4×"
+    });
+    control_layout->addWidget(speed_box);
+    control_layout->addStretch();
+    player_layout->addLayout(control_layout);
+    return player_panel;
 }
