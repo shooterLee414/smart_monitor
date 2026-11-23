@@ -1,5 +1,6 @@
 QWidget#sidebar {
-    background-color: #161C22;
+    background-color: #151E29;
+    border-right: 1px solid #2A3747;
 }
 
 QLabel#sidebarBrandIcon {
@@ -10,13 +11,16 @@ QLabel#sidebarBrandIcon {
 
 QLabel#sidebarBrandTitle {
     color: #F0F4F8;
+    font-size: 24px;
     font-weight: bold;
 }
 
 QPushButton[navigation="true"] {
     text-align: left;
-    padding-left: 12px;
-    color: #BEC9D2;
+    min-height: 24px;
+    padding: 5px 8px 5px 10px;
+    color: #BDCDDB;
+    font-size: 13px;
     background-color: transparent;
     border: 1px solid transparent;
     border-radius: 6px;
@@ -28,8 +32,8 @@ QPushButton[navigation="true"]:hover {
 
 QPushButton[navigation="true"][active="true"] {
     color: #A7D6FC;
-    background-color: #223747;
-    border-color: #314B60;
+    background-color: #20384D;
+    border-color: #365970;
 }
 
 QPushButton[navigation="true"]:focus {

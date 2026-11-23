@@ -24,6 +24,8 @@ MovingDetectVideoReviewWindow::MovingDetectVideoReviewWindow(QWidget *parent)
 {
     this->initTopWidget();
     auto* page_layout = new QVBoxLayout(this);
+    page_layout->setContentsMargins(12, 12, 12, 12);
+    page_layout->setSpacing(10);
     page_layout->addWidget(top_widget);
     auto* video_page = new QWidget(this);
     auto* body_layout = new QHBoxLayout(video_page);
@@ -41,31 +43,24 @@ void MovingDetectVideoReviewWindow::initTopWidget()
     // 最上面有两个部分
     top_widget = new QFrame(this);
     top_widget->setObjectName("monitorTopBar");
-    top_widget->setStyleSheet(
-        "QFrame#monitorTopBar {"
-        "    background-color: #1C2127;"
-        "    border: 1px solid #303944;"
-        "    border-radius: 8px;"
-        "}"
-        "QFrame#monitorTopBar QLabel { color: #E6EDF3; }");
     QHBoxLayout* top_layout = new QHBoxLayout(top_widget);
-    top_layout->setContentsMargins(20, 20, 20, 20);
-    top_layout->setSpacing(4);
+    top_layout->setContentsMargins(14, 10, 14, 10);
+    top_layout->setSpacing(8);
     // 1.简述内容
     QIcon monitor_logo(":/monitor.png");
     QPixmap pixels = monitor_logo.pixmap(QSize(20, 20));
     QLabel* title_icon = new QLabel(this);
     title_icon->setPixmap(pixels);
     QLabel* title_label = new QLabel("移动侦测回看", top_widget);
-    title_label->setStyleSheet("font-size: 24px; font-weight: bold;");
+    title_label->setObjectName("pageTitle");
 
     // 2.展示实时时间
     QLabel* time_label = new QLabel(this);
+    time_label->setObjectName("pageClock");
     auto refresh_time = [time_label]{
         const auto now = QDateTime::currentDateTime();
         const QLocale chinese(QLocale::Chinese, QLocale::China);
         time_label->setText(chinese.toString(now, "yyyy-MM-dd HH:mm:ss"));
-        time_label->setStyleSheet("font-size: 24px; font-weight: bold;");
         time_label->setAlignment(Qt::AlignCenter);
     };
     refresh_time();
@@ -83,13 +78,6 @@ void MovingDetectVideoReviewWindow::initUnderWidget()
 {
     under_widget = new QFrame(this);
     under_widget->setObjectName("IOMessage");
-    under_widget->setStyleSheet(
-        "QFrame#IOMessage {"
-        "    background-color: #1C2127;"
-        "    border: 1px solid #303944;"
-        "    border-radius: 8px;"
-        "}"
-        "QFrame#IOMessage QLabel { color: #E6EDF3; }");
     // 磁盘显示
     auto* under_layout = new QHBoxLayout(under_widget);
     under_layout->setContentsMargins(8, 8, 8, 8);
@@ -128,7 +116,7 @@ void MovingDetectVideoReviewWindow::initFloatingCaptureButton()
         "QPushButton { background-color: #223341; "
         "border: 1px solid #5684A3; border-radius: 22px; }");
 
-    capture_button->move(16, 100);
+    capture_button->move(256, 82);
     capture_button->raise();
 }
 
@@ -136,13 +124,7 @@ QWidget *MovingDetectVideoReviewWindow::initSelectVideoListWidget()
 {
     auto* select_video = new QFrame(this);
     select_video->setObjectName("SelectVideo");
-    select_video->setStyleSheet(
-        "QFrame#SelectVideo {"
-        "    background-color: #1C2127;"
-        "    border: 1px solid #303944;"
-        "    border-radius: 8px;"
-        "}"
-        "QFrame#SelectVideo QLabel { color: #E6EDF3; }");
+    select_video->setMaximumWidth(224);
     auto* select_layout = new QVBoxLayout(select_video);
     select_layout->setContentsMargins(12, 12, 12, 12);
     select_layout->setSpacing(8);
@@ -209,11 +191,6 @@ QWidget *MovingDetectVideoReviewWindow::initPlayerWidget()
 {
     auto* player_panel = new QFrame(this);
     player_panel->setObjectName("ReviewPlayer");
-    player_panel->setStyleSheet(
-        "QFrame#ReviewPlayer { background-color: #1C2127;"
-        "border: 1px solid #303944; border-radius: 8px; }"
-        "QFrame#ReviewPlayer QLabel { color: #E6EDF3; }"
-        "QLabel#ReviewScreen { background-color: #151A20; border-radius: 6px; }");
     auto* player_layout = new QVBoxLayout(player_panel);
     player_layout->setContentsMargins(12, 12, 12, 12);
     player_layout->setSpacing(8);

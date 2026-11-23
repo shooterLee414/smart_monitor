@@ -38,31 +38,24 @@ void LogReviewWindow::initTopWidget()
     // 最上面有两个部分
     top_widget = new QFrame(this);
     top_widget->setObjectName("monitorTopBar");
-    top_widget->setStyleSheet(
-        "QFrame#monitorTopBar {"
-        "    background-color: #1C2127;"
-        "    border: 1px solid #303944;"
-        "    border-radius: 8px;"
-        "}"
-        "QFrame#monitorTopBar QLabel { color: #E6EDF3; }");
     QHBoxLayout* top_layout = new QHBoxLayout(top_widget);
-    top_layout->setContentsMargins(20, 20, 20, 20);
-    top_layout->setSpacing(4);
+    top_layout->setContentsMargins(14, 10, 14, 10);
+    top_layout->setSpacing(8);
     // 1.简述内容
     QIcon monitor_logo(":/monitor.png");
     QPixmap pixels = monitor_logo.pixmap(QSize(20, 20));
     QLabel* title_icon = new QLabel(this);
     title_icon->setPixmap(pixels);
     QLabel* title_label = new QLabel("日志查看", top_widget);
-    title_label->setStyleSheet("font-size: 24px; font-weight: bold;");
+    title_label->setObjectName("pageTitle");
 
     // 2.展示实时时间
     QLabel* time_label = new QLabel(this);
+    time_label->setObjectName("pageClock");
     auto refresh_time = [time_label]{
         const auto now = QDateTime::currentDateTime();
         const QLocale chinese(QLocale::Chinese, QLocale::China);
         time_label->setText(chinese.toString(now, "yyyy-MM-dd HH:mm:ss"));
-        time_label->setStyleSheet("font-size: 24px; font-weight: bold;");
         time_label->setAlignment(Qt::AlignCenter);
     };
     refresh_time();
@@ -80,13 +73,6 @@ void LogReviewWindow::initUnderWidget()
 {
     under_widget = new QFrame(this);
     under_widget->setObjectName("IOMessage");
-    under_widget->setStyleSheet(
-        "QFrame#IOMessage {"
-        "    background-color: #1C2127;"
-        "    border: 1px solid #303944;"
-        "    border-radius: 8px;"
-        "}"
-        "QFrame#IOMessage QLabel { color: #E6EDF3; }");
     // 磁盘显示
     auto* under_layout = new QHBoxLayout(under_widget);
     under_layout->setContentsMargins(8, 8, 8, 8);
@@ -142,13 +128,6 @@ QWidget *LogReviewWindow::initEventLogWidget()
 {
     auto* panel = new QFrame(this);
     panel->setObjectName("eventLogPanel");
-    panel->setStyleSheet(
-        "QFrame#eventLogPanel {"
-        "    background-color: #1C2127;"
-        "    border: 1px solid #303944;"
-        "    border-radius: 8px;"
-        "}"
-        );
     auto* panel_layout = new QVBoxLayout(panel);
     panel_layout->setContentsMargins(12, 12, 12, 12);
     QWidget* filter_widget = initEventFilterWidget();
@@ -164,7 +143,10 @@ QWidget *LogReviewWindow::initEventLogWidget()
         "操作"
     });
     table->verticalHeader()->hide();
+    table->verticalHeader()->setDefaultSectionSize(36);
+    table->setWordWrap(false);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     // mock 数据
     table->setItem(0, 0, new QTableWidgetItem("E-2101"));
@@ -172,7 +154,11 @@ QWidget *LogReviewWindow::initEventLogWidget()
     table->setItem(0, 2, new QTableWidgetItem("大厅入口"));
     table->setItem(0, 3, new QTableWidgetItem("人体侦测"));
     table->setItem(0, 4, new QTableWidgetItem("1 张"));
-    table->setCellWidget(0, 5, new QPushButton("查看详情", table));
+    auto* action_cell = new QWidget(table);
+    auto* action_layout = new QHBoxLayout(action_cell);
+    action_layout->setContentsMargins(4, 2, 4, 2);
+    action_layout->addWidget(new QPushButton("查看详情", action_cell), 0, Qt::AlignCenter);
+    table->setCellWidget(0, 5, action_cell);
 
     panel_layout->addWidget(table, 1);
     return panel;

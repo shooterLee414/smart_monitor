@@ -13,6 +13,7 @@
 MainWindow::MainWindow(QWidget *parent)
     : QWidget{parent}
 {
+    setObjectName("applicationWindow");
     this->initLeftWidget();
 
     QFile sidebar_style(":/styles/sidebar.qss");
@@ -21,6 +22,14 @@ MainWindow::MainWindow(QWidget *parent)
     } else {
         qWarning() << "无法加载侧栏样式：" << sidebar_style.errorString();
     }
+
+    initRightWidget();
+    auto* main_layout = new QHBoxLayout(this);
+    main_layout->setContentsMargins(0, 0, 0, 0);
+    main_layout->setSpacing(0);
+    main_layout->addWidget(left_widget);
+    main_layout->addWidget(right_stack, 1);
+    setActiveNavigate(right_stack->currentIndex());
 }
 
 void MainWindow::initLeftWidget()
@@ -29,16 +38,18 @@ void MainWindow::initLeftWidget()
     left_widget = new QWidget(this);
     left_widget->setObjectName("sidebar");
     // 设置缩放
-    left_widget->setMinimumWidth(200);
-    left_widget->setMaximumWidth(300);
+    left_widget->setMinimumWidth(212);
+    left_widget->setMaximumWidth(240);
 
     // 开始创建整个布局逻辑
     // 先定出整体 Vertical 基调
     QVBoxLayout* left_layout = new QVBoxLayout(left_widget);
+    left_layout->setContentsMargins(12, 16, 12, 12);
+    left_layout->setSpacing(6);
     // 绘制应用名称
     QHBoxLayout* brand_layout = new QHBoxLayout;
     // 设置 Gap
-    brand_layout->setSpacing(16);
+    brand_layout->setSpacing(8);
     QLabel* brand_icon = new QLabel(left_widget);
     brand_icon->setObjectName("sidebarBrandIcon");
     brand_icon->setFixedSize(28, 28);
@@ -51,6 +62,7 @@ void MainWindow::initLeftWidget()
     brand_layout->addWidget(brand_icon);
     brand_layout->addWidget(brand_title, 1);
     left_layout->addLayout(brand_layout);
+    left_layout->addSpacing(12);
 
     // 下面五个导航栏
     navigate_group = new QButtonGroup(this);
@@ -69,9 +81,10 @@ void MainWindow::initLeftWidget()
     add_navigate_group(2, "移动侦测回看", ":/scan-eye.png");
     add_navigate_group(3, "日志查看", ":/list-checks.png");
     add_navigate_group(4, "系统设置", ":/settings-2.png");
+    left_layout->addStretch(1);
     // 信号槽来连接
     connect(navigate_group, &QButtonGroup::idClicked, this, &MainWindow::pageRequested);  
-    setActiveNavigate(0);
+    setActiveNavigate(1);
 }
 
 void MainWindow::setActiveNavigate(int page_id)
@@ -83,6 +96,16 @@ void MainWindow::setActiveNavigate(int page_id)
         bool is_active = navigate_group->id(button) == page_id;
         button->setProperty("active", is_active);
         button->style()->unpolish(button);
+        button->style()->polish(button);
         button->update();
     }
+}
+
+void MainWindow::initRightWidget()
+{
+    right_stack = new QStackedWidget(this);
+    right_stack->setObjectName("pageStack");
+
+    right_stack->addWidget(new MonitorMainWindow(right_stack));        // 0
+    right_stack->addWidget(new NormalVideoReviewWindow(right_stack));  // 1
 }

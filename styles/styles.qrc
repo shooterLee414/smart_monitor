@@ -1,5 +1,6 @@
 <RCC>
     <qresource prefix="/styles">
         <file>sidebar.qss</file>
+        <file>application.qss</file>
     </qresource>
 </RCC>

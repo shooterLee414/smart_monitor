@@ -1,15 +1,18 @@
-#include "widget.h"
 #include "model/dbconn.h"
-#include "yolo_demo_test/yolodemo.h"
-#include "view/monitormainwindow.h"
-#include <opencv2/highgui.hpp>
+#include "view/mainwindow.h"
 #include <QDebug>
+#include <QFile>
 #include <QApplication>
 #include <QSqlDatabase>
+#include <QString>
 
 int main(int argc, char *argv[])
 {
     QApplication a(argc, argv);
+    QFile application_style(":/styles/application.qss");
+    if (application_style.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        a.setStyleSheet(QString::fromUtf8(application_style.readAll()));
+    }
     qDebug() << QSqlDatabase::drivers();
     const QString user = "root";
     const QString password = "YOUR_MYSQL_PASSWORD";
@@ -18,8 +21,9 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    MonitorMainWindow window;
-    window.resize(960, 600);
+    MainWindow window;
+    window.setWindowFlag(Qt::WindowMaximizeButtonHint, false);
+    window.setFixedSize(1469, 724);
     window.show();
 
     return QApplication::exec();

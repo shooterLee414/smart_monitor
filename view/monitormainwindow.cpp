@@ -23,6 +23,7 @@ MonitorMainWindow::MonitorMainWindow(QWidget *parent)
     bottom_stack->setCurrentIndex(0);
 
     QVBoxLayout* page_layout = new QVBoxLayout(this);
+    page_layout->setContentsMargins(12, 12, 12, 12);
     page_layout->setSpacing(10);
     page_layout->addWidget(top_widget);
     page_layout->addLayout(bottom_stack, 1);
@@ -37,31 +38,24 @@ void MonitorMainWindow::initTopWidget()
     // 最上面有两个部分
     top_widget = new QFrame(this);
     top_widget->setObjectName("monitorTopBar");
-    top_widget->setStyleSheet(
-        "QFrame#monitorTopBar {"
-        "    background-color: #1C2127;"
-        "    border: 1px solid #303944;"
-        "    border-radius: 8px;"
-        "}"
-        "QFrame#monitorTopBar QLabel { color: #E6EDF3; }");
     QHBoxLayout* top_layout = new QHBoxLayout(top_widget);
-    top_layout->setContentsMargins(20, 20, 20, 20);
-    top_layout->setSpacing(4);
+    top_layout->setContentsMargins(14, 10, 14, 10);
+    top_layout->setSpacing(8);
     // 1.简述内容
     QIcon monitor_logo(":/monitor.png");
     QPixmap pixels = monitor_logo.pixmap(QSize(20, 20));
     QLabel* title_icon = new QLabel(this);
     title_icon->setPixmap(pixels);
     QLabel* title_label = new QLabel("监控主页面", top_widget);
-    title_label->setStyleSheet("font-size: 24px; font-weight: bold;");
+    title_label->setObjectName("pageTitle");
 
     // 2.展示实时时间
     QLabel* time_label = new QLabel(this);
+    time_label->setObjectName("pageClock");
     auto refresh_time = [time_label]{
         const auto now = QDateTime::currentDateTime();
         const QLocale chinese(QLocale::Chinese, QLocale::China);
         time_label->setText(chinese.toString(now, "yyyy-MM-dd HH:mm:ss"));
-        time_label->setStyleSheet("font-size: 24px; font-weight: bold;");
         time_label->setAlignment(Qt::AlignCenter);
     };
     refresh_time();
@@ -86,26 +80,15 @@ QWidget* MonitorMainWindow::initBottomSingleWidget()
     // 划分四个区域
     auto* grid_panel = new QFrame(bottom_widget);
     grid_panel->setObjectName("cameraGridPanel");
-    grid_panel->setStyleSheet(
-        "QFrame#cameraGridPanel {"
-        "    background-color: #151A20;"
-        "    border: 1px solid #303944;"
-        "    border-radius: 8px;"
-        "}");
     auto* grid_layout = new QGridLayout(grid_panel);
     grid_layout->setContentsMargins(8, 8, 8, 8);
-    grid_layout->setSpacing(4);
+    grid_layout->setSpacing(8);
     monitor_row->addWidget(grid_panel, 1);
     // 创建面板容器
     auto* channel_panel = new QFrame(bottom_widget);
     channel_panel->setObjectName("channelPanel");
     channel_panel->setFixedWidth(190);
     // 设定样式
-    channel_panel->setStyleSheet(
-        "QFrame#channelPanel { background: #1C2127; "
-        "border: 1px solid #303944; border-radius: 8px; }"
-        "QFrame#channelPanel QLabel { color: #E6EDF3; }"
-        );
     // 设置垂直布局，子控件 spacing 为 6，margin 为 12
     auto* channel_layout = new QVBoxLayout(channel_panel);
     channel_layout->setContentsMargins(12, 12, 12, 12);
@@ -151,13 +134,6 @@ void MonitorMainWindow::initUnderWidget()
 {
     under_widget = new QFrame(this);
     under_widget->setObjectName("IOMessage");
-    under_widget->setStyleSheet(
-        "QFrame#IOMessage {"
-        "    background-color: #1C2127;"
-        "    border: 1px solid #303944;"
-        "    border-radius: 8px;"
-        "}"
-        "QFrame#IOMessage QLabel { color: #E6EDF3; }");
     // 磁盘显示
     auto* under_layout = new QHBoxLayout(under_widget);
     under_layout->setContentsMargins(8, 8, 8, 8);
@@ -219,26 +195,15 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
     // 划分四个区域
     auto* grid_panel = new QFrame(bottom_widget);
     grid_panel->setObjectName("cameraGridPanel");
-    grid_panel->setStyleSheet(
-        "QFrame#cameraGridPanel {"
-        "    background-color: #151A20;"
-        "    border: 1px solid #303944;"
-        "    border-radius: 8px;"
-        "}");
     auto* grid_layout = new QGridLayout(grid_panel);
     grid_layout->setContentsMargins(8, 8, 8, 8);
-    grid_layout->setSpacing(4);
+    grid_layout->setSpacing(8);
     monitor_row->addWidget(grid_panel, 1);
     // 创建面板容器
     auto* channel_panel = new QFrame(bottom_widget);
     channel_panel->setObjectName("channelPanel");
     channel_panel->setFixedWidth(190);
     // 设定样式
-    channel_panel->setStyleSheet(
-        "QFrame#channelPanel { background: #1C2127; "
-        "border: 1px solid #303944; border-radius: 8px; }"
-        "QFrame#channelPanel QLabel { color: #E6EDF3; }"
-        );
     // 设置垂直布局，子控件 spacing 为 6，margin 为 12
     channel_layout = new QVBoxLayout(channel_panel);
     channel_layout->setContentsMargins(12, 12, 12, 12);
@@ -300,7 +265,6 @@ QFrame* MonitorMainWindow::drawChannelRow(QWidget* channel_panel, const QString&
 
     if (selected) {
         channel_row->setObjectName("selectedChannelRow");
-        channel_row->setStyleSheet("QFrame#selectedChannelRow {background-color: #223341;border-radius: 6px;}");
     }
 
     auto* row_layout = new QHBoxLayout(channel_row);
@@ -313,7 +277,9 @@ QFrame* MonitorMainWindow::drawChannelRow(QWidget* channel_panel, const QString&
     auto* text_layout = new QVBoxLayout;
     text_layout->setSpacing(2);
     text_layout->addWidget(new QLabel(name, channel_row));
-    text_layout->addWidget(new QLabel(channel_number, channel_row));
+    auto* number_label = new QLabel(channel_number, channel_row);
+    number_label->setObjectName("secondaryText");
+    text_layout->addWidget(number_label);
     row_layout->addLayout(text_layout, 1);
 
     auto* status_label = new QLabel(QStringLiteral("●"), channel_row);
