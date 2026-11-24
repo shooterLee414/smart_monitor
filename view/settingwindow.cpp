@@ -203,10 +203,18 @@ QWidget *SettingWindow::initButtonWidget()
     button_layout->addStretch(1);
 
     connect(save, &QPushButton::clicked, this, [this]{
-        QMessageBox::information(this, "提示", "是否保存设置?");
+        const auto answer = QMessageBox::question(this, "确认保存", "要保存本次修改的配置吗?", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if(answer == QMessageBox::Yes){
+            // 调用实际保存函数，想用 emit 发送信号的形式
+            QMessageBox::information(this, "演示", "保存成功");
+        }
     });
     connect(clear, &QPushButton::clicked, this, [this]{
-        QMessageBox::information(this, "提示", "是否清楚现有的所有配置");
+        const auto answer = QMessageBox::question(this, "确认保存", "要清除所有配置吗?", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        if(answer == QMessageBox::Yes){
+            // 调用实际保存函数，想用 emit 发送信号的形式
+            QMessageBox::information(this, "演示", "清楚成功");
+        }
     });
     return button_panel;
 }
