@@ -1,4 +1,4 @@
-QT += widgets sql core
+QT += widgets sql core multimedia multimediawidgets
 
 CONFIG += c++17
 macx: QMAKE_INFO_PLIST = $$PWD/Info.plist
@@ -12,7 +12,9 @@ LIBS += -L$$OPENCV_ROOT/lib -lopencv_dnn -lopencv_core -lopencv_imgcodecs -lopen
 #DEFINES += QT_DISABLE_DEPRECATED_BEFORE=0x060000    # disables all the APIs deprecated before Qt 6.0.0
 
 SOURCES += \
+    controller/cameracontroller.cpp \
     main.cpp \
+    model/cameraworker.cpp \
     model/dbconn.cpp \
     view/camerapreview.cpp \
     view/floatingcapturebutton.cpp \
@@ -28,6 +30,8 @@ SOURCES += \
     yolo_demo_test/yolodemo.cpp
 
 HEADERS += \
+    controller/cameracontroller.h \
+    model/cameraworker.h \
     model/dbconn.h \
     view/camerapreview.h \
     view/floatingcapturebutton.h \

@@ -164,7 +164,6 @@ void MainWindow::initRightWidget()
     // 把监控页单独放出来
     auto* monitor = new MonitorMainWindow(right_stack);
     auto* camera_control = new CameraController(this);
-    camera_control->hide();
     right_stack->addWidget(monitor);    // 0
     right_stack->addWidget(new NormalVideoReviewWindow(right_stack));  // 1
     right_stack->addWidget(new MovingDetectVideoReviewWindow(right_stack)); //2
