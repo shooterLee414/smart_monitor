@@ -14,6 +14,7 @@
 #include <QStorageInfo>
 #include <QLineEdit>
 #include <QSpinBox>
+#include <QMessageBox>
 
 SettingWindow::SettingWindow(QWidget *parent)
     : QWidget{parent}
@@ -200,5 +201,12 @@ QWidget *SettingWindow::initButtonWidget()
     button_layout->addWidget(save);
     button_layout->addWidget(clear);
     button_layout->addStretch(1);
+
+    connect(save, &QPushButton::clicked, this, [this]{
+        QMessageBox::information(this, "提示", "是否保存设置?");
+    });
+    connect(clear, &QPushButton::clicked, this, [this]{
+        QMessageBox::information(this, "提示", "是否清楚现有的所有配置");
+    });
     return button_panel;
 }

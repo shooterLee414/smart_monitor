@@ -87,7 +87,7 @@ void LoginWindow::initLoginWindow()
     // 5. 按钮栏（登录 & 退出）
     auto* button_layout = new QHBoxLayout;
     auto* login_button = new QPushButton("登录");
-    auto* back_button = new QPushButton("退出");
+    auto* back_button = new QPushButton("返回");
     // 点击退出，返回主界面
     connect(back_button, &QPushButton::clicked, this, &LoginWindow::backRequested);
 
