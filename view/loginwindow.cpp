@@ -7,16 +7,22 @@
 #include <QVideoSink>
 #include "controller/logincontroller.h"
 #include <QMessageBox>
+#include <QTimer>
 
 
 LoginWindow::LoginWindow(QWidget *parent)
     : QWidget{parent}, user_model{db_conn}, login_control{user_model}
 {
     initLoginWindow();
-    auto* login_control = new LoginController(user_model, this);
-    connect(this, &LoginWindow::loginRequested, login_control, &LoginController::checkAccount);
-    connect(login_control, &LoginController::loginSucceed, this, &LoginWindow::backRequested);
-    connect(login_control, &LoginController::loginFailed, this, [this](const QString& message){
+    connect(this, &LoginWindow::loginRequested, &login_control, &LoginController::checkAccount);
+    connect(&login_control, &LoginController::loginSucceed, this, [this]{
+        auto* box = new QMessageBox(QMessageBox::Information, "提示", "登陆成功！", QMessageBox::Ok, this);
+        box->setAttribute(Qt::WA_DeleteOnClose);
+        connect(box, &QMessageBox::finished, this, &LoginWindow::backRequested);
+        box->open();
+        QTimer::singleShot(100000, box, &QMessageBox::accept);
+    });
+    connect(&login_control, &LoginController::loginFailed, this, [this](const QString& message){
         QMessageBox::warning(this, "登陆失败", message);
     });
 
@@ -85,8 +91,17 @@ void LoginWindow::initLoginWindow()
     auto* captcha_layout = new QHBoxLayout;
     auto* captcha_edit = new QLineEdit;
     captcha_edit->setPlaceholderText("4位验证码");
-    auto* captcha_check = new QLabel("AK72");
+    auto* captcha_check = new QPushButton(login_control.currentCaptcha());
     captcha_check->setStyleSheet("background: #e0e0e0; font-weight: bold; padding: 4px;");
+    connect(captcha_check, &QPushButton::clicked, this, [this, captcha_check, captcha_edit]{
+        login_control.refreshCaptcha();
+        captcha_check->setText(login_control.currentCaptcha());
+        captcha_edit->clear();
+    });
+    connect(&login_control, &LoginController::captchaChanged, this, [captcha_check, captcha_edit](const QString& code){
+        captcha_check->setText(code);
+        captcha_edit->clear();
+    });
 
     captcha_layout->addWidget(captcha_edit);
     captcha_layout->addWidget(captcha_check);
@@ -98,8 +113,8 @@ void LoginWindow::initLoginWindow()
     auto* login_button = new QPushButton("登录");
     auto* back_button = new QPushButton("返回");
     // 点击退出，返回主界面
-    connect(login_button, &QPushButton::clicked, this, [this, account_input, password_edit]{
-        emit loginRequested(account_input->text().trimmed(), password_edit->text());
+    connect(login_button, &QPushButton::clicked, this, [this, account_input, password_edit, captcha_edit]{
+        emit loginRequested(account_input->text().trimmed(), password_edit->text(), captcha_edit->text().trimmed());
     });
     connect(back_button, &QPushButton::clicked, this, &LoginWindow::backRequested);
 

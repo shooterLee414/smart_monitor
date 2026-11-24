@@ -9,16 +9,21 @@ class LoginController : public QObject
     Q_OBJECT
 public:
     explicit LoginController(UserModel& model, QObject *parent = nullptr);
+    QString currentCaptcha() const;
+    void refreshCaptcha();
 
 private:
     UserModel& user_model;
+    QString generateCaptcha() const;
+    QString captcha_code;
 
 signals:
     void loginFailed(const QString& message);
     void loginSucceed(int user_id);
+    void captchaChanged(const QString& code);
 
 public slots:
-    void checkAccount(const QString& user_name, const QString& password);
+    void checkAccount(const QString& user_name, const QString& password, const QString& captcha);
 };
 
 
