@@ -9,6 +9,7 @@
 #include "camerapreview.h"
 
 
+
 class MonitorMainWindow : public QWidget
 {
     Q_OBJECT
@@ -18,7 +19,7 @@ public:
     QWidget* initBottomQuadWidget();
     QWidget* initBottomSingleWidget();
     void initUnderWidget();
-    void initButtonWidget(QVBoxLayout* channel_layout);
+    void initButtonWidget(QVBoxLayout *channel_layout, int channel_id);
     void initFloatingCaptureButton();
     QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected);
     CameraPreview* addCameraPreview(QGridLayout* grid_layout, int row, int column);
@@ -32,6 +33,7 @@ private:
     QStackedLayout* bottom_stack;
 
 signals:
+    void detectionRequested(bool enabled);
 
 public slots:
     void switch_to_channel1();
