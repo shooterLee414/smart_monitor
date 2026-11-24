@@ -1,5 +1,6 @@
 #include "usermodel.h"
 #include <QVariantMap>
+#include <QCryptographicHash>
 
 UserModel::UserModel(DbConn& conn, QObject *parent)
     : QObject{parent}, db_conn{conn}
@@ -7,8 +8,8 @@ UserModel::UserModel(DbConn& conn, QObject *parent)
 
 bool UserModel::queryLoginAccount(const QString &user_name, int &user_id, QString &stored_password, bool &user_status)
 {
-    const QString sql = "SELECT user_id, user_password, user_status"
-                        "FROM 'user' WHERE user_name = :user_name";
+    const QString sql = "SELECT user_id, user_password, user_status "
+                        "FROM `user` WHERE user_name = :user_name";
     QVariantMap params;
     params.insert(":user_name", user_name);
     // Query 语句
@@ -23,5 +24,25 @@ bool UserModel::queryLoginAccount(const QString &user_name, int &user_id, QStrin
     user_id = query.value(0).toInt();
     stored_password = query.value(1).toString();
     user_status = query.value(2).toBool();
+    return true;
+}
+
+bool UserModel::verifyLogin(const QString &user_name, const QString &password, int &user_id)
+{
+    int found_user_id = 0;
+    QString stored_password;
+    bool user_status = false;
+    if(!queryLoginAccount(user_name, found_user_id, stored_password, user_status)){
+        return false;
+    }
+    if(!user_status){
+        return false;
+    }
+    const QByteArray md5 = QCryptographicHash::hash(password.toUtf8(), QCryptographicHash::Md5);
+    const QString input_hash = QString::fromLatin1(md5.toHex());
+    if(input_hash != stored_password){
+        return false;
+    }
+    user_id = found_user_id;
     return true;
 }

@@ -11,8 +11,9 @@ class UserModel : public QObject
 {
     Q_OBJECT
 public:
-    explicit UserModel(QObject *parent = nullptr);
+    explicit UserModel(DbConn& conn, QObject *parent = nullptr);
     bool queryLoginAccount(const QString& user_name, int& user_id, QString& stored_password, bool& user_status);
+    bool verifyLogin(const QString& user_name, const QString& password, int& user_id);
 
 private:
     DbConn& db_conn;

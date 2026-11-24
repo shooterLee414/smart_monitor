@@ -11,18 +11,24 @@
 #include <QVideoWidget>
 #include <QMediaPlayer>
 #include <QLabel>
+#include "model/usermodel.h"
+#include "controller/logincontroller.h"
 
+class UserModel;
 class LoginWindow : public QWidget
 {
     Q_OBJECT
 public:
     explicit LoginWindow(QWidget *parent = nullptr);
     void initLoginWindow();
-    void checkAccount();
-
+private:
+    DbConn db_conn;
+    UserModel user_model;
+    LoginController login_control;
 
 signals:
     void backRequested();
+    void loginRequested(const QString& user_name, const QString& password);
 };
 
 #endif // LOGINWINDOW_H

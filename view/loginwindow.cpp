@@ -5,12 +5,21 @@
 #include <QStackedLayout>
 #include <QVideoFrame>
 #include <QVideoSink>
+#include "controller/logincontroller.h"
+#include <QMessageBox>
 
 
 LoginWindow::LoginWindow(QWidget *parent)
-    : QWidget{parent}
+    : QWidget{parent}, user_model{db_conn}, login_control{user_model}
 {
     initLoginWindow();
+    auto* login_control = new LoginController(user_model, this);
+    connect(this, &LoginWindow::loginRequested, login_control, &LoginController::checkAccount);
+    connect(login_control, &LoginController::loginSucceed, this, &LoginWindow::backRequested);
+    connect(login_control, &LoginController::loginFailed, this, [this](const QString& message){
+        QMessageBox::warning(this, "登陆失败", message);
+    });
+
 }
 
 void LoginWindow::initLoginWindow()
@@ -89,6 +98,9 @@ void LoginWindow::initLoginWindow()
     auto* login_button = new QPushButton("登录");
     auto* back_button = new QPushButton("返回");
     // 点击退出，返回主界面
+    connect(login_button, &QPushButton::clicked, this, [this, account_input, password_edit]{
+        emit loginRequested(account_input->text().trimmed(), password_edit->text());
+    });
     connect(back_button, &QPushButton::clicked, this, &LoginWindow::backRequested);
 
     login_button->setObjectName("primaryButton");

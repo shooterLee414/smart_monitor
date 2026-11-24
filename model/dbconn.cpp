@@ -2,7 +2,14 @@
 #include <QDebug>
 #include <QSqlError>
 
-DbConn::DbConn() : db(QSqlDatabase::addDatabase("QMYSQL", "smart_monitor_main")) {}
+DbConn::DbConn(){
+    const QString connection_name = "smart_monitor_main";
+    if (QSqlDatabase::contains(connection_name)) {
+        db = QSqlDatabase::database(connection_name, false);
+    } else {
+        db = QSqlDatabase::addDatabase("QMYSQL", connection_name);
+    }
+}
 
 DbConn::~DbConn()
 {
