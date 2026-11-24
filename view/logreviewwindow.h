@@ -14,6 +14,7 @@ public:
     QTabBar* initDoubleButton();
     QWidget* initEventLogWidget();
     QWidget* initEventFilterWidget();
+    void initDetail();
 
 private:
     QWidget* top_widget;

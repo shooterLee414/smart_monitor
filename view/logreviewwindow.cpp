@@ -157,10 +157,13 @@ QWidget *LogReviewWindow::initEventLogWidget()
     auto* action_cell = new QWidget(table);
     auto* action_layout = new QHBoxLayout(action_cell);
     action_layout->setContentsMargins(4, 2, 4, 2);
-    action_layout->addWidget(new QPushButton("查看详情", action_cell), 0, Qt::AlignCenter);
+    auto* find_detail = new QPushButton("查看详情", action_cell);
+    action_layout->addWidget(find_detail , 0, Qt::AlignCenter);
     table->setCellWidget(0, 5, action_cell);
 
     panel_layout->addWidget(table, 1);
+
+    connect(find_detail, &QPushButton::clicked, this, &LogReviewWindow::initDetail);
     return panel;
 }
 
@@ -207,4 +210,21 @@ QWidget *LogReviewWindow::initEventFilterWidget()
     grid->addWidget(new QLabel("1 条记录", filter_widget), 1, 5);
 
     return filter_widget;
+}
+
+void LogReviewWindow::initDetail()
+{
+    auto* detail = new QWidget(this, Qt::Window);
+    detail->setWindowTitle("事件详情");
+    detail->resize(360, 180);
+    detail->setAttribute(Qt::WA_DeleteOnClose);
+    // 开始画
+    auto* layout = new QVBoxLayout(detail);
+    layout->addWidget(new QLabel("E-2101  人体侦测", detail));
+    // 按钮
+    auto* back = new QPushButton("返回", detail);
+    layout->addWidget(back);
+    // connect
+    connect(back, &QPushButton::clicked, detail, &QWidget::close);
+    detail->show();
 }
