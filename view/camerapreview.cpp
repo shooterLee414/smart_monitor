@@ -92,4 +92,5 @@ void CameraPreview::updateFrame()
     // 转换成 QImage
     QImage image(rgb.data, rgb.cols, rgb.rows, rgb.step[0], QImage::Format_RGB888);
     showFrame(image);
+    emit rawFrameCapture(frame);
 }

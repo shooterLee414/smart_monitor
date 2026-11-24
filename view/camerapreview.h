@@ -27,6 +27,7 @@ private:
     QImage latest_frame;
 
 signals:
+    void rawFrameCapture(const cv::Mat& frame);
 };
 
 #endif // CAMERAPREVIEW_H

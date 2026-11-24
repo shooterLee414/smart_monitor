@@ -124,8 +124,7 @@ QWidget* MonitorMainWindow::initBottomSingleWidget()
 
 
     // CH01：Mac 内置摄像头
-    auto* channel1 = addCameraPreview(grid_layout, 0, 0);
-    channel1->startCamera(0);
+    single_preview = addCameraPreview(grid_layout, 0, 0);
     // 按照权重分配空间
     grid_layout->setRowStretch(0, 1);
     return bottom_widget;
@@ -254,7 +253,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
         if(bottom_stack->currentIndex() == 1){
             emit singleFrameCapture(frame);
         }
-    })
+    });
     // CH02：iPhone 连续互通相机
     auto* channel2 = addCameraPreview(grid_layout, 0, 1);
     channel2->startCamera(1);
@@ -310,6 +309,11 @@ CameraPreview *MonitorMainWindow::addCameraPreview(QGridLayout *grid_layout, int
     preview_channel->setMinimumHeight(100);
     grid_layout->addWidget(preview_channel, row, column);
     return preview_channel;
+}
+
+void MonitorMainWindow::showSingleFrame(const QImage &image)
+{
+    single_preview->showFrame(image);
 }
 
 void MonitorMainWindow::switch_to_channel1()

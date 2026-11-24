@@ -23,6 +23,7 @@ public:
     void initFloatingCaptureButton();
     QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected);
     CameraPreview* addCameraPreview(QGridLayout* grid_layout, int row, int column);
+    void showSingleFrame(const QImage& image);
 
 
 private:
@@ -31,9 +32,11 @@ private:
     QWidget* under_widget;
     QVBoxLayout* channel_layout;
     QStackedLayout* bottom_stack;
+    CameraPreview* single_preview = nullptr;  // 新增这一行
 
 signals:
     void detectionRequested(bool enabled);
+    void singleFrameCapture(const cv::Mat& frame);
 
 public slots:
     void switch_to_channel1();

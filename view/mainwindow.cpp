@@ -10,6 +10,7 @@
 #include <QVBoxLayout>
 #include <QStyle>
 #include <QFrame>
+#include "controller/cameracontroller.h"
 #include "movingdetectvideoreviewwindow.h"
 #include "logreviewwindow.h"
 #include "settingwindow.h"
@@ -160,9 +161,17 @@ void MainWindow::initRightWidget()
     right_stack = new QStackedWidget(this);
     right_stack->setObjectName("pageStack");
 
-    right_stack->addWidget(new MonitorMainWindow(right_stack));        // 0
+    // 把监控页单独放出来
+    auto* monitor = new MonitorMainWindow(right_stack);
+    auto* camera_control = new CameraController(this);
+    camera_control->hide();
+    right_stack->addWidget(monitor);    // 0
     right_stack->addWidget(new NormalVideoReviewWindow(right_stack));  // 1
     right_stack->addWidget(new MovingDetectVideoReviewWindow(right_stack)); //2
     right_stack->addWidget(new LogReviewWindow(right_stack)); //3
     right_stack->addWidget(new SettingWindow(right_stack)); //4
+
+    connect(monitor, &MonitorMainWindow::detectionRequested, camera_control, &CameraController::setDetectionEnabled);
+    connect(monitor, &MonitorMainWindow::singleFrameCapture, camera_control, &CameraController::processFrame);
+    connect(camera_control, &CameraController::previewFrameReady, monitor, &MonitorMainWindow::showSingleFrame);
 }
