@@ -19,7 +19,7 @@ public:
     std::vector<cv::Rect> detectPersonBoxes(const cv::Mat& image);
     // 用于将处理完之后的图像补回成原来的图像
     static cv::Rect mapBoxToOriginal(const float* detection, cv::Size originalSize, cv::Size resizedSize, cv::Point padding);
-    static cv::Mat drawDetection(const cv::Mat& result, std::vector<cv::Rect>& boxes);
+    cv::Mat drawDetection(const cv::Mat& result, std::vector<cv::Rect>& boxes);
     // 将整个 yolo 处理照片的过程整理成一个简单的流程
     bool yoloToDetectPersonImage(const std::string model_path, const std::string file_path);
     bool yoloToDetectPersonVideo(const std::string model_path, const std::string video_path);
