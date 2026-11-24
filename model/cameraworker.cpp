@@ -24,7 +24,7 @@ void CameraWorker::openCamera(int camera_id)
         return;
     }
 
-    // 申请摄像头使用权限 (macOS / iOS 等平台规范)
+    // 申请摄像头使用权限
     app->requestPermission(QCameraPermission{}, this, [this, camera_id](const QPermission &permission) {
         if (permission.status() != Qt::PermissionStatus::Granted) {
             emit errorOccurred(tr("摄像头权限未授权"));
@@ -40,7 +40,7 @@ void CameraWorker::openCamera(int camera_id)
         }
 
         emit opened(true);
-        // 每 50ms 采一帧 (约 20 FPS)
+        // 每 50ms 采一帧
         frame_timer.start(50);
     });
 }
@@ -68,10 +68,10 @@ void CameraWorker::readOne()
         return;
     }
 
-    // 1. 发射原始 cv::Mat，给下游 AI / YOLO 算法进行目标检测
+    // 发射原始 cv::Mat
     emit rawFrameReady(frame);
 
-    // 2. 将 BGR 转换为 RGB，并构造 QImage 供纯界面直接显示
+    // 将 BGR 转换为 RGB
     cv::Mat rgb;
     cv::cvtColor(frame, rgb, cv::COLOR_BGR2RGB);
     QImage image(rgb.data, rgb.cols, rgb.rows, rgb.step[0], QImage::Format_RGB888);

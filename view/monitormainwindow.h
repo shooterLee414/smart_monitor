@@ -32,7 +32,7 @@ private:
     QWidget* under_widget;
     QVBoxLayout* channel_layout;
     QStackedLayout* bottom_stack;
-    CameraPreview* single_preview = nullptr;  // 新增这一行
+    CameraPreview* single_preview = nullptr;
 
 signals:
     void detectionRequested(bool enabled);

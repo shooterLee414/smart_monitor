@@ -20,7 +20,7 @@ void CameraPreview::startCamera(int camera_id)
         worker = new CameraWorker(this);
         // 采集到的显示帧
         connect(worker, &CameraWorker::frameReady, this, &CameraPreview::showFrame);
-        // 采集到的原始 cv::Mat 帧，转发给外部
+        // 采集到的原始 cv::Mat 帧
         connect(worker, &CameraWorker::rawFrameReady, this, &CameraPreview::rawFrameCapture);
         // 错误或状态信息直接展示在屏幕上
         connect(worker, &CameraWorker::errorOccurred, this, &CameraPreview::showStatus);

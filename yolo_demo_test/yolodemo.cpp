@@ -79,7 +79,7 @@ cv::Mat YoloDemo::changeToBlob(const cv::Mat mat)
     // 为了降低重复参数以及提高代码可读性
     // 故将 blob 的转换进行封装
     blob = cv::dnn::blobFromImage(mat, 1.0 / 255.0, cv::Size(640, 640), cv::Scalar(), true, false, CV_32F);
-    qDebug() << blob.dims;
+    // qDebug() << blob.dims;
     return blob;
 }
 
@@ -105,10 +105,10 @@ std::vector<cv::Rect> YoloDemo::detectPersonBoxes(const cv::Mat& image)    // �
     cv::Mat result = resizeImage(image, &new_height, &new_width, &padding_height, &padding_width);
     cv::Mat model_result;
     model_result = infer(changeToBlob(result));
-    qDebug() << model_result.dims;
-    for(size_t i = 0; i < 3; i++){
-        qDebug() << model_result.size[i];
-    }
+    // qDebug() << model_result.dims;
+    // for(size_t i = 0; i < 3; i++){
+    //     qDebug() << model_result.size[i];
+    // }
     // 用 vector 这个队列去接受所有的方形框，方便后续我来画图
     std::vector<cv::Rect> boxes;
     for(int i = 0; i < model_result.size[1]; i++){
@@ -123,7 +123,7 @@ std::vector<cv::Rect> YoloDemo::detectPersonBoxes(const cv::Mat& image)    // �
             //          << "框坐标：" << detection[0] << detection[1] << detection[2] << detection[3];
         }
     }
-    qDebug() << "通过筛选的人体框候选数量" << boxes.size();
+    // qDebug() << "通过筛选的人体框候选数量" << boxes.size();
     return boxes;
 }
 
@@ -196,7 +196,7 @@ bool YoloDemo::yoloToDetectPersonVideo(const std::string model_path, const std::
     // 然后开始进行视频标记人体框
     cv::Mat frame;
     int total_frame = 0;
-    int frame_with_person = 0;
+    // int frame_with_person = 0;
     // 对视频进行逐帧读取
     while(video.read(frame)){
         // 用不了 yoloToDetectPersonImage，所以这里还是重新来进行操作和使用
@@ -207,11 +207,11 @@ bool YoloDemo::yoloToDetectPersonVideo(const std::string model_path, const std::
         ++total_frame;
         if(!boxes.empty()){
             // 有检测到人体的话就增加一下检测到的帧数
-            ++frame_with_person;
+            // ++frame_with_person;
         }
     }
-    qDebug() << "视频总帧数：" << total_frame
-             << "检出人体的帧数：" << frame_with_person;
+    // qDebug() << "视频总帧数：" << total_frame
+    //          << "检出人体的帧数：" << frame_with_person;
     video.release();
     if(total_frame == 0){
         qDebug() << "视频已成功打开，但没有可处理的帧数";
