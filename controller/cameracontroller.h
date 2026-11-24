@@ -3,7 +3,9 @@
 
 #include <QObject>
 #include <QImage>
-#include <QDebug>
+#include <QThreadPool>
+#include <QTimer>
+#include <array>
 #include <opencv2/core/mat.hpp>
 #include "yolo_demo_test/yolodemo.h"
 
@@ -18,17 +20,34 @@ class CameraController : public QObject
     Q_OBJECT
 public:
     explicit CameraController(QObject *parent = nullptr);
+    ~CameraController() override;
 
 public slots:
     void setDetectionEnabled(bool enabled);
-    void processFrame(const cv::Mat& frame);
+    void processFrame(int channel_index, const cv::Mat& frame);
+    void resetDetectionFrames();
 
 signals:
-    void previewFrameReady(const QImage& image);
+    void previewFrameReady(int channel_index, const QImage& image);
+    void detectionUnavailable();
 
 private:
+    struct ChannelDetection {
+        cv::Mat pending_frame;
+        cv::Size detection_size;
+        std::vector<cv::Rect> boxes;
+    };
+
+    void detectNextFrame();
+
+    std::array<ChannelDetection, 4> channels;
+    QTimer detection_timer;
+    QThreadPool detection_pool;
     YoloDemo yolo;
+    int next_channel_index = 0;
+    quint64 detection_generation = 0;
     bool model_ready = false;
+    bool inference_running = false;
     bool detection_enabled = false;
 };
 

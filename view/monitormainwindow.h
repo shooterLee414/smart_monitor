@@ -6,7 +6,11 @@
 #include <QVBoxLayout>
 #include <QGridLayout>
 #include <QStackedLayout>
+#include <QList>
+#include <array>
 #include "camerapreview.h"
+
+class QCheckBox;
 
 
 
@@ -19,11 +23,12 @@ public:
     QWidget* initBottomQuadWidget();
     QWidget* initBottomSingleWidget();
     void initUnderWidget();
-    void initButtonWidget(QVBoxLayout *channel_layout, int channel_id);
+    void initButtonWidget(QVBoxLayout *channel_layout);
     void initFloatingCaptureButton();
     QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected);
     CameraPreview* addCameraPreview(QGridLayout* grid_layout, int row, int column);
-    void showSingleFrame(const QImage& image);
+    void showChannelFrame(int channel_index, const QImage& image);
+    void setDetectionChecked(bool enabled);
 
 
 private:
@@ -33,10 +38,13 @@ private:
     QVBoxLayout* channel_layout;
     QStackedLayout* bottom_stack;
     CameraPreview* single_preview = nullptr;
+    std::array<CameraPreview*, 4> quad_previews{};
+    QList<QCheckBox*> detection_switches;
 
 signals:
     void detectionRequested(bool enabled);
-    void singleFrameCapture(const cv::Mat& frame);
+    void channelFrameCaptured(int channel_index, const cv::Mat& frame);
+    void monitorLayoutChanged();
 
 public slots:
     void switch_to_channel1();

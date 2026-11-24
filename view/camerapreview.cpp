@@ -18,8 +18,6 @@ void CameraPreview::startCamera(int camera_id)
     // 创建并绑定信号
     if (!worker) {
         worker = new CameraWorker(this);
-        // 采集到的显示帧
-        connect(worker, &CameraWorker::frameReady, this, &CameraPreview::showFrame);
         // 采集到的原始 cv::Mat 帧
         connect(worker, &CameraWorker::rawFrameReady, this, &CameraPreview::rawFrameCapture);
         // 错误或状态信息直接展示在屏幕上
@@ -66,4 +64,5 @@ void CameraPreview::showStatus(const QString& message)
 {
     latest_frame = QImage();
     preview_label->setText(message);
+    emit statusChanged(message);
 }

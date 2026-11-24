@@ -1,7 +1,6 @@
 #include "cameraworker.h"
 #include <QCoreApplication>
 #include <QPermissions>
-#include <opencv2/imgproc.hpp>
 #include <QDebug>
 
 CameraWorker::CameraWorker(QObject *parent)
@@ -70,10 +69,4 @@ void CameraWorker::readOne()
 
     // 发射原始 cv::Mat
     emit rawFrameReady(frame);
-
-    // 将 BGR 转换为 RGB
-    cv::Mat rgb;
-    cv::cvtColor(frame, rgb, cv::COLOR_BGR2RGB);
-    QImage image(rgb.data, rgb.cols, rgb.rows, rgb.step[0], QImage::Format_RGB888);
-    emit frameReady(image.copy());
 }

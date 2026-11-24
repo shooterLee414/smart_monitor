@@ -171,6 +171,10 @@ void MainWindow::initRightWidget()
     right_stack->addWidget(new SettingWindow(right_stack)); //4
 
     connect(monitor, &MonitorMainWindow::detectionRequested, camera_control, &CameraController::setDetectionEnabled);
-    connect(monitor, &MonitorMainWindow::singleFrameCapture, camera_control, &CameraController::processFrame);
-    connect(camera_control, &CameraController::previewFrameReady, monitor, &MonitorMainWindow::showSingleFrame);
+    connect(monitor, &MonitorMainWindow::channelFrameCaptured, camera_control, &CameraController::processFrame);
+    connect(monitor, &MonitorMainWindow::monitorLayoutChanged, camera_control, &CameraController::resetDetectionFrames);
+    connect(camera_control, &CameraController::detectionUnavailable, monitor, [monitor] {
+        monitor->setDetectionChecked(false);
+    });
+    connect(camera_control, &CameraController::previewFrameReady, monitor, &MonitorMainWindow::showChannelFrame);
 }

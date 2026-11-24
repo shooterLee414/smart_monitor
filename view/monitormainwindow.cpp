@@ -11,7 +11,7 @@
 #include <QApplication>
 #include <QStorageInfo>
 #include <QCheckBox>
-#include <QMessageBox>
+#include <QSignalBlocker>
 
 
 MonitorMainWindow::MonitorMainWindow(QWidget *parent)
@@ -22,6 +22,7 @@ MonitorMainWindow::MonitorMainWindow(QWidget *parent)
     bottom_stack->addWidget(initBottomQuadWidget());    // index: 0, 四通道
     bottom_stack->addWidget(initBottomSingleWidget());  // index: 1, 单通道
     bottom_stack->setCurrentIndex(0);
+    connect(bottom_stack, &QStackedLayout::currentChanged, this, &MonitorMainWindow::monitorLayoutChanged);
 
     QVBoxLayout* page_layout = new QVBoxLayout(this);
     page_layout->setContentsMargins(12, 12, 12, 12);
@@ -32,6 +33,10 @@ MonitorMainWindow::MonitorMainWindow(QWidget *parent)
     initUnderWidget();
     page_layout->addWidget(under_widget);
     initFloatingCaptureButton();
+
+    for (int channel_index = 0; channel_index < static_cast<int>(quad_previews.size()); ++channel_index) {
+        quad_previews[channel_index]->startCamera(channel_index);
+    }
 }
 
 void MonitorMainWindow::initTopWidget()
@@ -117,7 +122,7 @@ QWidget* MonitorMainWindow::initBottomSingleWidget()
     mode_layout->addWidget(single_button);
     mode_layout->addWidget(quad_button);
     // 添加移动侦测
-    initButtonWidget(channel_layout, 1);
+    initButtonWidget(channel_layout);
     channel_layout->addLayout(mode_layout);
     connect(single_button, &QPushButton::clicked, this, &MonitorMainWindow::switch_to_channel1);
     connect(quad_button, &QPushButton::clicked, this, &MonitorMainWindow::switch_to_channel4);
@@ -160,20 +165,24 @@ void MonitorMainWindow::initUnderWidget()
     under_layout->addStretch(1);
 }
 
-void MonitorMainWindow::initButtonWidget(QVBoxLayout *channel_layout, int channel_id)
+void MonitorMainWindow::initButtonWidget(QVBoxLayout *channel_layout)
 {
     auto* motion_check_box = new QCheckBox("移动侦测", channel_layout->parentWidget());
     motion_check_box->setObjectName("motionCheck");
-    connect(motion_check_box, &QCheckBox::toggled, this, [this, channel_id, motion_check_box](bool checked){
-        if(channel_id == 4 && checked == true){
-            motion_check_box->setChecked(false);
-            QMessageBox::information(this, "提示", "四通道不能开启移动检测\n仅在单通道使用");
-        }
-        if(channel_id == 1){
-            emit detectionRequested(checked);
-        }
+    detection_switches.append(motion_check_box);
+    connect(motion_check_box, &QCheckBox::toggled, this, [this](bool checked) {
+        setDetectionChecked(checked);
+        emit detectionRequested(checked);
     });
     channel_layout->addWidget(motion_check_box);
+}
+
+void MonitorMainWindow::setDetectionChecked(bool enabled)
+{
+    for (auto* check_box : detection_switches) {
+        const QSignalBlocker blocker(check_box);
+        check_box->setChecked(enabled);
+    }
 }
 
 void MonitorMainWindow::initFloatingCaptureButton()
@@ -242,27 +251,24 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
     quad_button->setIconSize(QSize(16, 16));
     mode_layout->addWidget(single_button);
     mode_layout->addWidget(quad_button);
-    initButtonWidget(channel_layout, 4);
+    initButtonWidget(channel_layout);
     channel_layout->addLayout(mode_layout);
 
 
-    // CH01：Mac 内置摄像头
-    auto* channel1 = addCameraPreview(grid_layout, 0, 0);
-    channel1->startCamera(0);
-    connect(channel1, &CameraPreview::rawFrameCapture, this, [this](const cv::Mat& frame){
-        if(bottom_stack->currentIndex() == 1){
-            emit singleFrameCapture(frame);
+    for (int channel_index = 0; channel_index < static_cast<int>(quad_previews.size()); ++channel_index) {
+        auto* preview = addCameraPreview(grid_layout, channel_index / 2, channel_index % 2);
+        quad_previews[channel_index] = preview;
+        connect(preview, &CameraPreview::rawFrameCapture, this, [this, channel_index](const cv::Mat& frame) {
+            if (channel_index == 0 || bottom_stack->currentIndex() == 0) {
+                emit channelFrameCaptured(channel_index, frame);
+            }
+        });
+        if (channel_index == 0) {
+            connect(preview, &CameraPreview::statusChanged, this, [this](const QString& message) {
+                single_preview->showStatus(message);
+            });
         }
-    });
-    // CH02：iPhone 连续互通相机
-    auto* channel2 = addCameraPreview(grid_layout, 0, 1);
-    channel2->startCamera(1);
-    // CH03：
-    auto* channel3 = addCameraPreview(grid_layout, 1, 0);
-    channel3->startCamera(2);
-    // CH04：
-    auto* channel4 = addCameraPreview(grid_layout, 1, 1);
-    channel4->startCamera(3);
+    }
     // 按照权重分配空间
     grid_layout->setRowStretch(0, 1);
     grid_layout->setRowStretch(1, 1);
@@ -311,9 +317,13 @@ CameraPreview *MonitorMainWindow::addCameraPreview(QGridLayout *grid_layout, int
     return preview_channel;
 }
 
-void MonitorMainWindow::showSingleFrame(const QImage &image)
+void MonitorMainWindow::showChannelFrame(int channel_index, const QImage &image)
 {
-    single_preview->showFrame(image);
+    if (bottom_stack->currentIndex() == 0) {
+        quad_previews.at(channel_index)->showFrame(image);
+    } else if (channel_index == 0) {
+        single_preview->showFrame(image);
+    }
 }
 
 void MonitorMainWindow::switch_to_channel1()

@@ -35,6 +35,7 @@ private:
 
 signals:
     void rawFrameCapture(const cv::Mat& frame);
+    void statusChanged(const QString& message);
 };
 
 #endif // CAMERAPREVIEW_H
