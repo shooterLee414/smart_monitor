@@ -106,6 +106,7 @@ void LoginWindow::initLoginWindow()
     captcha_edit->setPlaceholderText("4位验证码");
     auto* captcha_check = new QPushButton(login_control.currentCaptcha());
     captcha_check->setStyleSheet("background: #e0e0e0; font-weight: bold; padding: 4px;");
+    captcha_check->setFixedWidth(80);
     connect(captcha_check, &QPushButton::clicked, this, [this, captcha_check, captcha_edit]{
         login_control.refreshCaptcha();
         captcha_check->setText(login_control.currentCaptcha());
