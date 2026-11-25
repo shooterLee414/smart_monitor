@@ -4,7 +4,6 @@
 #include <QObject>
 #include "dbconn.h"
 #include <QSqlError>
-#include <QHash>
 
 // 封装按账号名查找用户的 SQL
 // 封装密码验证
@@ -17,7 +16,6 @@ public:
     bool verifyLogin(const QString& user_name, const QString& password, int& user_id, bool &wrong_password, bool& lock);
     bool registerAccount(const QString& user_name, const QString& password, QString& error_message);
     bool lockErrorAccount(const QString& user_name);
-    QHash<int, bool> account_lock;
 
 private:
     DbConn& db_conn;

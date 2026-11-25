@@ -3,4 +3,8 @@
         <file>sidebar.qss</file>
         <file>application.qss</file>
     </qresource>
+
+    <qresource prefix="/video">
+        <file alias="login-cat.mp4">../video/login-cat.mp4</file>
+    </qresource>
 </RCC>
