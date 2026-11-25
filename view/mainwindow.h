@@ -25,6 +25,8 @@ private:
     QLabel* login_name;
     QLabel* login_status;
     bool whether_login = false;
+    QHBoxLayout* login_layout;
+    QPushButton* out_button;
 
 
 signals:

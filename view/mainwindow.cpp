@@ -62,11 +62,19 @@ MainWindow::MainWindow(QWidget *parent)
             login_status->setText("已登录");
             login_head->setText("用户");
             whether_login = true;
+            out_button->show();
         });
         // 没有接收到的话就处理登陆页继续展示
         left_widget->hide();
         right_stack->hide();
         login_page->show();
+    });
+    connect(out_button, &QPushButton::clicked, this, [this]{
+        login_name->setText("游客");
+        login_status->setText("未登录");
+        login_head->setText("访客");
+        whether_login = false;
+        out_button->hide();
     });
 }
 
@@ -75,9 +83,8 @@ void MainWindow::initLeftWidget()
     // 先定出 Widget
     left_widget = new QWidget(this);
     left_widget->setObjectName("sidebar");
-    // 设置缩放
-    left_widget->setMinimumWidth(212);
-    left_widget->setMaximumWidth(240);
+    // 固定
+    left_widget->setFixedWidth(240);
 
     // 开始创建整个布局逻辑
     // 先定出整体 Vertical 基调
@@ -124,7 +131,7 @@ void MainWindow::initLeftWidget()
     // 添加登陆路口
     auto* login_card = new QFrame(left_widget);
     login_card->setObjectName("sidebarAccount");
-    auto* login_layout = new QHBoxLayout(login_card);
+    login_layout = new QHBoxLayout(login_card);
     login_layout->setContentsMargins(10, 8, 10, 8);
     login_layout->setSpacing(10);
     // 头像
@@ -142,13 +149,14 @@ void MainWindow::initLeftWidget()
     login_status->setObjectName("sidebarAccountRole");
     info_layout->addWidget(login_name);
     info_layout->addWidget(login_status);
-
     login_layout->addWidget(login_head, 0, Qt::AlignVCenter);
     login_layout->addLayout(info_layout, 1);
-
     left_layout->addWidget(login_card);
     connect(login_head, &QPushButton::clicked, this, &MainWindow::accountRequested);
-
+    // 添加退出按钮
+    out_button = new QPushButton("退出", login_card);
+    login_layout->addWidget(out_button);
+    out_button->hide();
     // 信号槽来连接
     connect(navigate_group, &QButtonGroup::idClicked, this, &MainWindow::pageRequested);  
 
