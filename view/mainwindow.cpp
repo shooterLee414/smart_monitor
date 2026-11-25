@@ -74,6 +74,7 @@ MainWindow::MainWindow(QWidget *parent)
         login_status->setText("未登录");
         login_head->setText("访客");
         whether_login = false;
+        right_stack->setCurrentIndex(0);
         out_button->hide();
     });
 }
@@ -85,7 +86,6 @@ void MainWindow::initLeftWidget()
     left_widget->setObjectName("sidebar");
     // 固定
     left_widget->setFixedWidth(240);
-
     // 开始创建整个布局逻辑
     // 先定出整体 Vertical 基调
     QVBoxLayout* left_layout = new QVBoxLayout(left_widget);
