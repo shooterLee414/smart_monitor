@@ -8,6 +8,7 @@
 #include "controller/logincontroller.h"
 #include <QMessageBox>
 #include <QTimer>
+#include <QIcon>
 
 
 LoginWindow::LoginWindow(QWidget *parent)
@@ -84,10 +85,23 @@ void LoginWindow::initLoginWindow()
     account_input->setPlaceholderText("请输入账号");
     form_layout->addRow("账号", account_input);
     // 密码
+    auto* password_layout = new QHBoxLayout;
     auto* password_edit = new QLineEdit;
+    auto* changed_visible = new QPushButton;
     password_edit->setEchoMode(QLineEdit::Password);
     password_edit->setPlaceholderText("请输入密码");
-    form_layout->addRow("密码", password_edit);
+    changed_visible->setIcon(QIcon(":/eye.png"));
+    changed_visible->setIconSize(QSize(18, 18));
+    changed_visible->setCheckable(true);
+    changed_visible->setAccessibleName("显示密码");
+    changed_visible->setToolTip("显示密码");
+    connect(changed_visible, &QPushButton::toggled, this, [password_edit, changed_visible](bool visible){
+        password_edit->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
+        changed_visible->setToolTip(visible ? "隐藏密码" : "显示密码");
+    });
+    password_layout->addWidget(password_edit);
+    password_layout->addWidget(changed_visible);
+    form_layout->addRow("密码", password_layout);
     // 验证码（验证码输入框 + 图片/文字）
     auto* captcha_layout = new QHBoxLayout;
     auto* captcha_edit = new QLineEdit;
