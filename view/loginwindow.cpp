@@ -17,6 +17,7 @@ LoginWindow::LoginWindow(QWidget *parent)
 {
     initLoginWindow();
     connect(this, &LoginWindow::loginRequested, &login_control, &LoginController::checkAccount);
+    connect(this, &LoginWindow::registerRequested, &login_control, &LoginController::checkRegister);
     connect(&login_control, &LoginController::loginSucceed, this, [this]{
         auto* box = new QMessageBox(QMessageBox::Information, "提示", "登陆成功！", QMessageBox::Ok, this);
         box->setAttribute(Qt::WA_DeleteOnClose);
@@ -28,7 +29,9 @@ LoginWindow::LoginWindow(QWidget *parent)
     connect(&login_control, &LoginController::loginFailed, this, [this](const QString& message){
         QMessageBox::warning(this, "登陆失败", message);
     });
-
+    connect(&login_control, &LoginController::registerFailed, this, [this](const QString& message){
+        QMessageBox::warning(this, "注册失败", message);
+    });
 }
 
 void LoginWindow::initLoginWindow()
@@ -119,7 +122,8 @@ void LoginWindow::initLoginWindow()
 
     captcha_layout->addWidget(captcha_edit);
     captcha_layout->addWidget(captcha_check);
-    form_layout->addWidget(new QLabel("验证码"), 2, 0);
+    auto* captcha = new QLabel("验证码");
+    form_layout->addWidget(captcha, 2, 0);
     form_layout->addWidget(captcha_edit, 2, 1);
     form_layout->addWidget(captcha_check, 2, 2);
     form_layout->setColumnStretch(1, 1);
@@ -130,10 +134,15 @@ void LoginWindow::initLoginWindow()
     auto* button_layout = new QHBoxLayout;
     auto* login_button = new QPushButton("登录");
     auto* back_button = new QPushButton("返回");
-    // 点击退出，返回主界面
+    // 登陆逻辑
     connect(login_button, &QPushButton::clicked, this, [this, account_input, password_edit, captcha_edit]{
+        if(register_mode){
+            emit registerRequested(account_input->text(), password_edit->text(), captcha_edit->text());
+            return;
+        }
         emit loginRequested(account_input->text().trimmed(), password_edit->text(), captcha_edit->text().trimmed());
     });
+    // 点击退出，返回主界面
     connect(back_button, &QPushButton::clicked, this, &LoginWindow::backRequested);
 
     login_button->setObjectName("primaryButton");
@@ -148,6 +157,51 @@ void LoginWindow::initLoginWindow()
     button_layout->addWidget(back_button);
     card_layout->addLayout(button_layout);
 
+    auto* register_link = new QPushButton("没有账号？立即注册", login_widget);
+    register_link->setFlat(true);
+    register_link->setCursor(Qt::PointingHandCursor);
+    register_link->setStyleSheet(R"(
+        QPushButton {
+            background-color: transparent;
+            border: none;
+            padding: 0;
+            font-size: 12px;
+            color: #9BD6FA;
+            text-decoration: underline;
+        }
+
+        QPushButton:hover, QPushButton:focus {
+            color: #E3EDF6;
+        }
+    )");
+    card_layout->addWidget(register_link, 0, Qt::AlignCenter);
+    // 设置两款不同的样式
+    auto setRegisterMode = [this, login_title, login_button, register_link, captcha, captcha_edit, captcha_check](bool enabled) {
+        register_mode = enabled;
+        login_button->setText(enabled ? "注册" : "登录");
+        login_title->setText(enabled ? "智能物流管理系统注册页面" : "智能物流管理系统登录页面");
+        register_link->setText(enabled ? "已有账户？立即登录" : "没有账号？立即注册");
+        captcha->setText(enabled ? "确认密码" : "验证码");
+        captcha_edit->clear();
+        captcha_edit->setPlaceholderText(enabled ? "请再次输入密码" : "4位验证码");
+        captcha_edit->setEchoMode(enabled ? QLineEdit::Password : QLineEdit::Normal);
+        captcha_check->setVisible(!enabled);
+    };
+    connect(register_link, &QPushButton::clicked, this,[this, setRegisterMode] {
+        setRegisterMode(!register_mode);
+    });
+    connect(&login_control, &LoginController::registerSucceed, this, [this, setRegisterMode, password_edit]{
+        auto* box = new QMessageBox(QMessageBox::Information, "提示", "注册成功！请登录", QMessageBox::Ok, this);
+        box->setAttribute(Qt::WA_DeleteOnClose);
+        connect(box, &QMessageBox::finished, this, [this, setRegisterMode, password_edit]{
+            password_edit->clear();
+            setRegisterMode(false);
+            login_control.refreshCaptcha();
+        });
+        box->open();
+        QTimer::singleShot(100000, box, &QMessageBox::accept);
+    });
+
     auto* player = new QMediaPlayer(this);
     auto* video_sink = new QVideoSink(this);
     player->setVideoSink(video_sink);
@@ -159,6 +213,7 @@ void LoginWindow::initLoginWindow()
         }
         video_label->setPixmap(QPixmap::fromImage(image).scaled(video_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
     });
+
 
     player->setSource(QUrl("qrc:/video/login-cat.mp4"));
     player->setLoops(QMediaPlayer::Infinite);

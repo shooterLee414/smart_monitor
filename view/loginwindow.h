@@ -25,11 +25,13 @@ private:
     DbConn db_conn;
     UserModel user_model;
     LoginController login_control;
+    bool register_mode = false;
 
 signals:
     void backRequested();
     void loginRequested(const QString& user_name, const QString& password, const QString& e);
     void loginSucceed(const QString& user_name);
+    void registerRequested(const QString& user_name, const QString& password, const QString& confirm_password);
 };
 
 #endif // LOGINWINDOW_H

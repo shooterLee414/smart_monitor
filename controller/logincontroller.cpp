@@ -1,5 +1,6 @@
 #include "logincontroller.h"
 #include <QRandomGenerator>
+#include <QChar>
 
 LoginController::LoginController(UserModel& model, QObject *parent) : QObject{parent}, user_model{model}
 {
@@ -16,6 +17,19 @@ QString LoginController::generateCaptcha() const
     }
 
     return code;
+}
+
+bool LoginController::checkStandard(const QString &message)
+{
+    for(auto ch : message.toUcs4()){
+        const bool is_upper = ch >= 'A' && ch <= 'Z';
+        const bool is_lower = ch >= 'a' && ch <= 'z';
+        const bool is_digit = ch >= '0' && ch <= '9';
+        if(!(is_upper || is_lower || is_digit)){
+            return false;
+        }
+    }
+    return true;
 }
 
 QString LoginController::currentCaptcha() const
@@ -51,4 +65,27 @@ void LoginController::checkAccount(const QString &user_name, const QString &pass
     emit loginSucceed(user_id);
     emit succeedLoginDetail(user_name);
 }
+
+void LoginController::checkRegister(const QString &user_name, const QString &password, const QString confirm_password)
+{
+    if(user_name.toUcs4().size() < 6 || user_name.toUcs4().size() > 10 || password.toUcs4().size() < 6 || password.toUcs4().size() > 8){
+        emit registerFailed("账号或密码长度不合理");
+        return;
+    }
+    if(!checkStandard(user_name) || !checkStandard(password)){
+        emit registerFailed("账号或密码只能包含英文字母和数字");
+        return;
+    }
+    if(password != confirm_password){
+        emit registerFailed("两次输入密码不一致");
+        return;
+    }
+    QString error_message;
+    if(!user_model.registerAccount(user_name, password, error_message)){
+        emit registerFailed(error_message);
+        return;
+    }
+    emit registerSucceed();
+}
+
 

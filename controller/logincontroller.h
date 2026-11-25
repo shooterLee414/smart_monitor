@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include "model/usermodel.h"
+#include <QString>
 
 class LoginController : public QObject
 {
@@ -16,15 +17,19 @@ private:
     UserModel& user_model;
     QString generateCaptcha() const;
     QString captcha_code;
+    bool checkStandard(const QString& message);
 
 signals:
     void loginFailed(const QString& message);
     void loginSucceed(int user_id);
     void captchaChanged(const QString& code);
     void succeedLoginDetail(const QString& user_name);
+    void registerFailed(const QString& message);
+    void registerSucceed();
 
 public slots:
     void checkAccount(const QString& user_name, const QString& password, const QString& captcha);
+    void checkRegister(const QString& user_name, const QString& password, const QString confirm_password);
 };
 
 

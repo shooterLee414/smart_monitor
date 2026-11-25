@@ -46,3 +46,24 @@ bool UserModel::verifyLogin(const QString &user_name, const QString &password, i
     user_id = found_user_id;
     return true;
 }
+
+bool UserModel::registerAccount(const QString &user_name, const QString &password, QString& error_message)
+{
+    const QString sql = "INSERT INTO  `user` (user_name, user_password, user_status, user_online) "
+                        "VALUES (:user_name, :password, 1, 0)";
+    QVariantMap params;
+    params.insert(":user_name", user_name);
+    const QByteArray md5 = QCryptographicHash::hash(password.toUtf8(), QCryptographicHash::Md5);
+    const QString input_hash = QString::fromLatin1(md5.toHex());
+    params.insert(":password", input_hash);
+    QSqlQuery query;
+    if(!db_conn.execPrepared(sql, params, query)){
+        if (query.lastError().nativeErrorCode() == "1062") {
+            error_message = "用户名已存在";
+        } else {
+            error_message = "注册失败，请重试";
+        }
+        return false;
+    }
+    return true;
+}

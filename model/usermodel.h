@@ -14,6 +14,7 @@ public:
     explicit UserModel(DbConn& conn, QObject *parent = nullptr);
     bool queryLoginAccount(const QString& user_name, int& user_id, QString& stored_password, bool& user_status);
     bool verifyLogin(const QString& user_name, const QString& password, int& user_id);
+    bool registerAccount(const QString& user_name, const QString& password, QString& error_message);
 
 private:
     DbConn& db_conn;
