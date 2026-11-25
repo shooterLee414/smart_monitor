@@ -7,6 +7,7 @@
 #include <QGridLayout>
 #include <QStackedLayout>
 #include "camerapreview.h"
+#include <QCheckBox>
 
 
 
@@ -19,7 +20,7 @@ public:
     QWidget* initBottomQuadWidget();
     QWidget* initBottomSingleWidget();
     void initUnderWidget();
-    void initButtonWidget(QVBoxLayout *channel_layout, int channel_id);
+    void initButtonWidget(QVBoxLayout *channel_layout);
     void initFloatingCaptureButton();
     QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected);
     CameraPreview* addCameraPreview(QGridLayout* grid_layout, int row, int column);
@@ -33,6 +34,7 @@ private:
     QVBoxLayout* channel_layout;
     QStackedLayout* bottom_stack;
     CameraPreview* single_preview = nullptr;
+    QCheckBox* motion_check_box;
 
 signals:
     void detectionRequested(bool enabled);

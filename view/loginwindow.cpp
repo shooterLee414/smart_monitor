@@ -187,7 +187,7 @@ void LoginWindow::initLoginWindow()
         captcha_edit->setEchoMode(enabled ? QLineEdit::Password : QLineEdit::Normal);
         captcha_check->setVisible(!enabled);
     };
-    connect(register_link, &QPushButton::clicked, this,[this, setRegisterMode] {
+    connect(register_link, &QPushButton::clicked, this, [this, setRegisterMode] {
         setRegisterMode(!register_mode);
     });
     connect(&login_control, &LoginController::registerSucceed, this, [this, setRegisterMode, password_edit]{

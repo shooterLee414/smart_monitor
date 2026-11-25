@@ -117,11 +117,10 @@ QWidget* MonitorMainWindow::initBottomSingleWidget()
     mode_layout->addWidget(single_button);
     mode_layout->addWidget(quad_button);
     // 添加移动侦测
-    initButtonWidget(channel_layout, 1);
+    initButtonWidget(channel_layout);
     channel_layout->addLayout(mode_layout);
     connect(single_button, &QPushButton::clicked, this, &MonitorMainWindow::switch_to_channel1);
     connect(quad_button, &QPushButton::clicked, this, &MonitorMainWindow::switch_to_channel4);
-
 
     // CH01：Mac 内置摄像头
     single_preview = addCameraPreview(grid_layout, 0, 0);
@@ -160,18 +159,12 @@ void MonitorMainWindow::initUnderWidget()
     under_layout->addStretch(1);
 }
 
-void MonitorMainWindow::initButtonWidget(QVBoxLayout *channel_layout, int channel_id)
+void MonitorMainWindow::initButtonWidget(QVBoxLayout *channel_layout)
 {
-    auto* motion_check_box = new QCheckBox("移动侦测", channel_layout->parentWidget());
+    motion_check_box = new QCheckBox("移动侦测", channel_layout->parentWidget());
     motion_check_box->setObjectName("motionCheck");
-    connect(motion_check_box, &QCheckBox::toggled, this, [this, channel_id, motion_check_box](bool checked){
-        if(channel_id == 4 && checked == true){
-            motion_check_box->setChecked(false);
-            QMessageBox::information(this, "提示", "四通道不能开启移动检测\n仅在单通道使用");
-        }
-        if(channel_id == 1){
-            emit detectionRequested(checked);
-        }
+    connect(motion_check_box, &QCheckBox::toggled, this, [this](bool checked){
+        emit detectionRequested(checked);
     });
     channel_layout->addWidget(motion_check_box);
 }
@@ -242,9 +235,9 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
     quad_button->setIconSize(QSize(16, 16));
     mode_layout->addWidget(single_button);
     mode_layout->addWidget(quad_button);
-    initButtonWidget(channel_layout, 4);
+    // 添加移动侦测
+    initButtonWidget(channel_layout);
     channel_layout->addLayout(mode_layout);
-
 
     // CH01：Mac 内置摄像头
     auto* channel1 = addCameraPreview(grid_layout, 0, 0);
@@ -319,9 +312,13 @@ void MonitorMainWindow::showSingleFrame(const QImage &image)
 void MonitorMainWindow::switch_to_channel1()
 {
     bottom_stack->setCurrentIndex(1);
+    emit detectionRequested(false);
+    motion_check_box->setChecked(false);
 }
 
 void MonitorMainWindow::switch_to_channel4()
 {
     bottom_stack->setCurrentIndex(0);
+    emit detectionRequested(false);
+    motion_check_box->setChecked(false);
 }
