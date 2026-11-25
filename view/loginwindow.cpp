@@ -22,6 +22,7 @@ LoginWindow::LoginWindow(QWidget *parent)
         box->open();
         QTimer::singleShot(100000, box, &QMessageBox::accept);
     });
+    connect(&login_control, &LoginController::succeedLoginDetail, this, &LoginWindow::loginSucceed);
     connect(&login_control, &LoginController::loginFailed, this, [this](const QString& message){
         QMessageBox::warning(this, "登陆失败", message);
     });
@@ -135,16 +136,12 @@ void LoginWindow::initLoginWindow()
     player->setVideoSink(video_sink);
 
     connect(video_sink, &QVideoSink::videoFrameChanged, this,[video_label](const QVideoFrame &frame) {
-                const QImage image = frame.toImage();
-                if (image.isNull() || video_label->size().isEmpty()) {
-                    return;
-                }
-
-                video_label->setPixmap(QPixmap::fromImage(image).scaled(
-                    video_label->size(),
-                    Qt::KeepAspectRatioByExpanding,
-                    Qt::SmoothTransformation));
-            });
+        const QImage image = frame.toImage();
+        if (image.isNull() || video_label->size().isEmpty()) {
+            return;
+        }
+        video_label->setPixmap(QPixmap::fromImage(image).scaled(video_label->size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation));
+    });
 
     player->setSource(QUrl("qrc:/video/login-cat.mp4"));
     player->setLoops(QMediaPlayer::Infinite);

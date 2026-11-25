@@ -49,5 +49,6 @@ void LoginController::checkAccount(const QString &user_name, const QString &pass
         return;
     }
     emit loginSucceed(user_id);
+    emit succeedLoginDetail(user_name);
 }
 

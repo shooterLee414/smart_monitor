@@ -21,6 +21,7 @@ signals:
     void loginFailed(const QString& message);
     void loginSucceed(int user_id);
     void captchaChanged(const QString& code);
+    void succeedLoginDetail(const QString& user_name);
 
 public slots:
     void checkAccount(const QString& user_name, const QString& password, const QString& captcha);

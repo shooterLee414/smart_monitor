@@ -51,6 +51,11 @@ MainWindow::MainWindow(QWidget *parent)
             left_widget->show();
             right_stack->show();
         });
+        connect(login_page, &LoginWindow::loginSucceed, this, [this](const QString& user_name){
+            login_name->setText(user_name);
+            login_status->setText("已登录");
+            login_head->setText("用户");
+        });
         // 没有接收到的话就处理登陆页继续展示
         left_widget->hide();
         right_stack->hide();
@@ -116,7 +121,7 @@ void MainWindow::initLeftWidget()
     login_layout->setContentsMargins(10, 8, 10, 8);
     login_layout->setSpacing(10);
     // 头像
-    auto* login_head = new QPushButton("访客", login_card);
+    login_head = new QPushButton("访客", login_card);
     login_head->setObjectName("sidebarAvatar");
     login_head->setFixedSize(40, 40);
     login_head->setToolTip("登录");
@@ -124,9 +129,9 @@ void MainWindow::initLeftWidget()
     // 名称和身份绘制
     auto* info_layout = new QVBoxLayout;
     info_layout->setSpacing(2);
-    auto* login_name = new QLabel("未登录", login_card);
+    login_name = new QLabel("未登录", login_card);
     login_name->setObjectName("sidebarAccountName");
-    auto* login_status = new QLabel("游客", login_card);
+    login_status = new QLabel("游客", login_card);
     login_status->setObjectName("sidebarAccountRole");
     info_layout->addWidget(login_name);
     info_layout->addWidget(login_status);

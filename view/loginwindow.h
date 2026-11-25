@@ -29,6 +29,7 @@ private:
 signals:
     void backRequested();
     void loginRequested(const QString& user_name, const QString& password, const QString& e);
+    void loginSucceed(const QString& user_name);
 };
 
 #endif // LOGINWINDOW_H
