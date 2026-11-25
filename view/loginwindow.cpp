@@ -9,6 +9,7 @@
 #include <QMessageBox>
 #include <QTimer>
 #include <QIcon>
+#include <QGridLayout>
 
 
 LoginWindow::LoginWindow(QWidget *parent)
@@ -78,30 +79,27 @@ void LoginWindow::initLoginWindow()
     login_title->setFont(font);
     card_layout->addWidget(login_title);
     // 输入表单
-    auto* form_layout = new QFormLayout;
+    auto* form_layout = new QGridLayout;
     form_layout->setSpacing(12);
     // 账号
     auto* account_input = new QLineEdit;
     account_input->setPlaceholderText("请输入账号");
-    form_layout->addRow("账号", account_input);
+    form_layout->addWidget(new QLabel("账号"), 0, 0);
+    form_layout->addWidget(account_input, 0, 1);
     // 密码
-    auto* password_layout = new QHBoxLayout;
     auto* password_edit = new QLineEdit;
-    auto* changed_visible = new QPushButton;
     password_edit->setEchoMode(QLineEdit::Password);
     password_edit->setPlaceholderText("请输入密码");
-    changed_visible->setIcon(QIcon(":/eye.png"));
-    changed_visible->setIconSize(QSize(18, 18));
-    changed_visible->setCheckable(true);
-    changed_visible->setAccessibleName("显示密码");
-    changed_visible->setToolTip("显示密码");
-    connect(changed_visible, &QPushButton::toggled, this, [password_edit, changed_visible](bool visible){
-        password_edit->setEchoMode(visible ? QLineEdit::Normal : QLineEdit::Password);
-        changed_visible->setToolTip(visible ? "隐藏密码" : "显示密码");
+    // 小眼睛加载框里
+    auto* eye_action = password_edit->addAction(QIcon(":/eye_close.png"), QLineEdit::TrailingPosition);
+    connect(eye_action, &QAction::triggered, this, [password_edit, eye_action]{
+        bool is_password = (password_edit->echoMode() == QLineEdit::Password);
+        // 切换
+        password_edit->setEchoMode(is_password ? QLineEdit::Normal : QLineEdit::Password);
+        eye_action->setIcon(QIcon(is_password ? ":/eye.png" : ":/eye_close.png"));
     });
-    password_layout->addWidget(password_edit);
-    password_layout->addWidget(changed_visible);
-    form_layout->addRow("密码", password_layout);
+    form_layout->addWidget(new QLabel("密码"), 1, 0);
+    form_layout->addWidget(password_edit, 1, 1);
     // 验证码（验证码输入框 + 图片/文字）
     auto* captcha_layout = new QHBoxLayout;
     auto* captcha_edit = new QLineEdit;
@@ -120,9 +118,13 @@ void LoginWindow::initLoginWindow()
 
     captcha_layout->addWidget(captcha_edit);
     captcha_layout->addWidget(captcha_check);
-    form_layout->addRow("验证码", captcha_layout);
+    form_layout->addWidget(new QLabel("验证码"), 2, 0);
+    form_layout->addWidget(captcha_edit, 2, 1);
+    form_layout->addWidget(captcha_check, 2, 2);
+    form_layout->setColumnStretch(1, 1);
     // 将表单添加到卡片布局中
     card_layout->addLayout(form_layout);
+
     // 5. 按钮栏（登录 & 退出）
     auto* button_layout = new QHBoxLayout;
     auto* login_button = new QPushButton("登录");
