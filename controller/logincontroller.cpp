@@ -33,7 +33,7 @@ void LoginController::checkAccount(const QString &user_name, const QString &pass
 {
     if(user_name.isEmpty() || password.isEmpty()){
         refreshCaptcha();
-        emit loginFailed("请输入账号和密码");
+        emit loginFailed("账号或密码不能为空");
         return;
     }
     const bool matches = captcha.compare(captcha_code, Qt::CaseInsensitive) == 0;

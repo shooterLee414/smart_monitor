@@ -15,6 +15,7 @@
 #include "logreviewwindow.h"
 #include "settingwindow.h"
 #include "loginwindow.h"
+#include <QMessageBox>
 
 MainWindow::MainWindow(QWidget *parent)
     : QWidget{parent}
@@ -35,9 +36,14 @@ MainWindow::MainWindow(QWidget *parent)
     main_layout->setSpacing(0);
     main_layout->addWidget(left_widget);
     main_layout->addWidget(right_stack, 1);
-    connect(this, &MainWindow::pageRequested, right_stack, &QStackedWidget::setCurrentIndex);
+    connect(this, &MainWindow::pageRequested, this, [this](int page_id){
+        if(!whether_login && page_id != 0){
+            QMessageBox::information(this, "提示", "请先登录");
+            return;
+        }
+        right_stack->setCurrentIndex(page_id);
+    });
     connect(right_stack, &QStackedWidget::currentChanged, this, &MainWindow::setActiveNavigate);
-
     setActiveNavigate(right_stack->currentIndex());
 
     connect(this, &MainWindow::accountRequested, this, [this]{
@@ -55,6 +61,7 @@ MainWindow::MainWindow(QWidget *parent)
             login_name->setText(user_name);
             login_status->setText("已登录");
             login_head->setText("用户");
+            whether_login = true;
         });
         // 没有接收到的话就处理登陆页继续展示
         left_widget->hide();
