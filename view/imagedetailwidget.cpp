@@ -11,22 +11,18 @@
 #include <QApplication>
 #include <QStorageInfo>
 
-
 ImageDetailWidget::ImageDetailWidget(QWidget *parent)
     : QWidget{parent}
 {
-    this->initTopWidget();
     auto* image_page = new QVBoxLayout(this);
-    image_page->setContentsMargins(12, 12, 12, 12);
+    image_page->setContentsMargins(0, 0, 0, 0);
     image_page->setSpacing(10);
-    image_page->addWidget(top_widget);
     auto* body_row = new QHBoxLayout;
     body_row->setSpacing(10);
     body_row->addWidget(initMessageListWidget());
     body_row->addWidget(initPreviewImageWidget(), 1);
     image_page->addLayout(body_row, 1);
-    this->initUnderWidget();
-    image_page->addWidget(under_widget);
+    connect(back_button, &QPushButton::clicked, this, &ImageDetailWidget::backRequested);
 }
 
 void ImageDetailWidget::initUnderWidget()
@@ -110,13 +106,13 @@ QWidget *ImageDetailWidget::initMessageListWidget()
     auto* source_title = new QLabel("来源", image_message);
     const QString field_style = "font-size: 12px; color: #AAB6C2;";
     source_title->setStyleSheet(field_style);
-    auto* source_detail = new QLabel("大厅入口", image_message);
+    source_detail = new QLabel(image_message);
     message_layout->addWidget(source_title);
     message_layout->addWidget(source_detail);
     // 拍摄时间
     auto* time_label = new QLabel("拍摄时间", image_message);
     time_label->setStyleSheet(field_style);
-    auto* time_detail = new QLabel("2026-11-21 16:41:08", image_message);
+    time_detail = new QLabel(image_message);
     message_layout->addWidget(time_label);
     message_layout->addWidget(time_detail);
     // 类型
@@ -139,9 +135,9 @@ QWidget *ImageDetailWidget::initMessageListWidget()
     auto* view_video = new QPushButton("查看对应视频", image_message);
     view_video->setObjectName("primaryButton");
     button_layout->addWidget(view_video);
-    button_layout->addWidget(new QPushButton("返回"));
+    back_button = new QPushButton("返回");
+    button_layout->addWidget(back_button);
     message_layout->addLayout(button_layout);
-
 
     return image_message;
 }
@@ -180,4 +176,10 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
     preview_layout->addLayout(tool_row);
     return image_frame;
 
+}
+
+void ImageDetailWidget::setImageInfo(const QString &channel_name, const QString &capture_time)
+{
+    source_detail->setText(channel_name);
+    time_detail->setText(capture_time);
 }

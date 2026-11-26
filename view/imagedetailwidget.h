@@ -2,6 +2,8 @@
 #define IMAGEDETAILWIDGET_H
 
 #include <QWidget>
+#include <QPushButton>
+#include <QLabel>
 
 class ImageDetailWidget : public QWidget
 {
@@ -12,12 +14,17 @@ public:
     void initTopWidget();
     QWidget* initMessageListWidget();
     QWidget* initPreviewImageWidget();
+    void setImageInfo(const QString& channel_name, const QString& capture_time);
 
 private:
     QWidget* top_widget;
     QWidget* under_widget;
+    QPushButton* back_button;
+    QLabel* source_detail = nullptr;
+    QLabel* time_detail = nullptr;
 
 signals:
+    void backRequested();
 };
 
 #endif // IMAGEDETAILWIDGET_H

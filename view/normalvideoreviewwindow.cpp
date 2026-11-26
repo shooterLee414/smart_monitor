@@ -18,6 +18,8 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QSlider>
+#include <QDebug>
+
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     : QWidget{parent}
@@ -58,6 +60,15 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
         if(index == 0){
             capture_button->raise();
         }
+    });
+    image_detail = new ImageDetailWidget(this);
+    body_stack->addWidget(image_detail);
+    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this, body_stack](const QString& channel_name, const QString& capture_time){
+        image_detail->setImageInfo(channel_name, capture_time);
+        body_stack->setCurrentWidget(image_detail);
+    });
+    connect(image_detail, &ImageDetailWidget::backRequested, this, [body_stack, image_page]{
+        body_stack->setCurrentWidget(image_page);
     });
 }
 
@@ -377,11 +388,15 @@ QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, const QSt
     card_layout->setContentsMargins(8, 8, 8, 8);
     card_layout->setSpacing(4);
     // 作出预览
-    auto* preview = new QLabel(card);
+    auto* preview = new QPushButton(card);
+    preview->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     preview->setObjectName("thumbnailPreview");
     preview->setMinimumHeight(56);
-    preview->setAlignment(Qt::AlignCenter);
-    preview->setPixmap(QIcon(":/image.png").pixmap(28, 28));
+    preview->setIcon(QIcon(":/image.png"));
+    preview->setIconSize(QSize(28, 28));
+    connect(preview, &QPushButton::clicked, this, [this, channel_name, capture_time]{
+        emit thumbnailCliecked(channel_name, capture_time);
+    });
     // 放入布局
     card_layout->addWidget(preview, 1);
     card_layout->addWidget(new QLabel(channel_name, card));

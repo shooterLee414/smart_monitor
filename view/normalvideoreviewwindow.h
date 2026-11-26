@@ -3,7 +3,9 @@
 
 #include <QWidget>
 #include "floatingcapturebutton.h"
+#include "imagedetailwidget.h"
 #include <QTabBar>
+#include <QStringList>
 
 class NormalVideoReviewWindow : public QWidget
 {
@@ -19,11 +21,17 @@ public:
     QTabBar* initDoubleButton();
     QWidget* initSelectImageListWidget();
     QWidget* createThumbnailCard(QWidget* parent, const QString& channel_name, const QString& capture_time);
+
 private:
     QWidget* top_widget;
     QWidget* under_widget;
     FloatingCaptureButton* capture_button;
+    ImageDetailWidget* image_detail;
+
 signals:
+    void thumbnailCliecked(const QString& channel_name, const QString& capture_time);
+    void detail_messgae();
+
 };
 
 #endif // NORMALVIDEOREVIEWWINDOW_H
