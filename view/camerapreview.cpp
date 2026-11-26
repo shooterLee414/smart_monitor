@@ -34,7 +34,6 @@ void CameraPreview::showFrame(const QImage &image)
     if (image.isNull()) {
         return;
     }
-
     latest_frame = image.copy();
     latest_frame.setDevicePixelRatio(1.0);
     updatePreview();
@@ -57,8 +56,7 @@ void CameraPreview::updatePreview()
 
     const QSize image_area = preview_label->contentsRect().size();
     if (!latest_frame.isNull() && !image_area.isEmpty()) {
-        preview_label->setPixmap(QPixmap::fromImage(
-            latest_frame.scaled(image_area, Qt::KeepAspectRatio)));
+        preview_label->setPixmap(QPixmap::fromImage(latest_frame.scaled(image_area, Qt::KeepAspectRatio)));
     }
 }
 

@@ -6,6 +6,7 @@
 #include <QStackedWidget>
 #include "monitormainwindow.h"
 #include "normalvideoreviewwindow.h"
+#include "controller/logincontroller.h"
 
 class MainWindow : public QWidget
 {
@@ -20,6 +21,13 @@ private:
     QWidget* left_widget = nullptr;
     QButtonGroup* navigate_group = nullptr;
     QStackedWidget* right_stack = nullptr;
+    QPushButton* login_head;
+    QLabel* login_name;
+    QLabel* login_status;
+    bool whether_login = false;
+    QHBoxLayout* login_layout;
+    QPushButton* out_button;
+
 
 signals:
     void pageRequested(int page_id);
