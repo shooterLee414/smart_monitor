@@ -13,13 +13,13 @@ class UserModel : public QObject
 public:
     explicit UserModel(DbConn& conn, QObject *parent = nullptr);
     bool queryLoginAccount(const QString& user_name, int& user_id, QString& stored_password, bool& user_status, bool& lock);
-    bool verifyLogin(const QString& user_name, const QString& password, int& user_id, bool &wrong_password, bool& lock);
+    bool verifyLogin(const QString& user_name, const QString& password, int& user_id, bool& lock);
     bool registerAccount(const QString& user_name, const QString& password, QString& error_message);
     bool lockErrorAccount(const QString& user_name);
 
 private:
     DbConn& db_conn;
-
+    bool recordFailedPassword(int user_id, bool& lock);
 
 signals:
 };

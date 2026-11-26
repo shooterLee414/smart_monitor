@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS user (
 		user_password VARCHAR(100) NOT NULL,
 		user_status BOOLEAN NOT NULL,
 		user_online BOOLEAN NOT NULL,
+		failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+		locked_until DATETIME NULL DEFAULT NULL,
 		
 		CHECK (user_status IN (0, 1)),
 		CHECK (user_online IN (0, 1))
@@ -183,14 +185,7 @@ ON picture (channel_id, picture_capture_time);
 CREATE INDEX idx_log_time
 ON log (log_time);
 
-
-
-SELECT User, Host FROM mysql.user WHERE User = 'user';
-
 INSERT INTO smart_monitor.`user`
     (user_name, user_password, user_status, user_online)
 VALUES
     ('lee', 'cc03e747a6afbbcbf8be7668acfebee5', 1, 0);
-		
-ALTER TABLE `smart_monitor`.`user`
-ADD COLUMN `locked_until` DATETIME NULL DEFAULT NULL;

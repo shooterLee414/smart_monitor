@@ -4,7 +4,6 @@
 #include <QObject>
 #include "model/usermodel.h"
 #include <QString>
-#include <QHash>
 
 class LoginController : public QObject
 {
@@ -19,7 +18,6 @@ private:
     QString generateCaptcha() const;
     QString captcha_code;
     bool checkStandard(const QString& message);
-    QHash<int, int> failed_attempt; // 用 Hash 去让 user_id/user_name 跟他们尝试的次数一一对应，生命周期和方法合适
 
 signals:
     void loginFailed(const QString& message);

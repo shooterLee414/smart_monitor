@@ -57,28 +57,16 @@ void LoginController::checkAccount(const QString &user_name, const QString &pass
         return;
     }
     int user_id = 0;
-    bool wrong_password = false;
     bool ac_be_locked = false;
-    if(!user_model.verifyLogin(user_name, password, user_id, wrong_password, ac_be_locked)){
-        // qDebug() << "user_id =" << user_id << "wrong_password =" << wrong_password;
+    if(!user_model.verifyLogin(user_name, password, user_id, ac_be_locked)){
         refreshCaptcha();
         if(ac_be_locked){
             emit loginFailed("账号锁定中，请稍后再试");
             return;
         }
-        if(wrong_password){
-            const int attempts = ++failed_attempt[user_id];
-            if(attempts >= 4 && user_model.lockErrorAccount(user_name)){
-                // 清空记录
-                failed_attempt.remove(user_id);
-                emit loginFailed("错误输入过多，账号锁定 10 分钟");
-                return;
-            }
-        }
         emit loginFailed("登陆失败，请检查账号和密码");
         return;
     }
-    failed_attempt.remove(user_id);
     emit loginSucceed(user_id);
     emit succeedLoginDetail(user_name);
 }
