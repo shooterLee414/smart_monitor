@@ -20,16 +20,17 @@
 #include <QSlider>
 #include <QDebug>
 #include <QPixmap>
+#include <QMediaPlayer>
+#include <QVideoWidget>
 
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     : QWidget{parent}
 {
-    this->initTopWidget();
     auto* page_layout = new QVBoxLayout(this);
     page_layout->setContentsMargins(12, 12, 12, 12);
     page_layout->setSpacing(10);
-    page_layout->addWidget(top_widget);
+    page_layout->addWidget(top_and_under.initTopWidget("普通视频回看"));
 
     auto* tabs = initDoubleButton();
     page_layout->addWidget(tabs);
@@ -54,8 +55,7 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     connect(tabs, &QTabBar::currentChanged, body_stack, &QStackedLayout::setCurrentIndex);
     body_stack->setCurrentIndex(tabs->currentIndex());
 
-    initUnderWidget();
-    page_layout->addWidget(under_widget);
+    page_layout->addWidget(top_and_under.initUnderWidget());
     initFloatingCaptureButton();
     connect(body_stack, &QStackedLayout::currentChanged, this, [this](int index){
         if(index == 0){
@@ -71,78 +71,13 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     connect(image_detail, &ImageDetailWidget::backRequested, this, [body_stack, image_page]{
         body_stack->setCurrentWidget(image_page);
     });
-    connect(image_detail, &ImageDetailWidget::findReleventVideo, this, [body_stack, video_page, tabs](const QString& time_detail, const QString& source_detail){
+    connect(image_detail, &ImageDetailWidget::findReleventVideo, this, [this, body_stack, video_page, tabs](const QString& time_detail, const QString& source_detail){
         // 更换页面
         body_stack->setCurrentWidget(video_page);
         // tab 也要同步更换
         tabs->setCurrentIndex(0);
+        emit requestReleventVideo(time_detail, source_detail);
     });
-}
-
-void NormalVideoReviewWindow::initTopWidget()
-{
-    // 最上面有两个部分
-    top_widget = new QFrame(this);
-    top_widget->setObjectName("monitorTopBar");
-    QHBoxLayout* top_layout = new QHBoxLayout(top_widget);
-    top_layout->setContentsMargins(14, 10, 14, 10);
-    top_layout->setSpacing(8);
-    // 1.简述内容
-    QIcon monitor_logo(":/monitor.png");
-    QPixmap pixels = monitor_logo.pixmap(QSize(20, 20));
-    QLabel* title_icon = new QLabel(this);
-    title_icon->setPixmap(pixels);
-    QLabel* title_label = new QLabel("普通视频回看", top_widget);
-    title_label->setObjectName("pageTitle");
-
-    // 2.展示实时时间
-    QLabel* time_label = new QLabel(this);
-    time_label->setObjectName("pageClock");
-    auto refresh_time = [time_label]{
-        const auto now = QDateTime::currentDateTime();
-        const QLocale chinese(QLocale::Chinese, QLocale::China);
-        time_label->setText(chinese.toString(now, "yyyy-MM-dd HH:mm:ss"));
-        time_label->setAlignment(Qt::AlignCenter);
-    };
-    refresh_time();
-    auto* timer = new QTimer(this);
-    connect(timer, &QTimer::timeout, time_label, refresh_time);
-    timer->start(1000);
-
-    top_layout->addWidget(title_icon, 0, Qt::AlignVCenter);
-    top_layout->addWidget(title_label, 0, Qt::AlignVCenter);
-    top_layout->addStretch();
-    top_layout->addWidget(time_label, 0, Qt::AlignVCenter);
-}
-
-void NormalVideoReviewWindow::initUnderWidget()
-{
-    under_widget = new QFrame(this);
-    under_widget->setObjectName("IOMessage");
-    // 磁盘显示
-    auto* under_layout = new QHBoxLayout(under_widget);
-    under_layout->setContentsMargins(8, 8, 8, 8);
-    under_layout->setSpacing(8);
-    // 画出磁盘相关信息
-    auto* io_icon = new QLabel(under_widget);
-    io_icon->setPixmap(QIcon(":/hard-drive.png").pixmap(16, 16));
-    auto* io_label = new QLabel(under_widget);
-    // 文档：https://doc.qt.io/qt-6/qstorageinfo.html
-    // 找到程序所在的磁盘卷
-    QStorageInfo storage(qApp->applicationDirPath());
-    // 读取总容量
-    const qint64 total_bytes = storage.bytesTotal();
-    if (storage.isValid() && storage.isReady() && total_bytes > 0) {    // 如果可以计算
-        // 计算剩余的百分比
-        const double percent = 100.0 * storage.bytesAvailable() / total_bytes;
-        // 把结果放进 QLabel
-        io_label->setText(tr("本地磁盘剩余 %1%").arg(percent, 0, 'f', 2));
-    }
-
-    // 布局
-    under_layout->addWidget(io_icon);
-    under_layout->addWidget(io_label);
-    under_layout->addStretch(1);
 }
 
 void NormalVideoReviewWindow::initFloatingCaptureButton()
@@ -236,10 +171,13 @@ QWidget *NormalVideoReviewWindow::initPlayerWidget()
     player_layout->setContentsMargins(12, 12, 12, 12);
     player_layout->setSpacing(8);
     // 创建上方的播放画面
-    auto* screen = new QLabel("选择录像后播放", player_panel);
-    screen->setObjectName("ReviewScreen");
-    screen->setAlignment(Qt::AlignCenter);
-    player_layout->addWidget(screen, 1);
+    auto* player = new QMediaPlayer(player_panel);
+    auto* video_widget = new QVideoWidget(player_panel);
+    player->setVideoOutput(video_widget);
+    video_widget->setObjectName("ReviewScreen");
+    player_layout->addWidget(video_widget, 1);
+    player->setVideoOutput(video_widget);
+    player->setSource(QUrl::fromLocalFile(QFileInfo("video/test-video.mp4").absoluteFilePath()));
     // 创建时间和进度条
     auto* progress_layout = new QHBoxLayout;
     auto* progress_slider = new QSlider(Qt::Horizontal, player_panel);
@@ -250,8 +188,12 @@ QWidget *NormalVideoReviewWindow::initPlayerWidget()
     player_layout->addLayout(progress_layout);
     // 播放停止和倍速
     auto* control_layout = new QHBoxLayout;
-    control_layout->addWidget(new QPushButton("播放", player_panel));
-    control_layout->addWidget(new QPushButton("暂停", player_panel));
+    auto* play_button = new QPushButton("播放", player_panel);
+    auto* pause_button = new QPushButton("暂停", player_panel);
+    control_layout->addWidget(play_button);
+    control_layout->addWidget(pause_button);
+    connect(play_button, &QPushButton::clicked, player, &QMediaPlayer::play);
+    connect(pause_button, &QPushButton::clicked, player, &QMediaPlayer::pause);
     auto* speed_box = new QComboBox(player_panel);
     speed_box->addItems({
         "1×",

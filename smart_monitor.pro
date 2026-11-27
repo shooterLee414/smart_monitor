@@ -14,10 +14,12 @@ LIBS += -L$$OPENCV_ROOT/lib -lopencv_dnn -lopencv_core -lopencv_imgcodecs -lopen
 SOURCES += \
     controller/cameracontroller.cpp \
     controller/logincontroller.cpp \
+    controller/videocontroller.cpp \
     main.cpp \
     model/cameraworker.cpp \
     model/dbconn.cpp \
     model/usermodel.cpp \
+    model/videomodel.cpp \
     view/camerapreview.cpp \
     view/floatingcapturebutton.cpp \
     view/imagedetailwidget.cpp \
@@ -28,15 +30,18 @@ SOURCES += \
     view/movingdetectvideoreviewwindow.cpp \
     view/normalvideoreviewwindow.cpp \
     view/settingwindow.cpp \
+    view/topandunder.cpp \
     widget.cpp \
     yolo_demo_test/yolodemo.cpp
 
 HEADERS += \
     controller/cameracontroller.h \
     controller/logincontroller.h \
+    controller/videocontroller.h \
     model/cameraworker.h \
     model/dbconn.h \
     model/usermodel.h \
+    model/videomodel.h \
     view/camerapreview.h \
     view/floatingcapturebutton.h \
     view/imagedetailwidget.h \
@@ -48,6 +53,7 @@ HEADERS += \
     view/movingdetectvideoreviewwindow.h \
     view/normalvideoreviewwindow.h \
     view/settingwindow.h \
+    view/topandunder.h \
     widget.h \
     yolo_demo_test/yolodemo.h
 

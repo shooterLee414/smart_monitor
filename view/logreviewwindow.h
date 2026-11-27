@@ -3,22 +3,20 @@
 
 #include <QWidget>
 #include <QTabBar>
+#include "topandunder.h"
 
 class LogReviewWindow : public QWidget
 {
     Q_OBJECT
 public:
     explicit LogReviewWindow(QWidget *parent = nullptr);
-    void initTopWidget();
-    void initUnderWidget();
     QTabBar* initDoubleButton();
     QWidget* initEventLogWidget();
     QWidget* initEventFilterWidget();
     void initDetail();
 
 private:
-    QWidget* top_widget;
-    QWidget* under_widget;
+    TopAndUnder top_and_under;
 signals:
 
 };

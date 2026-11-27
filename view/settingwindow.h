@@ -3,14 +3,13 @@
 
 #include <QWidget>
 #include <QString>
+#include "topandunder.h"
 
 class SettingWindow : public QWidget
 {
     Q_OBJECT
 public:
     explicit SettingWindow(QWidget *parent = nullptr);
-    void initTopWidget();
-    void initUnderWidget();
     QWidget* initStorageWidget();
     QWidget* CreateDirectoryRow(const QString& title, const QString& example_path);
     QWidget* initChannelWidget();
@@ -18,8 +17,7 @@ public:
     QWidget* initButtonWidget();
 
 private:
-    QWidget* top_widget;
-    QWidget* under_widget;
+    TopAndUnder top_and_under;
 
 signals:
 };

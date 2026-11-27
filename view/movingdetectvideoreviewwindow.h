@@ -2,20 +2,18 @@
 #define MOVINGDETECTVIDEOREVIEWWINDOW_H
 
 #include <QWidget>
+#include "topandunder.h"
 
 class MovingDetectVideoReviewWindow : public QWidget
 {
     Q_OBJECT
 public:
     explicit MovingDetectVideoReviewWindow(QWidget *parent = nullptr);
-    void initTopWidget();
-    void initUnderWidget();
     void initFloatingCaptureButton();
     QWidget* initSelectVideoListWidget();
     QWidget* initPlayerWidget();
 private:
-    QWidget* top_widget;
-    QWidget* under_widget;
+    TopAndUnder top_and_under;
 
 signals:
 
