@@ -21,12 +21,17 @@ private:
     QWidget* top_widget;
     QWidget* under_widget;
     QPushButton* back_button;
+    QPushButton* view_video;
+    QString about_source_detail;
+    QString about_time_detail;
     QLabel* source_detail = nullptr;
     QLabel* time_detail = nullptr;
     QLabel* image_label = nullptr;
 
+
 signals:
     void backRequested();
+    void findReleventVideo(const QString& time_detail, const QString& source_detail);
 };
 
 #endif // IMAGEDETAILWIDGET_H

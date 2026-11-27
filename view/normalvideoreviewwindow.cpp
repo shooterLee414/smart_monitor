@@ -71,6 +71,12 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     connect(image_detail, &ImageDetailWidget::backRequested, this, [body_stack, image_page]{
         body_stack->setCurrentWidget(image_page);
     });
+    connect(image_detail, &ImageDetailWidget::findReleventVideo, this, [body_stack, video_page, tabs](const QString& time_detail, const QString& source_detail){
+        // 更换页面
+        body_stack->setCurrentWidget(video_page);
+        // tab 也要同步更换
+        tabs->setCurrentIndex(0);
+    });
 }
 
 void NormalVideoReviewWindow::initTopWidget()
@@ -291,7 +297,7 @@ QWidget *NormalVideoReviewWindow::initPreviewImageWidget()
 
 QTabBar* NormalVideoReviewWindow::initDoubleButton()
 {
-    auto* tabs = new QTabBar(this);
+    tabs = new QTabBar(this);
     tabs->setExpanding(false);
     tabs->setDrawBase(false);
     // 添加标签

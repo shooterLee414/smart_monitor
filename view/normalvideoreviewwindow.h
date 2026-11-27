@@ -27,11 +27,11 @@ private:
     QWidget* under_widget;
     FloatingCaptureButton* capture_button;
     ImageDetailWidget* image_detail;
+    QTabBar* tabs;
 
 signals:
     void thumbnailCliecked(const QString& channel_name, const QString& capture_time, const QString& image_path);
     void detail_messgae();
-
 };
 
 #endif // NORMALVIDEOREVIEWWINDOW_H

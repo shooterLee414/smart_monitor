@@ -24,6 +24,9 @@ ImageDetailWidget::ImageDetailWidget(QWidget *parent)
     body_row->addWidget(initPreviewImageWidget(), 1);
     image_page->addLayout(body_row, 1);
     connect(back_button, &QPushButton::clicked, this, &ImageDetailWidget::backRequested);
+    connect(view_video, &QPushButton::clicked, this, [this]{
+        emit findReleventVideo(about_time_detail, about_source_detail);
+    });
 }
 
 void ImageDetailWidget::initUnderWidget()
@@ -133,7 +136,7 @@ QWidget *ImageDetailWidget::initMessageListWidget()
     message_layout->addStretch(1);
 
     auto* button_layout = new QHBoxLayout;
-    auto* view_video = new QPushButton("查看对应视频", image_message);
+    view_video = new QPushButton("查看对应视频", image_message);
     view_video->setObjectName("primaryButton");
     button_layout->addWidget(view_video);
     back_button = new QPushButton("返回");
@@ -181,6 +184,8 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
 
 void ImageDetailWidget::setImageInfo(const QString &channel_name, const QString &capture_time, const QString& image_path)
 {
+    about_source_detail = channel_name;
+    about_time_detail = capture_time;
     source_detail->setText(channel_name);
     time_detail->setText(capture_time);
     const QPixmap sample(image_path);
