@@ -4,6 +4,7 @@
 #include <QWidget>
 #include <QPushButton>
 #include <QLabel>
+#include <QString>
 
 class ImageDetailWidget : public QWidget
 {
@@ -14,7 +15,7 @@ public:
     void initTopWidget();
     QWidget* initMessageListWidget();
     QWidget* initPreviewImageWidget();
-    void setImageInfo(const QString& channel_name, const QString& capture_time);
+    void setImageInfo(const QString& channel_name, const QString& capture_time, const QString& image_path);
 
 private:
     QWidget* top_widget;
@@ -22,6 +23,7 @@ private:
     QPushButton* back_button;
     QLabel* source_detail = nullptr;
     QLabel* time_detail = nullptr;
+    QLabel* image_label = nullptr;
 
 signals:
     void backRequested();

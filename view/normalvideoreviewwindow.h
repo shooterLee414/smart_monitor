@@ -20,7 +20,7 @@ public:
     QWidget* initPreviewImageWidget();
     QTabBar* initDoubleButton();
     QWidget* initSelectImageListWidget();
-    QWidget* createThumbnailCard(QWidget* parent, const QString& channel_name, const QString& capture_time);
+    QWidget* createThumbnailCard(QWidget* parent, const QString& channel_name, const QString& capture_time, const QString& image_path);
 
 private:
     QWidget* top_widget;
@@ -29,7 +29,7 @@ private:
     ImageDetailWidget* image_detail;
 
 signals:
-    void thumbnailCliecked(const QString& channel_name, const QString& capture_time);
+    void thumbnailCliecked(const QString& channel_name, const QString& capture_time, const QString& image_path);
     void detail_messgae();
 
 };

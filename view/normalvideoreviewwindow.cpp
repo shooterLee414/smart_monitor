@@ -19,6 +19,7 @@
 #include <QListWidgetItem>
 #include <QSlider>
 #include <QDebug>
+#include <QPixmap>
 
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
@@ -63,8 +64,8 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     });
     image_detail = new ImageDetailWidget(this);
     body_stack->addWidget(image_detail);
-    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this, body_stack](const QString& channel_name, const QString& capture_time){
-        image_detail->setImageInfo(channel_name, capture_time);
+    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this, body_stack](const QString& channel_name, const QString& capture_time, const QString& image_path){
+        image_detail->setImageInfo(channel_name, capture_time, image_path);
         body_stack->setCurrentWidget(image_detail);
     });
     connect(image_detail, &ImageDetailWidget::backRequested, this, [body_stack, image_page]{
@@ -280,7 +281,8 @@ QWidget *NormalVideoReviewWindow::initPreviewImageWidget()
         thumb_nail_grid->setColumnStretch(i, 1);
     }
     for(int i = 0; i < times.size(); ++i){
-        auto* card = createThumbnailCard(image_panel, channels[i%3], times[i]);
+        const QString image_path = i == 0 ? "Picture/bus.jpg" : "icons/image.png";
+        auto* card = createThumbnailCard(image_panel, channels[i%3], times[i], image_path);
         thumb_nail_grid->addWidget(card, i/3, i%3);
     }
 
@@ -379,7 +381,7 @@ QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
     return select_video;
 }
 
-QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, const QString &channel_name, const QString &capture_time)
+QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, const QString &channel_name, const QString &capture_time, const QString& image_path)
 {
     auto* card = new QFrame(parent);
     card->setObjectName("ThumbnailCard");
@@ -394,8 +396,8 @@ QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, const QSt
     preview->setMinimumHeight(56);
     preview->setIcon(QIcon(":/image.png"));
     preview->setIconSize(QSize(28, 28));
-    connect(preview, &QPushButton::clicked, this, [this, channel_name, capture_time]{
-        emit thumbnailCliecked(channel_name, capture_time);
+    connect(preview, &QPushButton::clicked, this, [this, channel_name, capture_time, image_path]{
+        emit thumbnailCliecked(channel_name, capture_time, image_path);
     });
     // 放入布局
     card_layout->addWidget(preview, 1);

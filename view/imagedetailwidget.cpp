@@ -10,6 +10,7 @@
 #include <QPushButton>
 #include <QApplication>
 #include <QStorageInfo>
+#include <QPixmap>
 
 ImageDetailWidget::ImageDetailWidget(QWidget *parent)
     : QWidget{parent}
@@ -151,7 +152,7 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
     preview_layout->setContentsMargins(8, 8, 8, 8);
     preview_layout->setSpacing(6);
     // 标题
-    auto* image_label = new QLabel("大图预览", image_frame);
+    image_label = new QLabel("大图预览", image_frame);
     image_label->setObjectName("imagePreviewScreen");
     image_label->setAlignment(Qt::AlignCenter);
     preview_layout->addWidget(image_label, 1);
@@ -178,8 +179,14 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
 
 }
 
-void ImageDetailWidget::setImageInfo(const QString &channel_name, const QString &capture_time)
+void ImageDetailWidget::setImageInfo(const QString &channel_name, const QString &capture_time, const QString& image_path)
 {
     source_detail->setText(channel_name);
     time_detail->setText(capture_time);
+    const QPixmap sample(image_path);
+    if(sample.isNull()){
+        image_label->setText("图片加载失败");
+        return;
+    }
+    image_label->setPixmap(sample.scaled(640, 360, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 }
