@@ -16,6 +16,7 @@
 #include "settingwindow.h"
 #include "loginwindow.h"
 #include <QMessageBox>
+#include "controller/videocontroller.h"
 
 MainWindow::MainWindow(QWidget *parent)
     : QWidget{parent}
@@ -180,12 +181,14 @@ void MainWindow::initRightWidget()
 {
     right_stack = new QStackedWidget(this);
     right_stack->setObjectName("pageStack");
+    auto* normal_video_review = new NormalVideoReviewWindow(right_stack);
+    auto* video_control = new videoController(normal_video_review);
 
     // 把监控页单独放出来
     auto* monitor = new MonitorMainWindow(right_stack);
     auto* camera_control = new CameraController(this);
     right_stack->addWidget(monitor);    // 0
-    right_stack->addWidget(new NormalVideoReviewWindow(right_stack));  // 1
+    right_stack->addWidget(normal_video_review);  // 1
     right_stack->addWidget(new MovingDetectVideoReviewWindow(right_stack)); //2
     right_stack->addWidget(new LogReviewWindow(right_stack)); //3
     right_stack->addWidget(new SettingWindow(right_stack)); //4
@@ -193,4 +196,6 @@ void MainWindow::initRightWidget()
     connect(monitor, &MonitorMainWindow::detectionRequested, camera_control, &CameraController::setDetectionEnabled);
     connect(monitor, &MonitorMainWindow::singleFrameCapture, camera_control, &CameraController::processFrame);
     connect(camera_control, &CameraController::previewFrameReady, monitor, &MonitorMainWindow::showSingleFrame);
+    connect(normal_video_review, &NormalVideoReviewWindow::requestReleventVideo, video_control, &videoController::sendRequestSearchDatabase);
+    connect(video_control, &videoController::succeedFindVideo, normal_video_review, &NormalVideoReviewWindow::playRelatedVideo);
 }

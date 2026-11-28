@@ -2,8 +2,7 @@
 #define VIDEOCONTROLLER_H
 
 #include <QObject>
-#include "view/imagedetailwidget.h"
-#include "view/normalvideoreviewwindow.h"
+#include "view/mainwindow.h"
 #include "model/videomodel.h"
 
 class videoController : public QObject
@@ -11,15 +10,16 @@ class videoController : public QObject
     Q_OBJECT
 public:
     explicit videoController(QObject *parent = nullptr);
-    void sendRequestSearchDatabase();
+    // 发送查询数据库的请求
+    void sendRequestSearchDatabase(const QString& time_detail, const QString& source_detail);
 
 private:
     videoModel video_model;
-    NormalVideoReviewWindow normal_video_review;
-    ImageDetailWidget image_detail;
 
 signals:
+    // 查询数据库的信号
     void searchDatabase(const QString& time_detail, const QString& source_detail);
+    void succeedFindVideo(const QString& video_path, const QVariant position);
 };
 
 #endif // VIDEOCONTROLLER_H
