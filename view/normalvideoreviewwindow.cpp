@@ -120,9 +120,9 @@ QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
     select_layout->addWidget(date_edit);
     // 设置通道
     select_layout->addWidget(new QLabel("通道", select_video));
-    auto* channel_box = new QComboBox(select_video);
-    channel_box->addItem("全部通道", 0);
-    select_layout->addWidget(channel_box);
+    video_channel_box = new QComboBox(select_video);
+    video_channel_box->addItem("全部通道", 0);
+    select_layout->addWidget(video_channel_box);
     // 设置开始和结束时间设置
     // 先设置 QLabel
     auto* time_layout = new QGridLayout;
@@ -142,8 +142,8 @@ QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
     // 添加查询按钮
     auto* search_button = new QPushButton("查询", select_video);
     select_layout->addWidget(search_button);
-    connect(search_button, &QPushButton::clicked, select_video, [this, date_edit, channel_box, start_time, end_time]{
-        emit requestVideoList(date_edit->date(), channel_box->currentData().toInt(), start_time->time(), end_time->time());
+    connect(search_button, &QPushButton::clicked, select_video, [this, date_edit, start_time, end_time]{
+        emit requestVideoList(date_edit->date(), video_channel_box->currentData().toInt(), start_time->time(), end_time->time());
     });
     // 展示记录的列表
     video_record_list = new QListWidget(select_video);
