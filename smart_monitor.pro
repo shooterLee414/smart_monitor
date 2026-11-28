@@ -31,6 +31,7 @@ SOURCES += \
     view/normalvideoreviewwindow.cpp \
     view/settingwindow.cpp \
     view/topandunder.cpp \
+    view/videoplayerwidget.cpp \
     widget.cpp \
     yolo_demo_test/yolodemo.cpp
 
@@ -54,6 +55,7 @@ HEADERS += \
     view/normalvideoreviewwindow.h \
     view/settingwindow.h \
     view/topandunder.h \
+    view/videoplayerwidget.h \
     widget.h \
     yolo_demo_test/yolodemo.h
 

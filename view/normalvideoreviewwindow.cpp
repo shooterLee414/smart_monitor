@@ -26,6 +26,7 @@
 #include <QUrl>
 #include <QDate>
 #include <QTime>
+#include "videoplayerwidget.h"
 
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
@@ -167,75 +168,6 @@ QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
     return select_video;
 }
 
-QWidget *NormalVideoReviewWindow::initPlayerWidget()
-{
-    auto* player_panel = new QFrame(this);
-    player_panel->setObjectName("ReviewPlayer");
-    auto* player_layout = new QVBoxLayout(player_panel);
-    player_layout->setContentsMargins(12, 12, 12, 12);
-    player_layout->setSpacing(8);
-    // 创建上方的播放画面
-    player = new QMediaPlayer(player_panel);
-    connect(player, &QMediaPlayer::seekableChanged, this, &NormalVideoReviewWindow::playWhenSeekable);
-    auto* video_widget = new QVideoWidget(player_panel);
-    video_widget->setObjectName("ReviewScreen");
-    player_layout->addWidget(video_widget, 1);
-    player->setVideoOutput(video_widget);
-    player->setSource(QUrl::fromLocalFile(QFileInfo("video/test-video.mp4").absoluteFilePath()));
-    // 创建时间和进度条
-    auto* progress_layout = new QHBoxLayout;
-    auto* progress_slider = new QSlider(Qt::Horizontal, player_panel);
-    progress_slider->setRange(0, 0);
-    auto* current_time_label = new QLabel("00:00", player_panel);
-    auto* total_time_label = new QLabel("00:00", player_panel);
-    progress_layout->addWidget(current_time_label);
-    progress_layout->addWidget(progress_slider, 1);
-    progress_layout->addWidget(total_time_label);
-    player_layout->addLayout(progress_layout);
-    auto format_time = [](qint64 milli_second){
-        const qint64 seconds = milli_second/1000;
-        return QString("%1:%2").arg(seconds / 60, 2, 10, QChar('0')).arg(seconds % 60, 2, 10, QChar('0'));
-    };
-    connect(player, &QMediaPlayer::durationChanged, player_panel, [progress_slider ,total_time_label, format_time](qint64 duration){
-        progress_slider->setMaximum(static_cast<int>(duration));
-        total_time_label->setText(format_time(duration));
-    });
-    connect(player, &QMediaPlayer::positionChanged, player_panel, [progress_slider, current_time_label, format_time](qint64 position){
-        if(!progress_slider->isSliderDown()){
-            progress_slider->setValue(static_cast<int>(position));
-        }
-        current_time_label->setText(format_time(position));
-    });
-    connect(progress_slider, &QSlider::sliderReleased, player_panel, [this, progress_slider]{
-        if(player->isSeekable()){
-            player->setPosition(progress_slider->sliderPosition());
-        }
-    });
-    // 播放停止和倍速
-    auto* control_layout = new QHBoxLayout;
-    auto* play_button = new QPushButton("播放", player_panel);
-    auto* pause_button = new QPushButton("暂停", player_panel);
-    control_layout->addWidget(play_button);
-    control_layout->addWidget(pause_button);
-    connect(play_button, &QPushButton::clicked, player, &QMediaPlayer::play);
-    connect(pause_button, &QPushButton::clicked, player, &QMediaPlayer::pause);
-    auto* speed_box = new QComboBox(player_panel);
-    speed_box->addItem("1×", 1.0);
-    speed_box->addItem("2×", 2.0);
-    speed_box->addItem("3×", 3.0);
-    speed_box->addItem("4×", 4.0);
-    connect(speed_box, &QComboBox::currentIndexChanged, player_panel, [this, speed_box](int index){
-        if(index >= 0){
-            const qreal rate = speed_box->itemData(index).toDouble();
-            player->setPlaybackRate(rate);
-        }
-    });
-    control_layout->addWidget(speed_box);
-    control_layout->addStretch();
-    player_layout->addLayout(control_layout);
-    return player_panel;
-}
-
 QWidget *NormalVideoReviewWindow::initPreviewImageWidget()
 {
     auto* image_panel = new QFrame(this);
@@ -358,6 +290,13 @@ QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
     return select_video;
 }
 
+QWidget *NormalVideoReviewWindow::initPlayerWidget()
+{
+    player_widget = new VideoPlayerWidget(this);
+    player_widget->setSource(QUrl::fromLocalFile(QFileInfo("video/test-video.mp4").absoluteFilePath()));
+    return player_widget;
+}
+
 QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, const QString &channel_name, const QString &capture_time, const QString& image_path)
 {
     auto* card = new QFrame(parent);
@@ -388,22 +327,7 @@ QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, const QSt
 
 void NormalVideoReviewWindow::playRelatedVideo(const QString &video_path, const QVariant &position)
 {
-    bool ok = false;
-    const qint64 position_ms = position.toLongLong(&ok);
-    const QFileInfo file(video_path);
-    if(!ok || position_ms < 0 || !file.isFile()){
-        qDebug() << "录像路径或抓拍位置无效" << video_path << position;
-        return;
-    }
-    pending_position_ms = position_ms;
-    // 检查录像文件是否存在
-    const QUrl source = QUrl::fromLocalFile(file.absoluteFilePath());
-    if(player->source() == source){
-        playWhenSeekable();
-    }else{
-        // 如果换了新录像，就重新开始设置并加载
-        player->setSource(source);
-    }
+    player_widget->playFile(video_path, position);
 }
 
 void NormalVideoReviewWindow::showVideoList(const QVariantList &rows)
@@ -432,16 +356,4 @@ void NormalVideoReviewWindow::showChannels(const QVariantList &rows)
         const QVariantMap row = value.toMap();
         video_channel_box->addItem(row.value("channel_name").toString(), row.value("channel_id").toInt());
     }
-}
-
-// 实现跳转
-void NormalVideoReviewWindow::playWhenSeekable()
-{
-    if (!player->isSeekable() || pending_position_ms < 0) {
-        return;
-    }
-    const qint64 target = pending_position_ms;
-    pending_position_ms = -1;
-    player->setPosition(target);
-    player->play();
 }

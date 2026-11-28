@@ -11,6 +11,7 @@
 #include <QVariant>
 #include <QListWidget>
 #include <QComboBox>
+#include "videoplayerwidget.h"
 
 class NormalVideoReviewWindow : public QWidget
 {
@@ -19,10 +20,10 @@ public:
     explicit NormalVideoReviewWindow(QWidget *parent = nullptr);
     void initFloatingCaptureButton();
     QWidget* initSelectVideoListWidget();
-    QWidget* initPlayerWidget();
     QWidget* initPreviewImageWidget();
     QTabBar* initDoubleButton();
     QWidget* initSelectImageListWidget();
+    QWidget* initPlayerWidget();
     QWidget* createThumbnailCard(QWidget* parent, const QString& channel_name, const QString& capture_time, const QString& image_path);
     void playRelatedVideo(const QString& video_path, const QVariant& position);
     void showVideoList(const QVariantList& rows);
@@ -39,6 +40,7 @@ private:
     QListWidget* video_record_list = nullptr;
     QLabel* video_count_label = nullptr;
     QComboBox* video_channel_box = nullptr;
+    VideoPlayerWidget* player_widget = nullptr;
 
 signals:
     void thumbnailCliecked(const QString& channel_name, const QString& capture_time, const QString& image_path);

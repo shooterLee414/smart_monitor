@@ -1,0 +1,31 @@
+#ifndef VIDEOPLAYERWIDGET_H
+#define VIDEOPLAYERWIDGET_H
+
+#include <QFrame>
+#include <QMediaPlayer>
+#include <QFileInfo>
+#include <QHBoxLayout>
+#include <QVideoWidget>
+#include <QVariant>
+#include <QUrl>
+#include <QVBoxLayout>
+#include <QSlider>
+#include <QLabel>
+#include <QPushButton>
+#include <QComboBox>
+#include <QDebug>
+
+class VideoPlayerWidget : public QFrame
+{
+public:
+    explicit VideoPlayerWidget(QWidget* parent = nullptr);
+    void playWhenSeekable();
+    void playFile(const QString& video_path, const QVariant& position);
+    void setSource(const QUrl& source);
+
+private:
+    QMediaPlayer* player = nullptr;
+    qint64 pending_position_ms = -1;
+};
+
+#endif // VIDEOPLAYERWIDGET_H
