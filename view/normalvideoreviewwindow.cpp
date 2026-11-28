@@ -121,13 +121,7 @@ QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
     // 设置通道
     select_layout->addWidget(new QLabel("通道", select_video));
     auto* channel_box = new QComboBox(select_video);
-    channel_box->addItems({
-        "全部通道",
-        "CH01",
-        "CH02",
-        "CH03",
-        "CH04"
-    });
+    channel_box->addItem("全部通道", 0);
     select_layout->addWidget(channel_box);
     // 设置开始和结束时间设置
     // 先设置 QLabel
@@ -145,24 +139,30 @@ QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
     time_layout->setColumnStretch(0, 1);
     time_layout->setColumnStretch(1, 1);
     select_layout->addLayout(time_layout);
+    // 添加查询按钮
+    auto* search_button = new QPushButton("查询", select_video);
+    select_layout->addWidget(search_button);
+    connect(search_button, &QPushButton::clicked, select_video, [this, date_edit, channel_box, start_time, end_time]{
+        emit requestVideoList(date_edit->date(), channel_box->currentData().toInt(), start_time->time(), end_time->time());
+    });
     // 展示记录的列表
-    auto* record_list = new QListWidget(select_video);
-    record_list->setIconSize(QSize(36, 28));
-    record_list->setStyleSheet("QListWidget { background: transparent; border: 0; color: #E6EDF3; }"
+    video_record_list = new QListWidget(select_video);
+    video_record_list->setIconSize(QSize(36, 28));
+    video_record_list->setStyleSheet("QListWidget { background: transparent; border: 0; color: #E6EDF3; }"
                                "QListWidget::item:selected { background: #223341; border-radius: 6px; }");
-    // 补充记录条数
-    auto* first_record = new QListWidgetItem(QIcon(":/video.png"), "16:41 – 16:42\n大厅入口 · 侦测", record_list);
-    first_record->setSizeHint(QSize(0, 46));
-    auto* second_record = new QListWidgetItem(QIcon(":/video.png"), "16:38 – 16:39\n地下车库", record_list);
-    second_record->setSizeHint(QSize(0, 46));
+    video_count_label = new QLabel("0条", select_video);
+
     // 录像列表
     auto* list_header = new QHBoxLayout;
     list_header->addWidget(new QLabel("录像列表", select_video));
     list_header->addStretch();
-    list_header->addWidget(new QLabel(QString("%1 条").arg(record_list->count()), select_video));
+    list_header->addWidget(video_count_label);
     select_layout->addLayout(list_header);
-    select_layout->addWidget(record_list, 1);
-    record_list->setCurrentRow(0);
+    select_layout->addWidget(video_record_list, 1);
+    connect(video_record_list, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item){
+        const QString video_path = item->data(Qt::UserRole).toString();
+        playRelatedVideo(video_path, QVariant(0));
+    });
 
     return select_video;
 }
@@ -403,6 +403,34 @@ void NormalVideoReviewWindow::playRelatedVideo(const QString &video_path, const 
     }else{
         // 如果换了新录像，就重新开始设置并加载
         player->setSource(source);
+    }
+}
+
+void NormalVideoReviewWindow::showVideoList(const QVariantList &rows)
+{
+    // 先刷新一次
+    video_record_list->clear();
+    // 填入
+    for(const QVariant& value : rows){
+        const QVariantMap row = value.toMap();
+        const QString start = row.value("start_time").toDateTime().toString("HH:mm");
+        const QString end = row.value("end_time").toDateTime().toString("HH:mm");
+        const QString text = QString("%1 - %2\n通道 %3").arg(start, end).arg(row.value("channel_id").toInt());
+        // 绘制
+        auto* item = new QListWidgetItem(QIcon(":/video.png"), text, video_record_list);
+        item->setSizeHint(QSize(0, 46));
+        item->setData(Qt::UserRole, row.value("video_path"));
+    }
+    video_count_label->setText(QString("%1 条").arg(video_record_list->count()));
+}
+
+void NormalVideoReviewWindow::showChannels(const QVariantList &rows)
+{
+    video_channel_box->clear();
+    video_channel_box->addItem("全部通道", 0);
+    for(const QVariant& value : rows){
+        const QVariantMap row = value.toMap();
+        video_channel_box->addItem(row.value("channel_name").toString(), row.value("channel_id").toInt());
     }
 }
 

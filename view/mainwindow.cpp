@@ -198,4 +198,7 @@ void MainWindow::initRightWidget()
     connect(camera_control, &CameraController::previewFrameReady, monitor, &MonitorMainWindow::showSingleFrame);
     connect(normal_video_review, &NormalVideoReviewWindow::requestReleventVideo, video_control, &videoController::sendRequestSearchDatabase);
     connect(video_control, &videoController::succeedFindVideo, normal_video_review, &NormalVideoReviewWindow::playRelatedVideo);
+    connect(normal_video_review, &NormalVideoReviewWindow::requestVideoList, video_control, &videoController::handVideoListRequest);
+    connect(video_control, &videoController::videoListReady, normal_video_review, &NormalVideoReviewWindow::showVideoList);
+    connect(video_control, &videoController::channelsReady, normal_video_review, &NormalVideoReviewWindow::showChannels);
 }

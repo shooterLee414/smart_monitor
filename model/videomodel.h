@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include "dbconn.h"
+#include <QDateTime>
 
 class videoModel : public QObject
 {
@@ -11,6 +12,8 @@ public:
     explicit videoModel(QObject *parent = nullptr);
     // 函数确认数据库是否正确
     void checkDatabase(const QString& time_detail, const QString& source_detail);
+    void queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id);
+    void queryChannels();
 private:
     DbConn db;
 
@@ -19,6 +22,8 @@ signals:
     void checkOutDatabase(const QString& time_detail, const QString& source_detail);
     // 信号送出位置和路径
     void sendPathAndPos(const QString& video_path, const QVariant postion);
+    void videoListReady(const QVariantList& rows);
+    void channelsReady(const QVariantList& rows);
 
 };
 

@@ -4,6 +4,8 @@
 #include <QObject>
 #include "view/mainwindow.h"
 #include "model/videomodel.h"
+#include <QDate>
+#include <QTime>
 
 class videoController : public QObject
 {
@@ -12,6 +14,8 @@ public:
     explicit videoController(QObject *parent = nullptr);
     // 发送查询数据库的请求
     void sendRequestSearchDatabase(const QString& time_detail, const QString& source_detail);
+    void handVideoListRequest(const QDate& date, int channel_id, const QTime& start, const QTime& end);
+    void loadChannels();
 
 private:
     videoModel video_model;
@@ -20,6 +24,8 @@ signals:
     // 查询数据库的信号
     void searchDatabase(const QString& time_detail, const QString& source_detail);
     void succeedFindVideo(const QString& video_path, const QVariant position);
+    void videoListReady(const QVariantList& rows);
+    void channelsReady(const QVariantList& rows);
 };
 
 #endif // VIDEOCONTROLLER_H

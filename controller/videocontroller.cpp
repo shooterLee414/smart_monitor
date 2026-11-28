@@ -1,6 +1,7 @@
 #include "videocontroller.h"
 #include <QDebug>
 
+
 videoController::videoController(QObject *parent)
     : QObject{parent}
 {
@@ -9,10 +10,29 @@ videoController::videoController(QObject *parent)
         qDebug() << "Controller 收到录像" << video_path << position.toLongLong();
         emit succeedFindVideo(video_path, position);
     });
+    connect(&video_model, &videoModel::videoListReady, this, &videoController::videoListReady);
+    connect(&video_model, &videoModel::channelsReady, this, &videoController::channelsReady);
 }
 
 void videoController::sendRequestSearchDatabase(const QString& time_detail, const QString& source_detail)
 {
     qDebug() << time_detail << source_detail;
     emit searchDatabase(time_detail, source_detail);
+}
+
+void videoController::handVideoListRequest(const QDate &date, int channel_id, const QTime &start, const QTime &end)
+{
+    const QDateTime start_at(date, start);
+    const QDateTime end_before = QDateTime(date, end).addSecs(60);
+    if(start > end || !start_at.isValid() || !end_before.isValid()){
+        qDebug() << "录像的查询时间无效";
+        return;
+    }
+    qDebug() << "录像的查询区间" << start_at << end_before << channel_id;
+    video_model.queryVideoList(start_at, end_before, channel_id);
+}
+
+void videoController::loadChannels()
+{
+    video_model.queryChannels();
 }

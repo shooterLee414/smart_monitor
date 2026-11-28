@@ -47,3 +47,63 @@ void videoModel::checkDatabase(const QString &time_detail, const QString &source
     }
     emit sendPathAndPos(video_path, position);
 }
+
+void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id)
+{
+    QString sql = "SELECT v.video_id, v.channel_id, v.video_start_time, v.video_end_time, v.video_save_path "
+                  "FROM video AS v "
+                  "WHERE v.video_status = 1 "
+                  "AND v.video_start_time < :end_before "
+                  "AND v.video_end_time > :start_at";
+    const QString format = "yyyy-MM-dd HH:mm:ss";
+    QVariantMap params{
+        {":start_at", start_at.toString(format)},
+        {":end_before", end_before.toString(format)}
+    };
+    if(channel_id != 0){
+        sql += " AND v.channel_id = :channel_id";
+        params.insert(":channel_id", channel_id);
+    }
+    sql += " ORDER BY v.video_start_time DESC, v.video_id DESC";
+    // 查询
+    QSqlQuery query;
+    if(!db.execPrepared(sql, params, query)){
+        qDebug() << "查询列表失败";
+        return;
+    }
+    // 全部发出
+    QVariantList rows;
+    while(query.next()){
+        const QVariantMap row{
+            {"video_id", query.value(0)},
+            {"channel_id", query.value(1)},
+            {"start_time", query.value(2)},
+            {"end_time", query.value(3)},
+            {"video_path", query.value(4)},
+        };
+        rows.append(QVariant::fromValue(row));
+    }
+    emit videoListReady(rows);
+}
+
+void videoModel::queryChannels()
+{
+    QString sql = "SELECT channel_id, channel_name "
+                    "FROM channel "
+                    "ORDER BY channel_id";
+    QSqlQuery query;
+    if(!db.execPrepared(sql, QVariantMap{}, query)){
+        qDebug() << "查询通道失败";
+        return;
+    }
+    QVariantList rows;
+    while(query.next()){
+        const QVariantMap row{
+            {"channel_id", query.value(0)},
+            {"channel_name", query.value(1)}
+        };
+        rows.append(QVariant::fromValue(row));
+    }
+    qDebug() << "查询到通道数" << rows.size();
+    emit channelsReady(rows);
+}

@@ -9,6 +9,8 @@
 #include "topandunder.h"
 #include <QMediaPlayer>
 #include <QVariant>
+#include <QListWidget>
+#include <QComboBox>
 
 class NormalVideoReviewWindow : public QWidget
 {
@@ -23,6 +25,8 @@ public:
     QWidget* initSelectImageListWidget();
     QWidget* createThumbnailCard(QWidget* parent, const QString& channel_name, const QString& capture_time, const QString& image_path);
     void playRelatedVideo(const QString& video_path, const QVariant& position);
+    void showVideoList(const QVariantList& rows);
+    void showChannels(const QVariantList& rows);
 
 private:
     FloatingCaptureButton* capture_button;
@@ -32,6 +36,9 @@ private:
     QMediaPlayer* player = nullptr;
     qint64 pending_position_ms = -1;
     void playWhenSeekable();
+    QListWidget* video_record_list = nullptr;
+    QLabel* video_count_label = nullptr;
+    QComboBox* video_channel_box = nullptr;
 
 signals:
     void thumbnailCliecked(const QString& channel_name, const QString& capture_time, const QString& image_path);
