@@ -118,6 +118,7 @@ void VideoPlayerWidget::playFile(const QString &video_path, const QVariant &posi
     if(player->source() == source){
         playWhenSeekable();
     }else{
+        play_back_status->hide();
         // 如果换了新录像，就重新开始设置并加载
         player->setSource(source);
     }
