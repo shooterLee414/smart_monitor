@@ -45,6 +45,7 @@ private:
     QPushButton* previous_picture_button = nullptr;
     QPushButton* next_picture_button = nullptr;
     QLabel* picture_type_label = nullptr;
+    QScrollArea* scroll = nullptr;
 
 signals:
     void backRequested();

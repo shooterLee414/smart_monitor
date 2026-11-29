@@ -351,7 +351,7 @@ void NormalVideoReviewWindow::showPictures(const QVariantList &rows)
         const QVariantMap row = value.toMap();
         const QString channel_name = row.value("channel_name").toString();
         const QString capture_time = row.value("capture_time").toDateTime().toString("yyyy-MM-dd HH:mm:ss");
-        auto* item = new QListWidgetItem(QString("%1\n%2").arg(channel_name, capture_time), picture_record_list);
+        auto* item = new QListWidgetItem(QIcon(":/image.png"), QString("%1\n%2").arg(channel_name, capture_time), picture_record_list);
         item->setSizeHint(QSize(0, 46));
     }
     picture_count_label->setText(QString("%1 条").arg(rows.size()));

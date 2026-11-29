@@ -84,7 +84,10 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
     image_label->setAlignment(Qt::AlignCenter);
     // 添加图片
     // 添加缩放逻辑
-    auto* scroll = new QScrollArea(image_frame);
+    scroll = new QScrollArea(image_frame);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->viewport()->setStyleSheet("background-color: #111923;");
+    image_label->setStyleSheet("border: none;");
     scroll->setWidgetResizable(false);
     scroll->setAlignment(Qt::AlignCenter);
     scroll->setWidget(image_label);
@@ -161,12 +164,9 @@ void ImageDetailWidget::setImageInfo(int picture_id, const QString &channel_name
     source_detail->setText(channel_name);
     time_detail->setText(capture_time);
     original_pixmap = QPixmap(image_path);
-    setZoomPercent(100);
-    if(original_pixmap.isNull()){
-        image_label->setText("图片加载失败");
-        return;
-    }
-    image_label->setPixmap(original_pixmap.scaled(640, 360, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    QTimer::singleShot(0, this, [this]{
+        setZoomPercent(100);
+    });
 }
 
 void ImageDetailWidget::setZoomPercent(int percent)
@@ -178,9 +178,8 @@ void ImageDetailWidget::setZoomPercent(int percent)
     if(original_pixmap.isNull()){
         image_label->setText("图片加载失败");
     }else{
-        const int width = 640 * zoom_percent / 100;
-        const int height = 360 * zoom_percent / 100;
-        image_label->setPixmap(original_pixmap.scaled(width, height, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+        const QSize target_size = scroll->maximumViewportSize() * (zoom_percent / 100.0);
+        image_label->setPixmap(original_pixmap.scaled(target_size, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
     image_label->adjustSize();
 }
