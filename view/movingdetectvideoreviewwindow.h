@@ -34,6 +34,7 @@ public:
     QWidget* initPlayerWidget();
     void showVideoList(const QVariantList& rows);
     void showChannels(const QVariantList& rows);
+    void playRelatedVideo(const QString& video_path, const QVariant& position);
 private:
     TopAndUnder top_and_under;
     VideoPlayerWidget* player_widget = nullptr;

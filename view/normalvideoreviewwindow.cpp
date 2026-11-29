@@ -27,6 +27,7 @@
 #include <QDate>
 #include <QTime>
 #include "videoplayerwidget.h"
+#include "movingdetectvideoreviewwindow.h"
 
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
@@ -52,7 +53,8 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     body_image_row->addWidget(initSelectImageListWidget());
     body_image_row->addWidget(initPreviewImageWidget(), 1);
 
-    auto* body_stack = new QStackedLayout;
+    // 移动侦测
+    body_stack = new QStackedLayout;
     body_stack->addWidget(video_page);  // 0: 视频筛选
     body_stack->addWidget(image_page);    // 1: 图片预览
     page_layout->addLayout(body_stack, 1);
@@ -69,18 +71,14 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     });
     image_detail = new ImageDetailWidget(this);
     body_stack->addWidget(image_detail);
-    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this, body_stack](const QString& channel_name, const QString& capture_time, const QString& image_path){
+    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this](const QString& channel_name, const QString& capture_time, const QString& image_path){
         image_detail->setImageInfo(channel_name, capture_time, image_path);
         body_stack->setCurrentWidget(image_detail);
     });
-    connect(image_detail, &ImageDetailWidget::backRequested, this, [body_stack, image_page]{
+    connect(image_detail, &ImageDetailWidget::backRequested, this, [this, image_page]{
         body_stack->setCurrentWidget(image_page);
     });
-    connect(image_detail, &ImageDetailWidget::findReleventVideo, this, [this, body_stack, video_page, tabs](const QString& time_detail, const QString& source_detail){
-        // 更换页面
-        body_stack->setCurrentWidget(video_page);
-        // tab 也要同步更换
-        tabs->setCurrentIndex(0);
+    connect(image_detail, &ImageDetailWidget::findReleventVideo, this, [this](const QString& time_detail, const QString& source_detail){
         emit requestReleventVideo(time_detail, source_detail);
     });
 }
@@ -327,6 +325,8 @@ QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, const QSt
 
 void NormalVideoReviewWindow::playRelatedVideo(const QString &video_path, const QVariant &position)
 {
+    tabs->setCurrentIndex(0);
+    body_stack->setCurrentIndex(0);
     player_widget->playFile(video_path, position);
 }
 

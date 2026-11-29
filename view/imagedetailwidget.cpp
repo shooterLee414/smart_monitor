@@ -25,6 +25,7 @@ ImageDetailWidget::ImageDetailWidget(QWidget *parent)
     image_page->addLayout(body_row, 1);
     connect(back_button, &QPushButton::clicked, this, &ImageDetailWidget::backRequested);
     connect(view_video, &QPushButton::clicked, this, [this]{
+        // 发送到
         emit findReleventVideo(about_time_detail, about_source_detail);
     });
 }

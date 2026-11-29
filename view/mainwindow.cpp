@@ -198,12 +198,26 @@ void MainWindow::initRightWidget()
     connect(monitor, &MonitorMainWindow::detectionRequested, camera_control, &CameraController::setDetectionEnabled);
     connect(monitor, &MonitorMainWindow::singleFrameCapture, camera_control, &CameraController::processFrame);
     connect(camera_control, &CameraController::previewFrameReady, monitor, &MonitorMainWindow::showSingleFrame);
+    // 发送相关请求找到对应视频
     connect(normal_video_review, &NormalVideoReviewWindow::requestReleventVideo, video_control, &videoController::sendRequestSearchDatabase);
-    connect(video_control, &videoController::succeedFindVideo, normal_video_review, &NormalVideoReviewWindow::playRelatedVideo);
+    connect(video_control, &videoController::succeedFindVideo, this, [this, normal_video_review, moving_video_review](const QString& video_path, const QVariant& position, int video_type){
+        if(!whether_login){
+            return;
+        }
+        if(video_type == 0){
+            right_stack->setCurrentWidget(normal_video_review);
+            normal_video_review->playRelatedVideo(video_path, position);
+        }else if(video_type == 1){
+            right_stack->setCurrentWidget(moving_video_review);
+            moving_video_review->playRelatedVideo(video_path, position);
+        }
+    });
+    // 普通侦测列表刷新
     connect(normal_video_review, &NormalVideoReviewWindow::requestVideoList, video_control, &videoController::handVideoListRequest);
     connect(video_control, &videoController::videoListReady, normal_video_review, &NormalVideoReviewWindow::showVideoList);
     connect(video_control, &videoController::channelsReady, normal_video_review, &NormalVideoReviewWindow::showChannels);
     video_control->loadChannels();
+    // 移动侦测列表刷新
     connect(moving_video_review, &MovingDetectVideoReviewWindow::requestVideoList, motion_control, &videoController::handVideoListRequest);
     connect(motion_control, &videoController::videoListReady, moving_video_review, &MovingDetectVideoReviewWindow::showVideoList);
     connect(motion_control, &videoController::channelsReady, moving_video_review, &MovingDetectVideoReviewWindow::showChannels);

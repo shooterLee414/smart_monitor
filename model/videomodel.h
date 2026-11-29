@@ -21,7 +21,8 @@ signals:
     // 用信号接收数据库信息
     void checkOutDatabase(const QString& time_detail, const QString& source_detail);
     // 信号送出位置和路径
-    void sendPathAndPos(const QString& video_path, const QVariant postion);
+    // 补充：可以送出录像类型
+    void sendPathAndPos(const QString& video_path, const QVariant postion, int video_type);
     void videoListReady(const QVariantList& rows);
     void channelsReady(const QVariantList& rows);
 

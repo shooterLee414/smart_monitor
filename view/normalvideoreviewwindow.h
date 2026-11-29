@@ -12,6 +12,8 @@
 #include <QListWidget>
 #include <QComboBox>
 #include "videoplayerwidget.h"
+#include <QStackedLayout>
+#include "movingdetectvideoreviewwindow.h"
 
 class NormalVideoReviewWindow : public QWidget
 {
@@ -38,6 +40,7 @@ private:
     QLabel* video_count_label = nullptr;
     QComboBox* video_channel_box = nullptr;
     VideoPlayerWidget* player_widget = nullptr;
+    QStackedLayout* body_stack = nullptr;
 
 signals:
     void thumbnailCliecked(const QString& channel_name, const QString& capture_time, const QString& image_path);

@@ -24,7 +24,7 @@ private:
 signals:
     // 查询数据库的信号
     void searchDatabase(const QString& time_detail, const QString& source_detail);
-    void succeedFindVideo(const QString& video_path, const QVariant position);
+    void succeedFindVideo(const QString& video_path, const QVariant position, int video_type);
     void videoListReady(const QVariantList& rows);
     void channelsReady(const QVariantList& rows);
 };

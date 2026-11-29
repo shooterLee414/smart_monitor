@@ -8,14 +8,13 @@ videoModel::videoModel(QObject *parent)
     connect(this, &videoModel::checkOutDatabase, this, &videoModel::checkDatabase);
 }
 
-void videoModel::checkDatabase(const QString &time_detail, const QString &source_detail)
-{
+void videoModel::checkDatabase(const QString &time_detail, const QString &source_detail){
     qDebug() << "Model 收到的抓拍时间" << time_detail;
     if(!QDateTime::fromString(time_detail, "yyyy-MM-dd HH:mm:ss").isValid()){
         qDebug() << "抓拍时间需要包含日期" << time_detail;
         return;
     }
-    const QString sql = "SELECT v.video_save_path, p.picture_from_video_position "
+    const QString sql = "SELECT v.video_save_path, p.picture_from_video_position, v.video_type "
                         "FROM picture AS p "
                         "JOIN video AS v ON v.video_id = p.video_id "
                         "JOIN channel AS c ON c.channel_id = p.channel_id "
@@ -37,6 +36,7 @@ void videoModel::checkDatabase(const QString &time_detail, const QString &source
     }
     const QString video_path = query.value(0).toString();
     const QVariant position = query.value(1);
+    const int video_type = query.value(2).toInt();
     if(query.next()){
         qDebug() << "同一个时间和通道匹配多张照片";
         return;
@@ -45,7 +45,7 @@ void videoModel::checkDatabase(const QString &time_detail, const QString &source
         qDebug() << "图片没有记录片内位置";
         return;
     }
-    emit sendPathAndPos(video_path, position);
+    emit sendPathAndPos(video_path, position, video_type);
 }
 
 void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id, bool motion_only)

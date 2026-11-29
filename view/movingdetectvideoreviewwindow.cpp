@@ -136,3 +136,8 @@ void MovingDetectVideoReviewWindow::showChannels(const QVariantList &rows)
         video_channel_box->addItem(row.value("channel_name").toString(), row.value("channel_id").toInt());
     }
 }
+
+void MovingDetectVideoReviewWindow::playRelatedVideo(const QString &video_path, const QVariant &position)
+{
+    player_widget->playFile(video_path, position);
+}

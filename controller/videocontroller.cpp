@@ -6,9 +6,9 @@ videoController::videoController(QObject *parent, bool motion_only)
     : QObject{parent}, motion_only{motion_only}
 {
     connect(this, &videoController::searchDatabase, &video_model, &videoModel::checkOutDatabase);
-    connect(&video_model, &videoModel::sendPathAndPos, this, [this](const QString& video_path, const QVariant& position){
+    connect(&video_model, &videoModel::sendPathAndPos, this, [this](const QString& video_path, const QVariant& position, int video_type){
         qDebug() << "Controller 收到录像" << video_path << position.toLongLong();
-        emit succeedFindVideo(video_path, position);
+        emit succeedFindVideo(video_path, position, video_type);
     });
     connect(&video_model, &videoModel::videoListReady, this, &videoController::videoListReady);
     connect(&video_model, &videoModel::channelsReady, this, &videoController::channelsReady);
