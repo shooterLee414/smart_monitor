@@ -69,6 +69,7 @@ private:
     TopAndUnder top_and_under;
     QListWidget* video_record_list = nullptr;
     QLabel* video_count_label = nullptr;
+    QLabel* picture_count_label = nullptr;
     QComboBox* video_channel_box = nullptr;
     VideoPlayerWidget* player_widget = nullptr;
     QStackedLayout* body_stack = nullptr;

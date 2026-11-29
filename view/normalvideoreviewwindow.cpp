@@ -245,13 +245,12 @@ QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
     record_list->setIconSize(QSize(36, 28));
     record_list->setStyleSheet("QListWidget { background: transparent; border: 0; color: #E6EDF3; }"
                                "QListWidget::item:selected { background: #223341; border-radius: 6px; }");
-    // 补充记录条数
-
     // 录像列表
-    auto* list_count_label = new QLabel(QString("%1 条").arg(record_list->count()), select_video);
+    picture_count_label = new QLabel("0 条", select_video);
     auto* list_header = new QHBoxLayout;
     list_header->addWidget(new QLabel("照片列表", select_video));
     list_header->addStretch();
+    list_header->addWidget(picture_count_label);
     select_layout->addLayout(list_header);
     select_layout->addWidget(record_list, 1);
 
@@ -339,6 +338,7 @@ void NormalVideoReviewWindow::showChannels(const QVariantList &rows)
 void NormalVideoReviewWindow::showPictures(const QVariantList &rows)
 {
     picture_rows = rows;
+    picture_count_label->setText(QString("%1 条").arg(rows.size()));
     current_picture_page = 0;
     renderPicturePage();
 }
