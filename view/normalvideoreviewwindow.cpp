@@ -1,34 +1,4 @@
 #include "normalvideoreviewwindow.h"
-#include <QGridLayout>
-#include <QHBoxLayout>
-#include <QIcon>
-#include <QStackedLayout>
-#include <QVBoxLayout>
-#include <QDateTime>
-#include <QTimer>
-#include <QLocale>
-#include <QFrame>
-#include <QPushButton>
-#include <QApplication>
-#include <QStorageInfo>
-#include <QLabel>
-#include <QDateEdit>
-#include <QComboBox>
-#include <QTimeEdit>
-#include <QListWidget>
-#include <QListWidgetItem>
-#include <QSlider>
-#include <QDebug>
-#include <QPixmap>
-#include <QMediaPlayer>
-#include <QVideoWidget>
-#include <QFileInfo>
-#include <QUrl>
-#include <QDate>
-#include <QTime>
-#include "videoplayerwidget.h"
-#include "movingdetectvideoreviewwindow.h"
-
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     : QWidget{parent}
@@ -71,8 +41,8 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     });
     image_detail = new ImageDetailWidget(this);
     body_stack->addWidget(image_detail);
-    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this](const QString& channel_name, const QString& capture_time, const QString& image_path){
-        image_detail->setImageInfo(channel_name, capture_time, image_path);
+    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this](int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path){
+        image_detail->setImageInfo(picture_id, channel_name, capture_time, image_path);
         body_stack->setCurrentWidget(image_detail);
     });
     connect(image_detail, &ImageDetailWidget::backRequested, this, [this, image_page]{
@@ -173,7 +143,7 @@ QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
 QWidget *NormalVideoReviewWindow::initPreviewImageWidget()
 {
     auto* image_panel = new QFrame(this);
-    auto* thumb_nail_grid = new QGridLayout(image_panel);
+    thumb_nail_grid = new QGridLayout(image_panel);
     thumb_nail_grid->setContentsMargins(0, 0, 0, 0);
     thumb_nail_grid->setSpacing(10);
 
@@ -193,7 +163,7 @@ QWidget *NormalVideoReviewWindow::initPreviewImageWidget()
     }
     for(int i = 0; i < times.size(); ++i){
         const QString image_path = i == 0 ? "Picture/bus.jpg" : "icons/image.png";
-        auto* card = createThumbnailCard(image_panel, channels[i%3], times[i], image_path);
+        auto* card = createThumbnailCard(image_panel, i + 1, channels[i%3], times[i], image_path);
         thumb_nail_grid->addWidget(card, i/3, i%3);
     }
 
@@ -299,7 +269,7 @@ QWidget *NormalVideoReviewWindow::initPlayerWidget()
     return player_widget;
 }
 
-QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, const QString &channel_name, const QString &capture_time, const QString& image_path)
+QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, int picture_id, const QString &channel_name, const QString &capture_time, const QString& image_path)
 {
     auto* card = new QFrame(parent);
     card->setObjectName("ThumbnailCard");
@@ -312,10 +282,16 @@ QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, const QSt
     preview->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     preview->setObjectName("thumbnailPreview");
     preview->setMinimumHeight(56);
-    preview->setIcon(QIcon(":/image.png"));
-    preview->setIconSize(QSize(28, 28));
-    connect(preview, &QPushButton::clicked, this, [this, channel_name, capture_time, image_path]{
-        emit thumbnailCliecked(channel_name, capture_time, image_path);
+    const QPixmap thumb_nail(image_path);
+    if(thumb_nail.isNull()){
+        preview->setIcon(QIcon(":/image.png"));
+        preview->setIconSize(QSize(28, 28));
+    }else{
+        preview->setIcon(QIcon(thumb_nail));
+        preview->setIconSize(QSize(240, 144));
+    }
+    connect(preview, &QPushButton::clicked, this, [this, picture_id, channel_name, capture_time, image_path]{
+        emit thumbnailCliecked(picture_id, channel_name, capture_time, image_path);
     });
     // 放入布局
     card_layout->addWidget(preview, 1);
@@ -359,5 +335,26 @@ void NormalVideoReviewWindow::showChannels(const QVariantList &rows)
     for(const QVariant& value : rows){
         const QVariantMap row = value.toMap();
         video_channel_box->addItem(row.value("channel_name").toString(), row.value("channel_id").toInt());
+    }
+}
+
+void NormalVideoReviewWindow::showPictures(const QVariantList &rows)
+{
+    // 刷新时先删除旧卡片
+    while(QLayoutItem* item = thumb_nail_grid->takeAt(0)){
+        delete item->widget();
+        delete item;
+    }
+    // 更新新卡片
+    QWidget* image_panel = thumb_nail_grid->parentWidget();
+    for(int i = 0; i < rows.size(); ++i){
+        const QVariantMap row = rows.at(i).toMap();
+        const int picture_id = row.value("picture_id").toInt();
+        const QString channel_name = row.value("channel_name").toString();
+        const QString capture_time = row.value("capture_time").toDateTime().toString("yyyy-MM-dd HH:mm:ss");
+        const QString image_path = row.value("image_path").toString();
+        // 卡片
+        auto* card = createThumbnailCard(image_panel, picture_id, channel_name, capture_time, image_path);
+        thumb_nail_grid->addWidget(card, i/3, i%3);
     }
 }

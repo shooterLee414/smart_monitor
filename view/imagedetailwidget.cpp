@@ -129,8 +129,9 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
 
 }
 
-void ImageDetailWidget::setImageInfo(const QString &channel_name, const QString &capture_time, const QString& image_path)
+void ImageDetailWidget::setImageInfo(int picture_id, const QString &channel_name, const QString &capture_time, const QString& image_path)
 {
+    current_picture_id = picture_id;
     about_source_detail = channel_name;
     about_time_detail = capture_time;
     source_detail->setText(channel_name);

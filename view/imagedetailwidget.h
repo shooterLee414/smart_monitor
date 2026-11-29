@@ -26,7 +26,7 @@ public:
     explicit ImageDetailWidget(QWidget *parent = nullptr);
     QWidget* initMessageListWidget();
     QWidget* initPreviewImageWidget();
-    void setImageInfo(const QString& channel_name, const QString& capture_time, const QString& image_path);
+    void setImageInfo(int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path);
     void setZoomPercent(int percent);
 
 private:
@@ -40,6 +40,7 @@ private:
     QPixmap original_pixmap;
     int zoom_percent = 100;
     QLabel* zoom_label = nullptr;
+    int current_picture_id = 0;
 
 signals:
     void backRequested();

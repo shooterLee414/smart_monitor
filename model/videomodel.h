@@ -14,6 +14,7 @@ public:
     void checkDatabase(const QString& time_detail, const QString& source_detail);
     void queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id, bool motion_only = false);
     void queryChannels();
+    void queryPictures();
 private:
     DbConn db;
 
@@ -25,7 +26,7 @@ signals:
     void sendPathAndPos(const QString& video_path, const QVariant postion, int video_type);
     void videoListReady(const QVariantList& rows);
     void channelsReady(const QVariantList& rows);
-
+    void picturesReady(const QVariantList& rows);
 };
 
 #endif // VIDEOMODEL_H

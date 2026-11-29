@@ -14,6 +14,35 @@
 #include "videoplayerwidget.h"
 #include <QStackedLayout>
 #include "movingdetectvideoreviewwindow.h"
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QStackedLayout>
+#include <QVBoxLayout>
+#include <QDateTime>
+#include <QTimer>
+#include <QLocale>
+#include <QFrame>
+#include <QPushButton>
+#include <QApplication>
+#include <QStorageInfo>
+#include <QLabel>
+#include <QDateEdit>
+#include <QComboBox>
+#include <QTimeEdit>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QSlider>
+#include <QDebug>
+#include <QPixmap>
+#include <QMediaPlayer>
+#include <QVideoWidget>
+#include <QFileInfo>
+#include <QUrl>
+#include <QDate>
+#include <QTime>
+#include "videoplayerwidget.h"
+#include "movingdetectvideoreviewwindow.h"
 
 class NormalVideoReviewWindow : public QWidget
 {
@@ -26,10 +55,11 @@ public:
     QTabBar* initDoubleButton();
     QWidget* initSelectImageListWidget();
     QWidget* initPlayerWidget();
-    QWidget* createThumbnailCard(QWidget* parent, const QString& channel_name, const QString& capture_time, const QString& image_path);
+    QWidget* createThumbnailCard(QWidget* parent, int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path);
     void playRelatedVideo(const QString& video_path, const QVariant& position);
     void showVideoList(const QVariantList& rows);
     void showChannels(const QVariantList& rows);
+    void showPictures(const QVariantList& rows);
 
 private:
     FloatingCaptureButton* capture_button;
@@ -41,9 +71,10 @@ private:
     QComboBox* video_channel_box = nullptr;
     VideoPlayerWidget* player_widget = nullptr;
     QStackedLayout* body_stack = nullptr;
+    QGridLayout* thumb_nail_grid = nullptr;
 
 signals:
-    void thumbnailCliecked(const QString& channel_name, const QString& capture_time, const QString& image_path);
+    void thumbnailCliecked(int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path);
     void detail_messgae();
     void requestReleventVideo(const QString& time_detail, const QString& source_detail);
     void requestVideoList(const QDate& date, int channel_id, const QTime& start, const QTime& end);

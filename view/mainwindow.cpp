@@ -212,11 +212,15 @@ void MainWindow::initRightWidget()
             moving_video_review->playRelatedVideo(video_path, position);
         }
     });
+    // 查询出图片
+    connect(video_control, &videoController::picturesReady, normal_video_review, &NormalVideoReviewWindow::showPictures);
+    video_control->loadPictures();
     // 普通侦测列表刷新
     connect(normal_video_review, &NormalVideoReviewWindow::requestVideoList, video_control, &videoController::handVideoListRequest);
     connect(video_control, &videoController::videoListReady, normal_video_review, &NormalVideoReviewWindow::showVideoList);
     connect(video_control, &videoController::channelsReady, normal_video_review, &NormalVideoReviewWindow::showChannels);
     video_control->loadChannels();
+    video_control->loadPictures();
     // 移动侦测列表刷新
     connect(moving_video_review, &MovingDetectVideoReviewWindow::requestVideoList, motion_control, &videoController::handVideoListRequest);
     connect(motion_control, &videoController::videoListReady, moving_video_review, &MovingDetectVideoReviewWindow::showVideoList);

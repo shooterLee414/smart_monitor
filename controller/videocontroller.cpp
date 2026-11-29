@@ -12,6 +12,7 @@ videoController::videoController(QObject *parent, bool motion_only)
     });
     connect(&video_model, &videoModel::videoListReady, this, &videoController::videoListReady);
     connect(&video_model, &videoModel::channelsReady, this, &videoController::channelsReady);
+    connect(&video_model, &videoModel::picturesReady, this, &videoController::picturesReady);
 }
 
 void videoController::sendRequestSearchDatabase(const QString& time_detail, const QString& source_detail)
@@ -35,4 +36,9 @@ void videoController::handVideoListRequest(const QDate &date, int channel_id, co
 void videoController::loadChannels()
 {
     video_model.queryChannels();
+}
+
+void videoController::loadPictures()
+{
+    video_model.queryPictures();
 }

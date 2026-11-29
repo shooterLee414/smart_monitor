@@ -16,6 +16,7 @@ public:
     void sendRequestSearchDatabase(const QString& time_detail, const QString& source_detail);
     void handVideoListRequest(const QDate& date, int channel_id, const QTime& start, const QTime& end);
     void loadChannels();
+    void loadPictures();
 
 private:
     videoModel video_model;
@@ -27,6 +28,7 @@ signals:
     void succeedFindVideo(const QString& video_path, const QVariant position, int video_type);
     void videoListReady(const QVariantList& rows);
     void channelsReady(const QVariantList& rows);
+    void picturesReady(const QVariantList& rows);
 };
 
 #endif // VIDEOCONTROLLER_H
