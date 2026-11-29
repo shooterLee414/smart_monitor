@@ -95,11 +95,9 @@ QWidget *MovingDetectVideoReviewWindow::initSelectVideoListWidget()
     select_layout->addWidget(video_record_list, 1);
     // 单击会提前加载视频，等待用户点击播放
     connect(video_record_list, &QListWidget::itemClicked, this, [this](QListWidgetItem* item){
-        if(!item){
-            return;
-        }
         const QString video_path = item->data(Qt::UserRole).toString();
         if(video_path.isEmpty()){
+            player_widget->setSource(QUrl{});
             return;
         }
         player_widget->setSource(QUrl::fromLocalFile(QFileInfo(video_path).absoluteFilePath()));

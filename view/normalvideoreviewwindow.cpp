@@ -159,11 +159,9 @@ QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
     select_layout->addLayout(list_header);
     select_layout->addWidget(video_record_list, 1);
     connect(video_record_list, &QListWidget::itemClicked, this, [this](QListWidgetItem* item){
-        if(!item){
-            return;
-        }
         const QString video_path = item->data(Qt::UserRole).toString();
         if(video_path.isEmpty()){
+            player_widget->setSource(QUrl{});
             return;
         }
         player_widget->setSource(QUrl::fromLocalFile(QFileInfo(video_path).absoluteFilePath()));

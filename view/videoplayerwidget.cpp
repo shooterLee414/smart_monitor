@@ -109,13 +109,16 @@ void VideoPlayerWidget::setSource(const QUrl &source)
 {
     // 通过路径去本地磁盘查找到底存不存在
     const QFileInfo file(source.toLocalFile());
-    if(!file.isFile()){
+    if(!file.isFile() || source.isEmpty()){
+        // 先暂停
         stopPlayBack();
+        // 将路径设为空并且展示 Label 错误
         player->setSource(QUrl{});
-        play_back_status->setText("录像路径或文件不存在");
+        play_back_status->setText(source.isEmpty() ? "录像路径为空" : "录像路径或文件不存在");
         play_back_status->show();
         return;
     }
+    // 如果通过就先隐藏
     play_back_status->hide();
     if(player->source() == source){
         return;
