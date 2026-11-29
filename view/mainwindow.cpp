@@ -183,13 +183,15 @@ void MainWindow::initRightWidget()
     right_stack->setObjectName("pageStack");
     auto* normal_video_review = new NormalVideoReviewWindow(right_stack);
     auto* video_control = new videoController(normal_video_review);
+    auto* moving_video_review = new MovingDetectVideoReviewWindow(right_stack);
+    auto* motion_control = new videoController(moving_video_review, true);
 
     // 把监控页单独放出来
     auto* monitor = new MonitorMainWindow(right_stack);
     auto* camera_control = new CameraController(this);
     right_stack->addWidget(monitor);    // 0
     right_stack->addWidget(normal_video_review);  // 1
-    right_stack->addWidget(new MovingDetectVideoReviewWindow(right_stack)); //2
+    right_stack->addWidget(moving_video_review); //2
     right_stack->addWidget(new LogReviewWindow(right_stack)); //3
     right_stack->addWidget(new SettingWindow(right_stack)); //4
 
@@ -202,4 +204,8 @@ void MainWindow::initRightWidget()
     connect(video_control, &videoController::videoListReady, normal_video_review, &NormalVideoReviewWindow::showVideoList);
     connect(video_control, &videoController::channelsReady, normal_video_review, &NormalVideoReviewWindow::showChannels);
     video_control->loadChannels();
+    connect(moving_video_review, &MovingDetectVideoReviewWindow::requestVideoList, motion_control, &videoController::handVideoListRequest);
+    connect(motion_control, &videoController::videoListReady, moving_video_review, &MovingDetectVideoReviewWindow::showVideoList);
+    connect(motion_control, &videoController::channelsReady, moving_video_review, &MovingDetectVideoReviewWindow::showChannels);
+    motion_control->loadChannels();
 }

@@ -4,6 +4,25 @@
 #include <QWidget>
 #include "topandunder.h"
 #include "videoplayerwidget.h"
+#include "floatingcapturebutton.h"
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QVBoxLayout>
+#include <QDateTime>
+#include <QTimer>
+#include <QLocale>
+#include <QFrame>
+#include <QPushButton>
+#include <QApplication>
+#include <QStorageInfo>
+#include <QLabel>
+#include <QDateEdit>
+#include <QComboBox>
+#include <QTimeEdit>
+#include <QListWidget>
+#include <QListWidgetItem>
+#include <QSlider>
 
 class MovingDetectVideoReviewWindow : public QWidget
 {
@@ -13,12 +32,17 @@ public:
     void initFloatingCaptureButton();
     QWidget* initSelectVideoListWidget();
     QWidget* initPlayerWidget();
+    void showVideoList(const QVariantList& rows);
+    void showChannels(const QVariantList& rows);
 private:
     TopAndUnder top_and_under;
     VideoPlayerWidget* player_widget = nullptr;
+    QComboBox* video_channel_box = nullptr;
+    QListWidget* video_record_list = nullptr;
+    QLabel* video_count_label = nullptr;
 
 signals:
-
+    void requestVideoList(const QDate& date, int channel_id, const QTime& start, const QTime& end);
 };
 
 #endif // MOVINGDETECTVIDEOREVIEWWINDOW_H

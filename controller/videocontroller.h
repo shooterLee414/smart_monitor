@@ -11,7 +11,7 @@ class videoController : public QObject
 {
     Q_OBJECT
 public:
-    explicit videoController(QObject *parent = nullptr);
+    explicit videoController(QObject *parent = nullptr, bool motion_only = false);
     // 发送查询数据库的请求
     void sendRequestSearchDatabase(const QString& time_detail, const QString& source_detail);
     void handVideoListRequest(const QDate& date, int channel_id, const QTime& start, const QTime& end);
@@ -19,6 +19,7 @@ public:
 
 private:
     videoModel video_model;
+    bool motion_only;
 
 signals:
     // 查询数据库的信号

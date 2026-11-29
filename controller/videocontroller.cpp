@@ -2,8 +2,8 @@
 #include <QDebug>
 
 
-videoController::videoController(QObject *parent)
-    : QObject{parent}
+videoController::videoController(QObject *parent, bool motion_only)
+    : QObject{parent}, motion_only{motion_only}
 {
     connect(this, &videoController::searchDatabase, &video_model, &videoModel::checkOutDatabase);
     connect(&video_model, &videoModel::sendPathAndPos, this, [this](const QString& video_path, const QVariant& position){
@@ -29,7 +29,7 @@ void videoController::handVideoListRequest(const QDate &date, int channel_id, co
         return;
     }
     qDebug() << "录像的查询区间" << start_at << end_before << channel_id;
-    video_model.queryVideoList(start_at, end_before, channel_id);
+    video_model.queryVideoList(start_at, end_before, channel_id, motion_only);
 }
 
 void videoController::loadChannels()
