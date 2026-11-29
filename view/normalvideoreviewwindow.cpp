@@ -260,7 +260,6 @@ QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
 QWidget *NormalVideoReviewWindow::initPlayerWidget()
 {
     player_widget = new VideoPlayerWidget(this);
-    player_widget->setSource(QUrl::fromLocalFile(QFileInfo("video/test-video.mp4").absoluteFilePath()));
     return player_widget;
 }
 

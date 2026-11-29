@@ -70,7 +70,6 @@ DISTFILES += \
     Picture/bus.jpg \
     controller/README.md \
     model/README.md \
-    video/test-video.mp4 \
     view/README.md \
     yolo_demo_test/README.md
 
