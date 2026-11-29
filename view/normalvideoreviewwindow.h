@@ -60,6 +60,7 @@ public:
     void showVideoList(const QVariantList& rows);
     void showChannels(const QVariantList& rows);
     void showPictures(const QVariantList& rows);
+    void renderPicturePage();
 
 private:
     FloatingCaptureButton* capture_button;
@@ -76,7 +77,9 @@ private:
     const int pictures_per_page = 9;
     QVariantList picture_rows;
     int current_picture_page = 0;
-    void renderPicturePage();
+    QPushButton* previous_picture_page_button = nullptr;
+    QPushButton* next_picture_page_button = nullptr;
+    QLabel* picture_page_label = nullptr;
 
 
 signals:

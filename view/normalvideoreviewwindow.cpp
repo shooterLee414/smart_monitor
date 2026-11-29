@@ -143,9 +143,30 @@ QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
 QWidget *NormalVideoReviewWindow::initPreviewImageWidget()
 {
     auto* image_panel = new QFrame(this);
-    thumb_nail_grid = new QGridLayout(image_panel);
+    auto* panel_layout = new QVBoxLayout(image_panel);
+    auto* grid_panel = new QWidget(image_panel);
+    thumb_nail_grid = new QGridLayout(grid_panel);
     thumb_nail_grid->setContentsMargins(0, 0, 0, 0);
     thumb_nail_grid->setSpacing(10);
+    panel_layout->addWidget(grid_panel, 1);
+    // 建立页面的一些布局
+    auto* page_layout = new QHBoxLayout;
+    previous_picture_page_button = new QPushButton("上一页", image_panel);
+    picture_page_label = new QLabel("0 / 0", image_panel);
+    next_picture_page_button = new QPushButton("下一页", image_panel);
+    page_layout->addWidget(previous_picture_page_button);
+    page_layout->addWidget(picture_page_label, 1, Qt::AlignCenter);
+    page_layout->addWidget(next_picture_page_button);
+    panel_layout->addLayout(page_layout);
+    connect(previous_picture_page_button, &QPushButton::clicked, this, [this]{
+        --current_picture_page;
+        renderPicturePage();
+    });
+    connect(next_picture_page_button, &QPushButton::clicked, this, [this]{
+        ++current_picture_page;
+        renderPicturePage();
+    });
+    renderPicturePage();
     return image_panel;
 }
 
@@ -344,6 +365,9 @@ void NormalVideoReviewWindow::renderPicturePage()
         auto* card = createThumbnailCard(image_panel, picture_id, channel_name, capture_time, image_path);
         const int cell = i - first;
         thumb_nail_grid->addWidget(card, int(cell/3), int(cell%3));
-
     }
+    const int page_count = (picture_rows.size() + pictures_per_page - 1) / pictures_per_page;
+    previous_picture_page_button->setEnabled(current_picture_page > 0);
+    next_picture_page_button->setEnabled(current_picture_page + 1 < page_count);
+    picture_page_label->setText(page_count == 0 ? QStringLiteral("0 / 0") : QStringLiteral("%1 / %2").arg(current_picture_page + 1).arg(page_count));
 }
