@@ -48,7 +48,7 @@ void videoModel::checkDatabase(const QString &time_detail, const QString &source
     emit sendPathAndPos(video_path, position);
 }
 
-void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id)
+void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id, bool motion_only)
 {
     QString sql = "SELECT v.video_id, v.channel_id, v.video_start_time, v.video_end_time, v.video_save_path "
                   "FROM video AS v "
@@ -63,6 +63,9 @@ void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_be
     if(channel_id != 0){
         sql += " AND v.channel_id = :channel_id";
         params.insert(":channel_id", channel_id);
+    }
+    if(motion_only){
+        sql += " AND v.video_type = 1";
     }
     sql += " ORDER BY v.video_start_time DESC, v.video_id DESC";
     // 查询

@@ -12,7 +12,7 @@ public:
     explicit videoModel(QObject *parent = nullptr);
     // 函数确认数据库是否正确
     void checkDatabase(const QString& time_detail, const QString& source_detail);
-    void queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id);
+    void queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id, bool motion_only = false);
     void queryChannels();
 private:
     DbConn db;

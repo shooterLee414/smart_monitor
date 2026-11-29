@@ -13,7 +13,6 @@ VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : QFrame(parent) {
     video_widget->setObjectName("ReviewScreen");
     player_layout->addWidget(video_widget, 1);
     player->setVideoOutput(video_widget);
-    player->setSource(QUrl::fromLocalFile(QFileInfo("video/test-video.mp4").absoluteFilePath()));
     // 创建时间和进度条
     auto* progress_layout = new QHBoxLayout;
     auto* progress_slider = new QSlider(Qt::Horizontal, this);

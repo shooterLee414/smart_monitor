@@ -34,9 +34,6 @@ private:
     ImageDetailWidget* image_detail;
     QTabBar* tabs;
     TopAndUnder top_and_under;
-    QMediaPlayer* player = nullptr;
-    qint64 pending_position_ms = -1;
-    void playWhenSeekable();
     QListWidget* video_record_list = nullptr;
     QLabel* video_count_label = nullptr;
     QComboBox* video_channel_box = nullptr;

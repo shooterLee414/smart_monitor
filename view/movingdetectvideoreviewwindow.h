@@ -3,6 +3,7 @@
 
 #include <QWidget>
 #include "topandunder.h"
+#include "videoplayerwidget.h"
 
 class MovingDetectVideoReviewWindow : public QWidget
 {
@@ -14,6 +15,7 @@ public:
     QWidget* initPlayerWidget();
 private:
     TopAndUnder top_and_under;
+    VideoPlayerWidget* player_widget = nullptr;
 
 signals:
 

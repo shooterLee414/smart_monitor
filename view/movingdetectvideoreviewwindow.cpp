@@ -19,6 +19,7 @@
 #include <QListWidgetItem>
 #include <QSlider>
 
+
 MovingDetectVideoReviewWindow::MovingDetectVideoReviewWindow(QWidget *parent)
     : QWidget{parent}
 {
@@ -105,6 +106,7 @@ QWidget *MovingDetectVideoReviewWindow::initSelectVideoListWidget()
     // 补充记录条数
     auto* first_record = new QListWidgetItem(QIcon(":/video.png"), "16:41 – 16:42\n大厅入口 · 侦测", record_list);
     first_record->setSizeHint(QSize(0, 46));
+    first_record->setData(Qt::UserRole, QStringLiteral("video/login-cat.mp4"));
     auto* second_record = new QListWidgetItem(QIcon(":/video.png"), "16:38 – 16:39\n地下车库", record_list);
     second_record->setSizeHint(QSize(0, 46));
     // 录像列表
@@ -115,43 +117,18 @@ QWidget *MovingDetectVideoReviewWindow::initSelectVideoListWidget()
     select_layout->addLayout(list_header);
     select_layout->addWidget(record_list, 1);
     record_list->setCurrentRow(0);
-
+    connect(record_list, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item){
+        const QString video_path = item->data(Qt::UserRole).toString();
+        if(video_path.isEmpty()){
+            return;
+        }
+        player_widget->playFile(video_path, QVariant(0));
+    });
     return select_video;
 }
 
 QWidget *MovingDetectVideoReviewWindow::initPlayerWidget()
 {
-    auto* player_panel = new QFrame(this);
-    player_panel->setObjectName("ReviewPlayer");
-    auto* player_layout = new QVBoxLayout(player_panel);
-    player_layout->setContentsMargins(12, 12, 12, 12);
-    player_layout->setSpacing(8);
-    // 创建上方的播放画面
-    auto* screen = new QLabel("选择录像后播放", player_panel);
-    screen->setObjectName("ReviewScreen");
-    screen->setAlignment(Qt::AlignCenter);
-    player_layout->addWidget(screen, 1);
-    // 创建时间和进度条
-    auto* progress_layout = new QHBoxLayout;
-    auto* progress_slider = new QSlider(Qt::Horizontal, player_panel);
-    progress_slider->setRange(0, 60);
-    progress_layout->addWidget(new QLabel("00:00", player_panel));
-    progress_layout->addWidget(progress_slider, 1);
-    progress_layout->addWidget(new QLabel("01:00", player_panel));
-    player_layout->addLayout(progress_layout);
-    // 播放停止和倍速
-    auto* control_layout = new QHBoxLayout;
-    control_layout->addWidget(new QPushButton("播放", player_panel));
-    control_layout->addWidget(new QPushButton("暂停", player_panel));
-    auto* speed_box = new QComboBox(player_panel);
-    speed_box->addItems({
-        "1×",
-        "2×",
-        "3×",
-        "4×"
-    });
-    control_layout->addWidget(speed_box);
-    control_layout->addStretch();
-    player_layout->addLayout(control_layout);
-    return player_panel;
+    player_widget = new VideoPlayerWidget(this);
+    return player_widget;
 }
