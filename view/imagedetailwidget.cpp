@@ -117,6 +117,12 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
     connect(plus_button, &QPushButton::clicked, this, [this]{
         setZoomPercent(zoom_percent + 10);
     });
+    // 增加长按可以一直缩放的逻辑
+    for(auto* button : {minus_button, plus_button}){
+        button->setAutoRepeat(true);
+        button->setAutoRepeatDelay(350);
+        button->setAutoRepeatInterval(100);
+    }
 
     preview_layout->addLayout(tool_row);
     return image_frame;
