@@ -17,6 +17,14 @@ VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : QFrame(parent) {
     play_back_status = new QLabel(this);
     player_layout->addWidget(play_back_status);
     play_back_status->hide();
+    // 这一段 connect 主要用于判断视频文件到底是不是真的打得开
+    connect(player, &QMediaPlayer::errorOccurred, this, [this](QMediaPlayer::Error, const QString& error_text){
+        // 打不开的话就要进行清空和返回
+        pending_position_ms = -1;
+        play_back_status->setText("录像无法播放");
+        play_back_status->show();
+        qDebug() << "录像播放失败" << error_text;
+    });
     // 创建时间和进度条
     auto* progress_layout = new QHBoxLayout;
     auto* progress_slider = new QSlider(Qt::Horizontal, this);
@@ -119,10 +127,10 @@ void VideoPlayerWidget::setSource(const QUrl &source)
         return;
     }
     // 如果通过就先隐藏
-    play_back_status->hide();
     if(player->source() == source){
         return;
     }
+    play_back_status->hide();
     pending_position_ms = -1;
     player->setSource(source);
 }
