@@ -89,7 +89,8 @@ QWidget *MovingDetectVideoReviewWindow::initSelectVideoListWidget()
     auto* list_header = new QHBoxLayout;
     list_header->addWidget(new QLabel("录像列表", select_video));
     list_header->addStretch();
-    list_header->addWidget(new QLabel(QString("%1 条").arg(video_record_list->count()), select_video));
+    video_count_label = new QLabel("0 条", select_video);
+    list_header->addWidget(video_count_label);
     select_layout->addLayout(list_header);
     select_layout->addWidget(video_record_list, 1);
     connect(video_record_list, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item){
