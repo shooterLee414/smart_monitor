@@ -13,7 +13,7 @@ class videoController : public QObject
 public:
     explicit videoController(QObject *parent = nullptr, bool motion_only = false);
     // 发送查询数据库的请求
-    void sendRequestSearchDatabase(const QString& time_detail, const QString& source_detail);
+    void sendRequestSearchDatabase(int current_picture_id);
     void handVideoListRequest(const QDate& date, int channel_id, const QTime& start, const QTime& end);
     void loadChannels();
     void loadPictures();
@@ -24,7 +24,7 @@ private:
 
 signals:
     // 查询数据库的信号
-    void searchDatabase(const QString& time_detail, const QString& source_detail);
+    void searchDatabase(int current_picture_id);
     void succeedFindVideo(const QString& video_path, const QVariant position, int video_type);
     void videoListReady(const QVariantList& rows);
     void channelsReady(const QVariantList& rows);

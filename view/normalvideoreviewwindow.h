@@ -76,7 +76,7 @@ private:
 signals:
     void thumbnailCliecked(int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path);
     void detail_messgae();
-    void requestReleventVideo(const QString& time_detail, const QString& source_detail);
+    void requestReleventVideo(int picture_id);
     void requestVideoList(const QDate& date, int channel_id, const QTime& start, const QTime& end);
 };
 

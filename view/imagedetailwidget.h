@@ -44,7 +44,7 @@ private:
 
 signals:
     void backRequested();
-    void findReleventVideo(const QString& time_detail, const QString& source_detail);
+    void findReleventVideo(int current_picture_id);
 };
 
 #endif // IMAGEDETAILWIDGET_H

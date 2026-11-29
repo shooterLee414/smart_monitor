@@ -220,7 +220,6 @@ void MainWindow::initRightWidget()
     connect(video_control, &videoController::videoListReady, normal_video_review, &NormalVideoReviewWindow::showVideoList);
     connect(video_control, &videoController::channelsReady, normal_video_review, &NormalVideoReviewWindow::showChannels);
     video_control->loadChannels();
-    video_control->loadPictures();
     // 移动侦测列表刷新
     connect(moving_video_review, &MovingDetectVideoReviewWindow::requestVideoList, motion_control, &videoController::handVideoListRequest);
     connect(motion_control, &videoController::videoListReady, moving_video_review, &MovingDetectVideoReviewWindow::showVideoList);

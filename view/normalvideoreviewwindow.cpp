@@ -48,8 +48,8 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     connect(image_detail, &ImageDetailWidget::backRequested, this, [this, image_page]{
         body_stack->setCurrentWidget(image_page);
     });
-    connect(image_detail, &ImageDetailWidget::findReleventVideo, this, [this](const QString& time_detail, const QString& source_detail){
-        emit requestReleventVideo(time_detail, source_detail);
+    connect(image_detail, &ImageDetailWidget::findReleventVideo, this, [this](int current_picture_id){
+        emit requestReleventVideo(current_picture_id);
     });
 }
 
@@ -146,27 +146,6 @@ QWidget *NormalVideoReviewWindow::initPreviewImageWidget()
     thumb_nail_grid = new QGridLayout(image_panel);
     thumb_nail_grid->setContentsMargins(0, 0, 0, 0);
     thumb_nail_grid->setSpacing(10);
-
-    const QStringList channels{
-        "大厅入口",
-        "地下车库",
-        "仓库通道"
-    };
-    const QStringList times{
-        "2026-11-27 16:41:08", "16:38:00", "16:34:15",
-        "16:29:02", "16:26:00", "16:20:44",
-        "16:16:00", "16:09:12", "16:04:06"
-    };
-    for(int i = 0; i < 3; ++i){
-        thumb_nail_grid->setRowStretch(i, 1);
-        thumb_nail_grid->setColumnStretch(i, 1);
-    }
-    for(int i = 0; i < times.size(); ++i){
-        const QString image_path = i == 0 ? "Picture/bus.jpg" : "icons/image.png";
-        auto* card = createThumbnailCard(image_panel, i + 1, channels[i%3], times[i], image_path);
-        thumb_nail_grid->addWidget(card, i/3, i%3);
-    }
-
     return image_panel;
 }
 

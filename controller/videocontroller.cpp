@@ -15,10 +15,9 @@ videoController::videoController(QObject *parent, bool motion_only)
     connect(&video_model, &videoModel::picturesReady, this, &videoController::picturesReady);
 }
 
-void videoController::sendRequestSearchDatabase(const QString& time_detail, const QString& source_detail)
+void videoController::sendRequestSearchDatabase(int current_picture_id)
 {
-    qDebug() << time_detail << source_detail;
-    emit searchDatabase(time_detail, source_detail);
+    emit searchDatabase(current_picture_id);
 }
 
 void videoController::handVideoListRequest(const QDate &date, int channel_id, const QTime &start, const QTime &end)
