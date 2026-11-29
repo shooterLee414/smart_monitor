@@ -1,16 +1,5 @@
 #include "imagedetailwidget.h"
-#include <QHBoxLayout>
-#include <QIcon>
-#include <QLabel>
-#include <QVBoxLayout>
-#include <QDateTime>
-#include <QTimer>
-#include <QLocale>
-#include <QFrame>
-#include <QPushButton>
-#include <QApplication>
-#include <QStorageInfo>
-#include <QPixmap>
+
 
 ImageDetailWidget::ImageDetailWidget(QWidget *parent)
     : QWidget{parent}
@@ -93,9 +82,16 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
     image_label = new QLabel("大图预览", image_frame);
     image_label->setObjectName("imagePreviewScreen");
     image_label->setAlignment(Qt::AlignCenter);
-    preview_layout->addWidget(image_label, 1);
+    // 添加图片
+    // 添加缩放逻辑
+    auto* scroll = new QScrollArea(image_frame);
+    scroll->setWidgetResizable(false);
+    scroll->setAlignment(Qt::AlignCenter);
+    scroll->setWidget(image_label);
+    preview_layout->addWidget(scroll, 1);
     // 建立底部栏
     auto* tool_row = new QHBoxLayout;
+    // 让这个 lamda 表达式创建按钮并且返回
     auto add_tool_button = [image_frame, tool_row](const QString& icon_path, const QString& label){
         auto* button = new QPushButton(QIcon(icon_path), QString(), image_frame);
         button->setObjectName("previewToolButton");
@@ -104,13 +100,23 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
         button->setToolTip(label);
         button->setAccessibleName(label);
         tool_row->addWidget(button);
+        return button;
     };
     add_tool_button(":/chevron-left.png", "上一张");
     add_tool_button(":/chevron-right.png", "下一张");
     tool_row->addStretch(1);
-    add_tool_button(":/minus.png", "缩小");
-    tool_row->addWidget(new QLabel("100%", image_frame));
-    add_tool_button(":/plus.png", "放大");
+    // 创建 minus 和 plus
+    auto* minus_button = add_tool_button(":/minus.png", "缩小");
+    zoom_label = new QLabel("100%", image_frame);
+    tool_row->addWidget(zoom_label);
+    auto* plus_button = add_tool_button(":/plus.png", "放大");
+    // 接入两个按钮的处理逻辑来调整缩放的
+    connect(minus_button, &QPushButton::clicked, this, [this]{
+        setZoomPercent(zoom_percent - 10);
+    });
+    connect(plus_button, &QPushButton::clicked, this, [this]{
+        setZoomPercent(zoom_percent + 10);
+    });
 
     preview_layout->addLayout(tool_row);
     return image_frame;
@@ -123,10 +129,27 @@ void ImageDetailWidget::setImageInfo(const QString &channel_name, const QString 
     about_time_detail = capture_time;
     source_detail->setText(channel_name);
     time_detail->setText(capture_time);
-    const QPixmap sample(image_path);
-    if(sample.isNull()){
+    original_pixmap = QPixmap(image_path);
+    setZoomPercent(100);
+    if(original_pixmap.isNull()){
         image_label->setText("图片加载失败");
         return;
     }
-    image_label->setPixmap(sample.scaled(640, 360, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    image_label->setPixmap(original_pixmap.scaled(640, 360, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+}
+
+void ImageDetailWidget::setZoomPercent(int percent)
+{
+    // 设置最小缩放和最大缩放值
+    zoom_percent = qBound(50, percent, 200);
+    zoom_label->setText(QString::number(zoom_percent) + "%");
+    // 判断是否存在
+    if(original_pixmap.isNull()){
+        image_label->setText("图片加载失败");
+    }else{
+        const int width = 640 * zoom_percent / 100;
+        const int height = 360 * zoom_percent / 100;
+        image_label->setPixmap(original_pixmap.scaled(width, height, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    }
+    image_label->adjustSize();
 }

@@ -5,6 +5,19 @@
 #include <QPushButton>
 #include <QLabel>
 #include <QString>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QVBoxLayout>
+#include <QDateTime>
+#include <QTimer>
+#include <QLocale>
+#include <QFrame>
+#include <QPushButton>
+#include <QApplication>
+#include <QStorageInfo>
+#include <QPixmap>
+#include <QScrollArea>
 
 class ImageDetailWidget : public QWidget
 {
@@ -14,6 +27,7 @@ public:
     QWidget* initMessageListWidget();
     QWidget* initPreviewImageWidget();
     void setImageInfo(const QString& channel_name, const QString& capture_time, const QString& image_path);
+    void setZoomPercent(int percent);
 
 private:
     QPushButton* back_button;
@@ -23,7 +37,9 @@ private:
     QLabel* source_detail = nullptr;
     QLabel* time_detail = nullptr;
     QLabel* image_label = nullptr;
-
+    QPixmap original_pixmap;
+    int zoom_percent = 100;
+    QLabel* zoom_label = nullptr;
 
 signals:
     void backRequested();
