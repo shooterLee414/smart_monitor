@@ -61,6 +61,7 @@ public:
     void showChannels(const QVariantList& rows);
     void showPictures(const QVariantList& rows);
     void renderPicturePage();
+    void showPictureAt(int index);
 
 private:
     FloatingCaptureButton* capture_button;
@@ -82,10 +83,11 @@ private:
     QPushButton* previous_picture_page_button = nullptr;
     QPushButton* next_picture_page_button = nullptr;
     QLabel* picture_page_label = nullptr;
+    int current_picture_index = -1;
 
 
 signals:
-    void thumbnailCliecked(int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path);
+    void thumbnailCliecked(int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path, int video_type);
     void detail_messgae();
     void requestReleventVideo(int picture_id);
     void requestVideoList(const QDate& date, int channel_id, const QTime& start, const QTime& end);

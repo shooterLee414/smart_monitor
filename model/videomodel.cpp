@@ -81,9 +81,10 @@ void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_be
 
 void videoModel::queryPictureList(const QDateTime start_at, const QDateTime end_before, int channel_id)
 {
-    QString sql = "SELECT p.picture_id, c.channel_name, p.picture_capture_time, p.picture_save_path "
+    QString sql = "SELECT p.picture_id, c.channel_name, p.picture_capture_time, p.picture_save_path, COALESCE(v.video_type, -1) AS video_type "
                   "FROM picture AS p "
                   "JOIN channel AS c ON c.channel_id = p.channel_id "
+                  "LEFT JOIN video AS v ON v.video_id = p.video_id "
                   "WHERE 1 = 1";
     QVariantMap params;
     if(start_at.isValid() && end_before.isValid()){
@@ -109,7 +110,8 @@ void videoModel::queryPictureList(const QDateTime start_at, const QDateTime end_
             {"picture_id", query.value(0)},
             {"channel_name", query.value(1)},
             {"capture_time", query.value(2)},
-            {"image_path", query.value(3)}
+            {"image_path", query.value(3)},
+            {"video_type", query.value(4)}
         };
         rows.append(QVariant::fromValue(row));
     }

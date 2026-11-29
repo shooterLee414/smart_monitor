@@ -41,9 +41,12 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     });
     image_detail = new ImageDetailWidget(this);
     body_stack->addWidget(image_detail);
-    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this](int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path){
-        image_detail->setImageInfo(picture_id, channel_name, capture_time, image_path);
+    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this](int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path, int video_type){
+        image_detail->setImageInfo(picture_id, channel_name, capture_time, image_path, video_type);
         body_stack->setCurrentWidget(image_detail);
+    });
+    connect(image_detail, &ImageDetailWidget::pictureStepRequested, this, [this](int step){
+        showPictureAt(current_picture_index + step);
     });
     connect(image_detail, &ImageDetailWidget::backRequested, this, [this, image_page]{
         body_stack->setCurrentWidget(image_page);
@@ -284,8 +287,14 @@ QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, int pictu
         preview->setIcon(QIcon(thumb_nail));
         preview->setIconSize(QSize(240, 144));
     }
-    connect(preview, &QPushButton::clicked, this, [this, picture_id, channel_name, capture_time, image_path]{
-        emit thumbnailCliecked(picture_id, channel_name, capture_time, image_path);
+    connect(preview, &QPushButton::clicked, this, [this, picture_id]{
+        for(int index = 0; index < picture_rows.size(); ++index){
+            const QVariantMap row = picture_rows.at(index).toMap();
+            if(row.value("picture_id").toInt() == picture_id){
+                showPictureAt(index);
+                return;
+            }
+        }
     });
     // 放入布局
     card_layout->addWidget(preview, 1);
@@ -342,7 +351,7 @@ void NormalVideoReviewWindow::showPictures(const QVariantList &rows)
         const QVariantMap row = value.toMap();
         const QString channel_name = row.value("channel_name").toString();
         const QString capture_time = row.value("capture_time").toDateTime().toString("yyyy-MM-dd HH:mm:ss");
-        auto* item = new QListWidgetItem(QString("%1 \ %2").arg(channel_name, capture_time), picture_record_list);
+        auto* item = new QListWidgetItem(QString("%1\n%2").arg(channel_name, capture_time), picture_record_list);
         item->setSizeHint(QSize(0, 46));
     }
     picture_count_label->setText(QString("%1 条").arg(rows.size()));
@@ -377,4 +386,24 @@ void NormalVideoReviewWindow::renderPicturePage()
     previous_picture_page_button->setEnabled(current_picture_page > 0);
     next_picture_page_button->setEnabled(current_picture_page + 1 < page_count);
     picture_page_label->setText(page_count == 0 ? QStringLiteral("0 / 0") : QStringLiteral("%1 / %2").arg(current_picture_page + 1).arg(page_count));
+}
+
+void NormalVideoReviewWindow::showPictureAt(int index)
+{
+    if(index < 0 || index >= picture_rows.size()){
+        return;
+    }
+    current_picture_index = index;
+    const QVariantMap row = picture_rows.at(index).toMap();
+    image_detail->setPictureNavigationEnabled(index > 0, index + 1 < picture_rows.size());
+    emit thumbnailCliecked(row.value("picture_id").toInt(),
+                           row.value("channel_name").toString(),
+                           row.value("capture_time").toDateTime().toString("yyyy-MM-dd HH:mm:ss"),
+                           row.value("image_path").toString(),
+                           row.value("video_type").toInt());
+    const int page = index / pictures_per_page;
+    if(page != current_picture_page){
+        current_picture_page = page;
+        renderPicturePage();
+    }
 }

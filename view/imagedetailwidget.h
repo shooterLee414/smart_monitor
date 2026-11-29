@@ -26,8 +26,9 @@ public:
     explicit ImageDetailWidget(QWidget *parent = nullptr);
     QWidget* initMessageListWidget();
     QWidget* initPreviewImageWidget();
-    void setImageInfo(int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path);
+    void setImageInfo(int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path, int video_type);
     void setZoomPercent(int percent);
+    void setPictureNavigationEnabled(bool can_go_previous, bool can_go_next);
 
 private:
     QPushButton* back_button;
@@ -41,10 +42,14 @@ private:
     int zoom_percent = 100;
     QLabel* zoom_label = nullptr;
     int current_picture_id = 0;
+    QPushButton* previous_picture_button = nullptr;
+    QPushButton* next_picture_button = nullptr;
+    QLabel* picture_type_label = nullptr;
 
 signals:
     void backRequested();
     void findReleventVideo(int current_picture_id);
+    void pictureStepRequested(int step);
 };
 
 #endif // IMAGEDETAILWIDGET_H

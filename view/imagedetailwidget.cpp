@@ -47,11 +47,11 @@ QWidget *ImageDetailWidget::initMessageListWidget()
     auto* type = new QLabel("类型", image_message);
     type->setStyleSheet(field_style);
     message_layout->addWidget(type);
-    auto* type_label = new QLabel("● 异常抓拍", image_message);
-    type_label->setStyleSheet(
+    picture_type_label = new QLabel(image_message);
+    picture_type_label->setStyleSheet(
         "background-color: #3B2D20; color: #EAC794;"
         "border-radius: 4px; padding: 3px 6px;");
-    message_layout->addWidget(type_label, 0, Qt::AlignLeft);
+    message_layout->addWidget(picture_type_label, 0, Qt::AlignLeft);
 
     auto* video_position = new QLabel("录像位置", image_message);
     video_position->setStyleSheet(field_style);
@@ -102,9 +102,16 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
         tool_row->addWidget(button);
         return button;
     };
-    add_tool_button(":/chevron-left.png", "上一张");
-    add_tool_button(":/chevron-right.png", "下一张");
+    previous_picture_button = add_tool_button(":/chevron-left.png", "上一张");
+    next_picture_button = add_tool_button(":/chevron-right.png", "下一张");
     tool_row->addStretch(1);
+    connect(previous_picture_button, &QPushButton::clicked, this, [this]{
+        emit pictureStepRequested(-1);
+    });
+    connect(next_picture_button, &QPushButton::clicked, this, [this]{
+        emit pictureStepRequested(1);
+    });
+    setPictureNavigationEnabled(false, false);
     // 创建 minus 和 plus
     auto* minus_button = add_tool_button(":/minus.png", "缩小");
     zoom_label = new QLabel("100%", image_frame);
@@ -129,8 +136,25 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
 
 }
 
-void ImageDetailWidget::setImageInfo(int picture_id, const QString &channel_name, const QString &capture_time, const QString& image_path)
+void ImageDetailWidget::setImageInfo(int picture_id, const QString &channel_name, const QString &capture_time, const QString& image_path, int video_type)
 {
+    QString text = "未关联录像";
+    QString background = "#223341";
+    QString foreground = "#AAB6C2";
+
+    if (video_type == 1) {
+        text = "● 异常抓拍";
+        background = "#3B2D20";
+        foreground = "#EAC794";
+    } else if (video_type == 0) {
+        text = "● 正常抓拍";
+        background = "#1D382E";
+        foreground = "#A7E0BB";
+    }
+
+    picture_type_label->setText(text);
+    picture_type_label->setStyleSheet(QString("background-color: %1; color: %2; "
+                                              "border-radius: 4px; padding: 3px 6px;").arg(background, foreground));
     current_picture_id = picture_id;
     about_source_detail = channel_name;
     about_time_detail = capture_time;
@@ -159,4 +183,10 @@ void ImageDetailWidget::setZoomPercent(int percent)
         image_label->setPixmap(original_pixmap.scaled(width, height, Qt::KeepAspectRatio, Qt::SmoothTransformation));
     }
     image_label->adjustSize();
+}
+
+void ImageDetailWidget::setPictureNavigationEnabled(bool can_go_previous, bool can_go_next)
+{
+    previous_picture_button->setEnabled(can_go_previous);
+    next_picture_button->setEnabled(can_go_next);
 }
