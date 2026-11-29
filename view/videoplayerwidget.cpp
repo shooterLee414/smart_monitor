@@ -13,6 +13,10 @@ VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : QFrame(parent) {
     video_widget->setObjectName("ReviewScreen");
     player_layout->addWidget(video_widget, 1);
     player->setVideoOutput(video_widget);
+    // 创建一个标签，默认为隐藏态，只有找不到视频的时候才会出现
+    play_back_status = new QLabel(this);
+    player_layout->addWidget(play_back_status);
+    play_back_status->hide();
     // 创建时间和进度条
     auto* progress_layout = new QHBoxLayout;
     auto* progress_slider = new QSlider(Qt::Horizontal, this);
@@ -103,6 +107,16 @@ void VideoPlayerWidget::playFile(const QString &video_path, const QVariant &posi
 
 void VideoPlayerWidget::setSource(const QUrl &source)
 {
+    // 通过路径去本地磁盘查找到底存不存在
+    const QFileInfo file(source.toLocalFile());
+    if(!file.isFile()){
+        stopPlayBack();
+        player->setSource(QUrl{});
+        play_back_status->setText("录像路径或文件不存在");
+        play_back_status->show();
+        return;
+    }
+    play_back_status->hide();
     if(player->source() == source){
         return;
     }
