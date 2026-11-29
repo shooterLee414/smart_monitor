@@ -13,6 +13,7 @@ public:
     // 函数确认数据库是否正确
     void checkDatabase(int current_picture_id);
     void queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id, bool motion_only = false);
+    void queryPictureList(const QDateTime start_at, const QDateTime end_before, int channel_id);
     void queryChannels();
     void queryPictures();
 private:
@@ -27,6 +28,7 @@ signals:
     void videoListReady(const QVariantList& rows);
     void channelsReady(const QVariantList& rows);
     void picturesReady(const QVariantList& rows);
+    void relatedVideoLookUpFailed(const QString& message);
 };
 
 #endif // VIDEOMODEL_H

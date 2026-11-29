@@ -15,6 +15,7 @@ public:
     // 发送查询数据库的请求
     void sendRequestSearchDatabase(int current_picture_id);
     void handVideoListRequest(const QDate& date, int channel_id, const QTime& start, const QTime& end);
+    void handPictureListRequest(const QDate& date, int channel_id, const QTime& start, const QTime& end);
     void loadChannels();
     void loadPictures();
 
@@ -29,6 +30,7 @@ signals:
     void videoListReady(const QVariantList& rows);
     void channelsReady(const QVariantList& rows);
     void picturesReady(const QVariantList& rows);
+    void relatedVideoLookUpFailed(const QString& message);
 };
 
 #endif // VIDEOCONTROLLER_H

@@ -13,6 +13,7 @@ videoController::videoController(QObject *parent, bool motion_only)
     connect(&video_model, &videoModel::videoListReady, this, &videoController::videoListReady);
     connect(&video_model, &videoModel::channelsReady, this, &videoController::channelsReady);
     connect(&video_model, &videoModel::picturesReady, this, &videoController::picturesReady);
+    connect(&video_model, &videoModel::relatedVideoLookUpFailed, this, &videoController::relatedVideoLookUpFailed);
 }
 
 void videoController::sendRequestSearchDatabase(int current_picture_id)
@@ -30,6 +31,18 @@ void videoController::handVideoListRequest(const QDate &date, int channel_id, co
     }
     qDebug() << "录像的查询区间" << start_at << end_before << channel_id;
     video_model.queryVideoList(start_at, end_before, channel_id, motion_only);
+}
+
+void videoController::handPictureListRequest(const QDate &date, int channel_id, const QTime &start, const QTime &end)
+{
+    const QDateTime start_at(date, start);
+    const QDateTime end_before = QDateTime(date, end).addSecs(60);
+    if(start > end || !start_at.isValid() || !end_before.isValid()){
+        qDebug() << "录像的查询时间无效";
+        return;
+    }
+    qDebug() << "录像的查询区间" << start_at << end_before << channel_id;
+    video_model.queryPictureList(start_at, end_before, channel_id);
 }
 
 void videoController::loadChannels()

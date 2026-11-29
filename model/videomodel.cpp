@@ -25,6 +25,7 @@ void videoModel::checkDatabase(int current_picture_id){
         return;
     }
     if(!query.next()){
+        emit relatedVideoLookUpFailed("这张照片没有可回放的关联录像");
         return;
     }
     const QString video_path = query.value(0).toString();
@@ -78,6 +79,43 @@ void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_be
     emit videoListReady(rows);
 }
 
+void videoModel::queryPictureList(const QDateTime start_at, const QDateTime end_before, int channel_id)
+{
+    QString sql = "SELECT p.picture_id, c.channel_name, p.picture_capture_time, p.picture_save_path "
+                  "FROM picture AS p "
+                  "JOIN channel AS c ON c.channel_id = p.channel_id "
+                  "WHERE 1 = 1";
+    QVariantMap params;
+    if(start_at.isValid() && end_before.isValid()){
+        const QString format = "yyyy-MM-dd HH:mm:ss";
+        sql += " AND p.picture_capture_time >= :start_at"
+               " AND p.picture_capture_time < :end_before";
+        params.insert(":start_at", start_at.toString(format));
+        params.insert(":end_before", end_before.toString(format));
+    }
+    if(channel_id != 0){
+        sql += " AND p.channel_id = :channel_id";
+        params.insert(":channel_id", channel_id);
+    }
+    sql += " ORDER BY p.picture_capture_time DESC, p.picture_id DESC";
+    QSqlQuery query;
+    if(!db.execPrepared(sql, params, query)){
+        qDebug() << "查询图片失败";
+        return;
+    }
+    QVariantList rows;
+    while(query.next()){
+        const QVariantMap row{
+            {"picture_id", query.value(0)},
+            {"channel_name", query.value(1)},
+            {"capture_time", query.value(2)},
+            {"image_path", query.value(3)}
+        };
+        rows.append(QVariant::fromValue(row));
+    }
+    emit picturesReady(rows);
+}
+
 void videoModel::queryChannels()
 {
     const QString sql = "SELECT channel_id, channel_name "
@@ -102,32 +140,5 @@ void videoModel::queryChannels()
 
 void videoModel::queryPictures()
 {
-    // SQL 查询
-    const QString sql = "SELECT p.picture_id, c.channel_name, p.picture_capture_time, p.picture_save_path "
-                        "FROM picture AS p "
-                        "JOIN channel AS c ON c.channel_id = p.channel_id "
-                        "ORDER BY p.picture_capture_time DESC, p.picture_id DESC "
-                        "LIMIT 9";
-    QSqlQuery query;
-    if(!db.execPrepared(sql, QVariantMap{}, query)){
-        qDebug() << "查询图片失败";
-        return;
-    }
-    // 插入
-    QVariantList rows;
-    while(query.next()){
-        const QVariantMap row{
-            {"picture_id", query.value(0)},
-            {"channel_name", query.value(1)},
-            {"capture_time", query.value(2)},
-            {"image_path", query.value(3)}
-        };
-        rows.append(QVariant::fromValue(row));
-    }
-    // 查询
-    qDebug() << "查询到图片数量" << rows.size();
-    if(!rows.isEmpty()){
-        qDebug() << "第一张图片 ID" << rows.first().toMap().value("picture_id").toInt();
-    }
-    emit picturesReady(rows);
+    queryPictureList(QDateTime{}, QDateTime{}, 0);
 }

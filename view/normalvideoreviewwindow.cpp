@@ -183,7 +183,7 @@ QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
     select_layout->setContentsMargins(12, 12, 12, 12);
     select_layout->setSpacing(8);
     // 设置装饰，并且把它添加到布局中
-    auto* select_label = new QLabel("照片预览", select_video);
+    auto* select_label = new QLabel("录像查询", select_video);
     select_label->setStyleSheet("font-weight: bold;");
     select_layout->addWidget(select_label);
     // 刻画日期
@@ -194,15 +194,9 @@ QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
     select_layout->addWidget(date_edit);
     // 设置通道
     select_layout->addWidget(new QLabel("通道", select_video));
-    auto* channel_box = new QComboBox(select_video);
-    channel_box->addItems({
-        "全部通道",
-        "CH01",
-        "CH02",
-        "CH03",
-        "CH04"
-    });
-    select_layout->addWidget(channel_box);
+    picture_channel_box = new QComboBox(select_video);
+    picture_channel_box->addItem("全部通道", 0);
+    select_layout->addWidget(picture_channel_box);
     // 设置开始和结束时间设置
     // 先设置 QLabel
     auto* time_layout = new QGridLayout;
@@ -219,24 +213,26 @@ QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
     time_layout->setColumnStretch(0, 1);
     time_layout->setColumnStretch(1, 1);
     select_layout->addLayout(time_layout);
+    // 添加查询按钮
+    auto* search_button = new QPushButton("查询", select_video);
+    select_layout->addWidget(search_button);
+    connect(search_button, &QPushButton::clicked, select_video, [this, date_edit, start_time, end_time]{
+        emit requestPictureList(date_edit->date(), picture_channel_box->currentData().toInt(), start_time->time(), end_time->time());
+    });
     // 展示记录的列表
     auto* record_list = new QListWidget(select_video);
     record_list->setIconSize(QSize(36, 28));
     record_list->setStyleSheet("QListWidget { background: transparent; border: 0; color: #E6EDF3; }"
                                "QListWidget::item:selected { background: #223341; border-radius: 6px; }");
     // 补充记录条数
-    auto* first_record = new QListWidgetItem(QIcon(":/video.png"), "16:41 – 16:42\n大厅入口 · 侦测", record_list);
-    first_record->setSizeHint(QSize(0, 46));
-    auto* second_record = new QListWidgetItem(QIcon(":/video.png"), "16:38 – 16:39\n地下车库", record_list);
-    second_record->setSizeHint(QSize(0, 46));
+
     // 录像列表
+    auto* list_count_label = new QLabel(QString("%1 条").arg(record_list->count()), select_video);
     auto* list_header = new QHBoxLayout;
     list_header->addWidget(new QLabel("照片列表", select_video));
     list_header->addStretch();
-    list_header->addWidget(new QLabel(QString("%1 条").arg(record_list->count()), select_video));
     select_layout->addLayout(list_header);
     select_layout->addWidget(record_list, 1);
-    record_list->setCurrentRow(0);
 
     return select_video;
 }
@@ -309,31 +305,45 @@ void NormalVideoReviewWindow::showVideoList(const QVariantList &rows)
 
 void NormalVideoReviewWindow::showChannels(const QVariantList &rows)
 {
-    video_channel_box->clear();
-    video_channel_box->addItem("全部通道", 0);
-    for(const QVariant& value : rows){
-        const QVariantMap row = value.toMap();
-        video_channel_box->addItem(row.value("channel_name").toString(), row.value("channel_id").toInt());
+    for(QComboBox* box : {video_channel_box, picture_channel_box}){
+        box->clear();
+        box->addItem("全部通道", 0);
+        for(const QVariant& value : rows){
+            const QVariantMap row = value.toMap();
+            box->addItem(row.value("channel_name").toString(), row.value("channel_id").toInt());
+        }
     }
 }
 
 void NormalVideoReviewWindow::showPictures(const QVariantList &rows)
+{
+    picture_rows = rows;
+    current_picture_page = 0;
+    renderPicturePage();
+}
+
+void NormalVideoReviewWindow::renderPicturePage()
 {
     // 刷新时先删除旧卡片
     while(QLayoutItem* item = thumb_nail_grid->takeAt(0)){
         delete item->widget();
         delete item;
     }
+    // 刻画页面
+    const int first = current_picture_page * pictures_per_page;
+    const int end = qMin(first + pictures_per_page, picture_rows.size());
     // 更新新卡片
     QWidget* image_panel = thumb_nail_grid->parentWidget();
-    for(int i = 0; i < rows.size(); ++i){
-        const QVariantMap row = rows.at(i).toMap();
+    for(int i = first; i < end; ++i){
+        const QVariantMap row = picture_rows.at(i).toMap();
         const int picture_id = row.value("picture_id").toInt();
         const QString channel_name = row.value("channel_name").toString();
         const QString capture_time = row.value("capture_time").toDateTime().toString("yyyy-MM-dd HH:mm:ss");
         const QString image_path = row.value("image_path").toString();
         // 卡片
         auto* card = createThumbnailCard(image_panel, picture_id, channel_name, capture_time, image_path);
-        thumb_nail_grid->addWidget(card, i/3, i%3);
+        const int cell = i - first;
+        thumb_nail_grid->addWidget(card, int(cell/3), int(cell%3));
+
     }
 }

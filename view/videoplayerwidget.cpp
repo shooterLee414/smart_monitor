@@ -8,7 +8,10 @@ VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : QFrame(parent) {
     player_layout->setSpacing(8);
     // 创建上方的播放画面
     player = new QMediaPlayer(this);
-    connect(player, &QMediaPlayer::seekableChanged, this, &VideoPlayerWidget::playWhenSeekable);
+    // connect(player, &QMediaPlayer::seekableChanged, this, &VideoPlayerWidget::playWhenSeekable);
+    // 更改信号连接，调用同一个函数，用队列去处理
+    connect(player, &QMediaPlayer::seekableChanged, this, &VideoPlayerWidget::playWhenSeekable, Qt::QueuedConnection);
+    connect(player, &QMediaPlayer::mediaStatusChanged, this, &VideoPlayerWidget::playWhenSeekable, Qt::QueuedConnection);
     auto* video_widget = new QVideoWidget(this);
     video_widget->setObjectName("ReviewScreen");
     player_layout->addWidget(video_widget, 1);
@@ -62,7 +65,12 @@ VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : QFrame(parent) {
     control_layout->addWidget(play_button);
     control_layout->addWidget(pause_button);
     control_layout->addWidget(stop_button);
-    connect(play_button, &QPushButton::clicked, player, &QMediaPlayer::play);
+    connect(play_button, &QPushButton::clicked, this, [this]{
+        playWhenSeekable();
+        if(pending_position_ms < 0){
+            player->play();
+        }
+    });
     connect(pause_button, &QPushButton::clicked, player, &QMediaPlayer::pause);
     connect(stop_button, &QPushButton::clicked, this, &VideoPlayerWidget::stopPlayBack);
     auto* speed_box = new QComboBox(this);
@@ -85,7 +93,9 @@ VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : QFrame(parent) {
 // 实现跳转
 void VideoPlayerWidget::playWhenSeekable()
 {
-    if (!player->isSeekable() || pending_position_ms < 0) {
+    const auto status = player->mediaStatus();
+    const bool media_ready = status == QMediaPlayer::LoadedMedia || status == QMediaPlayer::BufferedMedia || status == QMediaPlayer::EndOfMedia;
+    if (!player->isSeekable() || pending_position_ms < 0 || !media_ready) {
         return;
     }
     const qint64 target = pending_position_ms;

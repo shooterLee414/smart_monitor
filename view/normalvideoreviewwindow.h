@@ -72,12 +72,19 @@ private:
     VideoPlayerWidget* player_widget = nullptr;
     QStackedLayout* body_stack = nullptr;
     QGridLayout* thumb_nail_grid = nullptr;
+    QComboBox* picture_channel_box = nullptr;
+    const int pictures_per_page = 9;
+    QVariantList picture_rows;
+    int current_picture_page = 0;
+    void renderPicturePage();
+
 
 signals:
     void thumbnailCliecked(int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path);
     void detail_messgae();
     void requestReleventVideo(int picture_id);
     void requestVideoList(const QDate& date, int channel_id, const QTime& start, const QTime& end);
+    void requestPictureList(const QDate& date, int channel_id, const QTime& start, const QTime& end);
 };
 
 #endif // NORMALVIDEOREVIEWWINDOW_H

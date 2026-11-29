@@ -212,6 +212,10 @@ void MainWindow::initRightWidget()
             moving_video_review->playRelatedVideo(video_path, position);
         }
     });
+    // 这个处理视频发送的失败消息
+    connect(video_control, &videoController::relatedVideoLookUpFailed, this, [this](const QString& message){
+        QMessageBox::information(this, "查看对应视频", message);
+    });
     // 查询出图片
     connect(video_control, &videoController::picturesReady, normal_video_review, &NormalVideoReviewWindow::showPictures);
     video_control->loadPictures();
@@ -225,4 +229,6 @@ void MainWindow::initRightWidget()
     connect(motion_control, &videoController::videoListReady, moving_video_review, &MovingDetectVideoReviewWindow::showVideoList);
     connect(motion_control, &videoController::channelsReady, moving_video_review, &MovingDetectVideoReviewWindow::showChannels);
     motion_control->loadChannels();
+    // 图片筛选列表说心
+    connect(normal_video_review, &NormalVideoReviewWindow::requestPictureList, video_control, &videoController::handPictureListRequest);
 }
