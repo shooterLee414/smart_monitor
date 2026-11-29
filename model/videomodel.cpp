@@ -1,6 +1,7 @@
 #include "videomodel.h"
 #include <QDebug>
 #include <QDateTime>
+#include <QFileInfo>
 
 videoModel::videoModel(QObject *parent)
     : QObject{parent}
@@ -31,8 +32,14 @@ void videoModel::checkDatabase(int current_picture_id){
     const QString video_path = query.value(0).toString();
     const QVariant position = query.value(1);
     const int video_type = query.value(2).toInt();
-    if(position.isNull()){
-        qDebug() << "图片没有记录片内位置";
+    bool position_ok = false;
+    const qint64 position_ms = position.toLongLong(&position_ok);
+    if(position.isNull() || !position_ok || position_ms < 0){
+        emit relatedVideoLookUpFailed("这张照片没有有效的录像位置");
+        return;
+    }
+    if (!QFileInfo(video_path).isFile()) {
+        emit relatedVideoLookUpFailed("关联录像文件不存在");
         return;
     }
     emit sendPathAndPos(video_path, position, video_type);
@@ -72,7 +79,7 @@ void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_be
             {"channel_id", query.value(1)},
             {"start_time", query.value(2)},
             {"end_time", query.value(3)},
-            {"video_path", query.value(4)},
+            {"video_path", query.value(4)}
         };
         rows.append(QVariant::fromValue(row));
     }
@@ -81,7 +88,7 @@ void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_be
 
 void videoModel::queryPictureList(const QDateTime start_at, const QDateTime end_before, int channel_id)
 {
-    QString sql = "SELECT p.picture_id, c.channel_name, p.picture_capture_time, p.picture_save_path, COALESCE(v.video_type, -1) AS video_type "
+    QString sql = "SELECT p.picture_id, c.channel_name, p.picture_capture_time, p.picture_save_path, COALESCE(v.video_type, -1) AS video_type, p.picture_from_video_position "
                   "FROM picture AS p "
                   "JOIN channel AS c ON c.channel_id = p.channel_id "
                   "LEFT JOIN video AS v ON v.video_id = p.video_id "
@@ -111,7 +118,8 @@ void videoModel::queryPictureList(const QDateTime start_at, const QDateTime end_
             {"channel_name", query.value(1)},
             {"capture_time", query.value(2)},
             {"image_path", query.value(3)},
-            {"video_type", query.value(4)}
+            {"video_type", query.value(4)},
+            {"video_position_ms", query.value(5)}
         };
         rows.append(QVariant::fromValue(row));
     }

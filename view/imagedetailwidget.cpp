@@ -1,4 +1,5 @@
 #include "imagedetailwidget.h"
+#include <QVariant>
 
 
 ImageDetailWidget::ImageDetailWidget(QWidget *parent)
@@ -56,7 +57,8 @@ QWidget *ImageDetailWidget::initMessageListWidget()
     auto* video_position = new QLabel("录像位置", image_message);
     video_position->setStyleSheet(field_style);
     message_layout->addWidget(video_position);
-    message_layout->addWidget(new QLabel("00:12", image_message));
+    video_position_detail = new QLabel("—", image_message);
+    message_layout->addWidget(video_position_detail);
     message_layout->addStretch(1);
 
     auto* button_layout = new QHBoxLayout;
@@ -139,7 +141,7 @@ QWidget *ImageDetailWidget::initPreviewImageWidget()
 
 }
 
-void ImageDetailWidget::setImageInfo(int picture_id, const QString &channel_name, const QString &capture_time, const QString& image_path, int video_type)
+void ImageDetailWidget::setImageInfo(int picture_id, const QString &channel_name, const QString &capture_time, const QString& image_path, int video_type, const QVariant& video_position)
 {
     QString text = "未关联录像";
     QString background = "#223341";
@@ -163,6 +165,14 @@ void ImageDetailWidget::setImageInfo(int picture_id, const QString &channel_name
     about_time_detail = capture_time;
     source_detail->setText(channel_name);
     time_detail->setText(capture_time);
+    video_position_detail->setText("—");
+    bool position_ok = false;
+    const qint64 position_ms = video_position.toLongLong(&position_ok);
+
+    if (video_type >= 0 && !video_position.isNull() && position_ok && position_ms >= 0) {
+        const qint64 seconds = position_ms / 1000;
+        video_position_detail->setText(QString("%1:%2").arg(seconds / 60, 2, 10, QChar('0')).arg(seconds % 60, 2, 10, QChar('0')));
+    }
     original_pixmap = QPixmap(image_path);
     QTimer::singleShot(0, this, [this]{
         setZoomPercent(100);

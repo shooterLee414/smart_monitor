@@ -41,8 +41,8 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     });
     image_detail = new ImageDetailWidget(this);
     body_stack->addWidget(image_detail);
-    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this](int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path, int video_type){
-        image_detail->setImageInfo(picture_id, channel_name, capture_time, image_path, video_type);
+    connect(this, &NormalVideoReviewWindow::thumbnailCliecked, this, [this](int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path, int video_type, const QVariant& video_position){
+        image_detail->setImageInfo(picture_id, channel_name, capture_time, image_path, video_type, video_position);
         body_stack->setCurrentWidget(image_detail);
     });
     connect(image_detail, &ImageDetailWidget::pictureStepRequested, this, [this](int step){
@@ -400,7 +400,8 @@ void NormalVideoReviewWindow::showPictureAt(int index)
                            row.value("channel_name").toString(),
                            row.value("capture_time").toDateTime().toString("yyyy-MM-dd HH:mm:ss"),
                            row.value("image_path").toString(),
-                           row.value("video_type").toInt());
+                           row.value("video_type").toInt(),
+                           row.value("video_position_ms"));
     const int page = index / pictures_per_page;
     if(page != current_picture_page){
         current_picture_page = page;
