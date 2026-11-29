@@ -241,9 +241,9 @@ QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
         emit requestPictureList(date_edit->date(), picture_channel_box->currentData().toInt(), start_time->time(), end_time->time());
     });
     // 展示记录的列表
-    auto* record_list = new QListWidget(select_video);
-    record_list->setIconSize(QSize(36, 28));
-    record_list->setStyleSheet("QListWidget { background: transparent; border: 0; color: #E6EDF3; }"
+    picture_record_list = new QListWidget(select_video);
+    picture_record_list->setIconSize(QSize(36, 28));
+    picture_record_list->setStyleSheet("QListWidget { background: transparent; border: 0; color: #E6EDF3; }"
                                "QListWidget::item:selected { background: #223341; border-radius: 6px; }");
     // 录像列表
     picture_count_label = new QLabel("0 条", select_video);
@@ -252,7 +252,7 @@ QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
     list_header->addStretch();
     list_header->addWidget(picture_count_label);
     select_layout->addLayout(list_header);
-    select_layout->addWidget(record_list, 1);
+    select_layout->addWidget(picture_record_list, 1);
 
     return select_video;
 }
@@ -337,6 +337,14 @@ void NormalVideoReviewWindow::showChannels(const QVariantList &rows)
 void NormalVideoReviewWindow::showPictures(const QVariantList &rows)
 {
     picture_rows = rows;
+    picture_record_list->clear();
+    for(const QVariant& value : rows){
+        const QVariantMap row = value.toMap();
+        const QString channel_name = row.value("channel_name").toString();
+        const QString capture_time = row.value("capture_time").toDateTime().toString("yyyy-MM-dd HH:mm:ss");
+        auto* item = new QListWidgetItem(QString("%1 \ %2").arg(channel_name, capture_time), picture_record_list);
+        item->setSizeHint(QSize(0, 46));
+    }
     picture_count_label->setText(QString("%1 条").arg(rows.size()));
     current_picture_page = 0;
     renderPicturePage();
