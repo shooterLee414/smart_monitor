@@ -22,6 +22,10 @@ public:
     void playWhenSeekable();
     void playFile(const QString& video_path, const QVariant& position);
     void setSource(const QUrl& source);
+    void stopPlayBack();
+
+protected:
+    void hideEvent(QHideEvent* event) override;
 
 private:
     QMediaPlayer* player = nullptr;

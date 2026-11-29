@@ -46,10 +46,13 @@ VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : QFrame(parent) {
     auto* control_layout = new QHBoxLayout;
     auto* play_button = new QPushButton("播放", this);
     auto* pause_button = new QPushButton("暂停", this);
+    auto* stop_button = new QPushButton("停止", this);
     control_layout->addWidget(play_button);
     control_layout->addWidget(pause_button);
+    control_layout->addWidget(stop_button);
     connect(play_button, &QPushButton::clicked, player, &QMediaPlayer::play);
     connect(pause_button, &QPushButton::clicked, player, &QMediaPlayer::pause);
+    connect(stop_button, &QPushButton::clicked, this, &VideoPlayerWidget::stopPlayBack);
     auto* speed_box = new QComboBox(this);
     speed_box->addItem("1×", 1.0);
     speed_box->addItem("2×", 2.0);
@@ -105,4 +108,16 @@ void VideoPlayerWidget::setSource(const QUrl &source)
     }
     pending_position_ms = -1;
     player->setSource(source);
+}
+
+void VideoPlayerWidget::stopPlayBack()
+{
+    pending_position_ms = -1;
+    player->stop();
+}
+
+void VideoPlayerWidget::hideEvent(QHideEvent *event)
+{
+    stopPlayBack();
+    QFrame::hideEvent(event);
 }

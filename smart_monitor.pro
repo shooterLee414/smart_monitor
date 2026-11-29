@@ -16,6 +16,7 @@ SOURCES += \
     controller/logincontroller.cpp \
     controller/videocontroller.cpp \
     main.cpp \
+    model/cameradevicemodel.cpp \
     model/cameraworker.cpp \
     model/dbconn.cpp \
     model/usermodel.cpp \
@@ -39,6 +40,7 @@ HEADERS += \
     controller/cameracontroller.h \
     controller/logincontroller.h \
     controller/videocontroller.h \
+    model/cameradevicemodel.h \
     model/cameraworker.h \
     model/dbconn.h \
     model/usermodel.h \
