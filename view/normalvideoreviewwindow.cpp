@@ -158,9 +158,15 @@ QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
     list_header->addWidget(video_count_label);
     select_layout->addLayout(list_header);
     select_layout->addWidget(video_record_list, 1);
-    connect(video_record_list, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item){
+    connect(video_record_list, &QListWidget::itemClicked, this, [this](QListWidgetItem* item){
+        if(!item){
+            return;
+        }
         const QString video_path = item->data(Qt::UserRole).toString();
-        playRelatedVideo(video_path, QVariant(0));
+        if(video_path.isEmpty()){
+            return;
+        }
+        player_widget->setSource(QUrl::fromLocalFile(QFileInfo(video_path).absoluteFilePath()));
     });
 
     return select_video;

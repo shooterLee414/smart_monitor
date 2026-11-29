@@ -84,7 +84,7 @@ QWidget *MovingDetectVideoReviewWindow::initSelectVideoListWidget()
     video_record_list = new QListWidget(select_video);
     video_record_list->setIconSize(QSize(36, 28));
     video_record_list->setStyleSheet("QListWidget { background: transparent; border: 0; color: #E6EDF3; }"
-                               "QListWidget::item:selected { background: #223341; border-radius: 6px; }");
+                                     "QListWidget::item:selected { background: #223341; border-radius: 6px; }");
     // 录像列表
     auto* list_header = new QHBoxLayout;
     list_header->addWidget(new QLabel("录像列表", select_video));
@@ -93,12 +93,16 @@ QWidget *MovingDetectVideoReviewWindow::initSelectVideoListWidget()
     list_header->addWidget(video_count_label);
     select_layout->addLayout(list_header);
     select_layout->addWidget(video_record_list, 1);
-    connect(video_record_list, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item){
+    // 单击会提前加载视频，等待用户点击播放
+    connect(video_record_list, &QListWidget::itemClicked, this, [this](QListWidgetItem* item){
+        if(!item){
+            return;
+        }
         const QString video_path = item->data(Qt::UserRole).toString();
         if(video_path.isEmpty()){
             return;
         }
-        player_widget->playFile(video_path, QVariant(0));
+        player_widget->setSource(QUrl::fromLocalFile(QFileInfo(video_path).absoluteFilePath()));
     });
     return select_video;
 }

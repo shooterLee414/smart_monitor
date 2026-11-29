@@ -76,7 +76,6 @@ void VideoPlayerWidget::playWhenSeekable()
     const qint64 target = pending_position_ms;
     pending_position_ms = -1;
     player->setPosition(target);
-    player->play();
 }
 
 void VideoPlayerWidget::playFile(const QString &video_path, const QVariant &position)
@@ -101,6 +100,9 @@ void VideoPlayerWidget::playFile(const QString &video_path, const QVariant &posi
 
 void VideoPlayerWidget::setSource(const QUrl &source)
 {
+    if(player->source() == source){
+        return;
+    }
     pending_position_ms = -1;
     player->setSource(source);
 }
