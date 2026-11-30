@@ -17,6 +17,7 @@ private:
 
 signals:
     void listCameras(const QList<QCameraDevice> list_camera);
+    void cameraInputsChanged();
 };
 
 #endif // CAMERADEVICEMODEL_H

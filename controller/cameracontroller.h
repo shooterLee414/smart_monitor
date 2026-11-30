@@ -23,6 +23,7 @@ public slots:
 signals:
     void previewFrameReady(const QImage& image);
     void listCamera(QList<QCameraDevice> list_camera);
+    void cameraInputsChanged();
 
 private:
     YoloDemo yolo;

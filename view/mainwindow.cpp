@@ -192,6 +192,14 @@ void MainWindow::initRightWidget()
     // 把监控页单独放出来
     // 这里的话先去获取摄像头的队列
     auto* camera_control = new CameraController(this);
+    // 获取摄像头变化的设备，热拔通知
+    connect(camera_control, &CameraController::cameraInputsChanged, this, [camera_control](){
+        const auto devices = camera_control->listCamera();
+        qDebug() << "[摄像头变化] 设备数量：" << devices.size();
+        for (const QCameraDevice& device : devices) {
+            qDebug() << device.description() << device.id();
+        }
+     });
     const auto cameras = camera_control->listCamera();
     // 调用我的 json
     QStringList display_names;
@@ -256,7 +264,7 @@ void MainWindow::initRightWidget()
     // 图片筛选列表说心
     connect(normal_video_review, &NormalVideoReviewWindow::requestPictureList, video_control, &videoController::handPictureListRequest);
     // 刷新页面
-    connect(setting_page, &SettingWindow::refreshMonitorWindow, this, [this, camera_control, monitor]{
+    const auto refresh_monitor = [this, camera_control, monitor]{
         const auto cameras = camera_control->listCamera();
         QStringList display_names;
         QString fallback_video_path;
@@ -265,7 +273,9 @@ void MainWindow::initRightWidget()
         monitor->applyChannelDevices(devices);
         monitor->setFallbackVideoPath(fallback_video_path);
         monitor->setChannelDisplayNames(display_names);
-    });
+    };
+    connect(setting_page, &SettingWindow::refreshMonitorWindow, this, refresh_monitor);
+    connect(camera_control, &CameraController::cameraInputsChanged, this, refresh_monitor);
 }
 
 std::array<QCameraDevice, 4> MainWindow::assignChannelDevices(const QList<QCameraDevice> &cameras, const std::array<QByteArray, 4> &bindings)

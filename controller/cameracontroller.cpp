@@ -4,7 +4,8 @@
 CameraController::CameraController(QObject *parent)
     : QObject{parent}
 {
-
+    auto* device_model = new CameraDeviceModel(this);
+    connect(device_model, &CameraDeviceModel::cameraInputsChanged, this, &CameraController::cameraInputsChanged);
 }
 
 QList<QCameraDevice> CameraController::listCamera() const
