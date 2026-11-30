@@ -14,6 +14,7 @@
 #include <array>
 #include <QEvent>
 #include <QMouseEvent>
+#include <QFileInfo>
 
 class MonitorMainWindow : public QWidget
 {
@@ -30,6 +31,7 @@ public:
     void applyChannelDevices(const std::array<QCameraDevice, 4>& devices);
     void setChannelDisplayNames(const QStringList& display_names);
     void selectChannel(int index);
+    void setFallbackVideoPath(const QString& path);
 
 
 private:

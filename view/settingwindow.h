@@ -31,6 +31,7 @@
 #include <QStandardPaths>
 #include <QIODevice>
 #include <QByteArray>
+#include <QFileDialog>
 
 class SettingWindow : public QWidget
 {
@@ -44,11 +45,13 @@ public:
     QWidget* initButtonWidget();
     void restoreChannelBindings(const std::array<QByteArray, 4>& bindings, const QStringList& display_names);
     std::array<QLineEdit*, 4> channel_name_edits{};
+    void setFallbackVideoPath(const QString& path);
 
 private:
     TopAndUnder top_and_under;
     std::array<QComboBox*, 4> channel_boxs{};
     bool saveChannelConfig(const QJsonObject& channels);
+    QLineEdit* fallback_video_edit = nullptr;
 
 signals:
     void refreshMonitorWindow(bool refresh);

@@ -195,7 +195,8 @@ void MainWindow::initRightWidget()
     const auto cameras = camera_control->listCamera();
     // 调用我的 json
     QStringList display_names;
-    const auto channel_bindings = loadChannelBindings(display_names);
+    QString fallback_video_path;
+    const auto channel_bindings = loadChannelBindings(display_names, fallback_video_path);
     const auto channel_device = assignChannelDevices(cameras, channel_bindings);
     for(int index = 0; index < 4; ++index){
         const QString key = QStringLiteral("CH_0%1").arg(index + 1);
@@ -209,6 +210,8 @@ void MainWindow::initRightWidget()
     auto* monitor = new MonitorMainWindow(channel_device, right_stack);
     auto* setting_page = new SettingWindow(cameras, right_stack);
     setting_page->restoreChannelBindings(channel_bindings, display_names);
+    setting_page->setFallbackVideoPath(fallback_video_path);
+    monitor->setFallbackVideoPath(fallback_video_path);
     monitor->setChannelDisplayNames(display_names);
     right_stack->addWidget(monitor);    // 0
     right_stack->addWidget(normal_video_review);  // 1
@@ -256,9 +259,11 @@ void MainWindow::initRightWidget()
     connect(setting_page, &SettingWindow::refreshMonitorWindow, this, [this, camera_control, monitor]{
         const auto cameras = camera_control->listCamera();
         QStringList display_names;
-        const auto bindings = loadChannelBindings(display_names);
+        QString fallback_video_path;
+        const auto bindings = loadChannelBindings(display_names, fallback_video_path);
         const auto devices = assignChannelDevices(cameras, bindings);
         monitor->applyChannelDevices(devices);
+        monitor->setFallbackVideoPath(fallback_video_path);
         monitor->setChannelDisplayNames(display_names);
     });
 }
@@ -305,9 +310,10 @@ std::array<QCameraDevice, 4> MainWindow::assignChannelDevices(const QList<QCamer
     return assigned;
 }
 
-std::array<QByteArray, 4> MainWindow::loadChannelBindings(QStringList& display_names)
+std::array<QByteArray, 4> MainWindow::loadChannelBindings(QStringList& display_names, QString& fallback_video_path)
 {
     std::array<QByteArray, 4> bindings{};
+    fallback_video_path.clear();
     display_names.clear();
     // 先获取地址和 name
     const QString config_dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
@@ -333,6 +339,7 @@ std::array<QByteArray, 4> MainWindow::loadChannelBindings(QStringList& display_n
     }
     const QJsonObject channels =  document.object();
     const QJsonObject names = channels.value("displayNames").toObject();
+    fallback_video_path = channels.value(QStringLiteral("fallbackVideoPath")).toString();
     for(int index = 0; index < 4; ++index){
         const QString key = QStringLiteral("CH_0%1").arg(index + 1);
         const QString stored_id = channels.value(key).toString();

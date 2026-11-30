@@ -20,7 +20,7 @@ public:
     void initLeftWidget();
     void setActiveNavigate(int page_id);
     void initRightWidget();
-    std::array<QByteArray, 4> loadChannelBindings(QStringList& display_names);
+    std::array<QByteArray, 4> loadChannelBindings(QStringList& display_names, QString& fallback_video_path);
     std::array<QCameraDevice, 4> assignChannelDevices(const QList<QCameraDevice>& cameras, const std::array<QByteArray, 4>& bindings);
 
 private:

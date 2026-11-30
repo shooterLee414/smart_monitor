@@ -34,6 +34,31 @@ QWidget *SettingWindow::initStorageWidget()
     interval->setValue(30);
     interval->setFixedWidth(120);
     storage_layout->addWidget(interval, 0, Qt::AlignLeft);
+    // 空位通道补充视频
+    storage_layout->addWidget(new QLabel("空通道补位视频", panel));
+    auto* video_layout = new QHBoxLayout;
+    fallback_video_edit = new QLineEdit(panel);
+    fallback_video_edit->setReadOnly(true);
+    fallback_video_edit->setPlaceholderText("请选择本地视频");
+
+    auto* browse_video = new QPushButton("浏览", panel);
+    auto* clear_video = new QPushButton("清除", panel);
+
+    video_layout->addWidget(fallback_video_edit, 1);
+    video_layout->addWidget(browse_video);
+    video_layout->addWidget(clear_video);
+    storage_layout->addLayout(video_layout);
+
+    connect(browse_video, &QPushButton::clicked, this, [this]{
+        const QString path = QFileDialog::getOpenFileName(
+            this, "选择空通道补位视频", QString(),
+            "视频文件 (*.mp4 *.mov *.m4v);;所有文件 (*)");
+
+        if (!path.isEmpty()){
+            fallback_video_edit->setText(path);
+        }
+    });
+    connect(clear_video, &QPushButton::clicked, fallback_video_edit, &QLineEdit::clear);
     return panel;
 }
 
@@ -151,6 +176,7 @@ QWidget *SettingWindow::initButtonWidget()
             // 调用实际保存函数，想用 emit 发送信号的形式
             // 开始进行保存
             channels.insert(QStringLiteral("displayNames"), display_names);
+            channels.insert(QStringLiteral("fallbackVideoPath"), fallback_video_edit->text());
             // 重写保存配置函数，换一个位置
             if (!saveChannelConfig(channels)) {
                 return;
@@ -176,6 +202,11 @@ QWidget *SettingWindow::initButtonWidget()
         }
     });
     return button_panel;
+}
+
+void SettingWindow::setFallbackVideoPath(const QString &path)
+{
+    fallback_video_edit->setText(path);
 }
 
 bool SettingWindow::saveChannelConfig(const QJsonObject &channels)
@@ -227,4 +258,5 @@ void SettingWindow::restoreChannelBindings(const std::array<QByteArray, 4> &bind
         }
         box->setCurrentIndex(option_index);
     }
+    fallback_video_edit->clear();
 }

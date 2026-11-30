@@ -16,6 +16,7 @@ CameraPreview::CameraPreview(QWidget *parent)
 
 void CameraPreview::startCamera(const QCameraDevice& device)
 {
+    stopLocalVideo();
     // 创建并绑定信号
     if (!worker) {
         worker = new CameraWorker(this);
@@ -96,5 +97,31 @@ void CameraPreview::setSelected(bool selected)
         preview_label->setStyleSheet(QStringLiteral("border: 1px solid #73BCEB;"));
     }else{
         preview_label->setStyleSheet(QString());
+    }
+}
+
+void CameraPreview::playLocalVideo(const QUrl &source)
+{
+    if(!local_player){
+        local_player = new QMediaPlayer(this);
+        auto* sink = new QVideoSink(local_player);
+        local_player->setVideoSink(sink);
+        connect(sink, &QVideoSink::videoFrameChanged, this, [this](const QVideoFrame& frame){
+            const QImage image = frame.toImage();
+            if (!image.isNull()) {
+                showFrame(image);
+                emit localVideoFrameReady(image);
+            }
+        });
+    }
+    local_player->setSource(source);
+    local_player->setLoops(QMediaPlayer::Infinite);
+    local_player->play();
+}
+
+void CameraPreview::stopLocalVideo()
+{
+    if(local_player){
+        local_player->stop();
     }
 }

@@ -209,6 +209,11 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
                 emit singleFrameCapture(frame);
             }
         });
+        connect(preview, &CameraPreview::localVideoFrameReady, this, [this, index](const QImage& image) {
+            if (bottom_stack->currentIndex() == 1 && index == select_channel) {
+                single_preview->showFrame(image);
+            }
+        });
 
         const QCameraDevice& device = channel_devices[index];
         if (device.isNull()) {
@@ -305,6 +310,30 @@ void MonitorMainWindow::selectChannel(int index)
         row->style()->polish(row);
         row->update();
         channel_previews[i]->setSelected(i == select_channel);
+    }
+}
+
+void MonitorMainWindow::setFallbackVideoPath(const QString &path)
+{
+    const QFileInfo video_file(path);
+    for(int index = 0; index < 4; ++index){
+        if(!current_devices[index].isNull()){
+            continue;
+        }
+        CameraPreview* preview = channel_previews[index];
+        if(video_file.isFile()){
+            preview->playLocalVideo(QUrl::fromLocalFile(video_file.absoluteFilePath()));
+        }else{
+            preview->stopLocalVideo();
+            if(path.isEmpty()){
+                preview->showStatus(QStringLiteral("未分配"));
+            }else{
+                preview->showStatus(QStringLiteral("补位视频文件不存早"));
+            }
+        }
+    }
+    if (!video_file.isFile() && current_devices[select_channel].isNull()) {
+        single_preview->showStatus(QStringLiteral("未分配"));
     }
 }
 
