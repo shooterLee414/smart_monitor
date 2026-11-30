@@ -17,6 +17,10 @@
 #include "loginwindow.h"
 #include <QMessageBox>
 #include "controller/videocontroller.h"
+#include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStandardPaths>
 
 MainWindow::MainWindow(QWidget *parent)
     : QWidget{parent}
@@ -238,4 +242,38 @@ void MainWindow::initRightWidget()
     motion_control->loadChannels();
     // 图片筛选列表说心
     connect(normal_video_review, &NormalVideoReviewWindow::requestPictureList, video_control, &videoController::handPictureListRequest);
+}
+
+std::array<QByteArray, 4> MainWindow::loadChannelBindings()
+{
+    std::array<QByteArray, 4> bindings{};
+    // 先获取地址和 name
+    const QString config_dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    if(config_dir.isEmpty()){
+        return bindings;
+    }
+    const QString file_path = QDir(config_dir).filePath("channels.json");
+    // 进行绑定和查询
+    QFile file(file_path);
+    if(!file.exists()){
+        return{};
+    }
+    if(!file.open(QIODevice::ReadOnly)){
+        qDebug() << "无法读取通道配置" << file_path << file.errorString();
+        return{};
+    }
+    // 排错
+    QJsonParseError error;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
+    if(error.error != QJsonParseError::NoError || !document.isObject()){
+        qDebug() << "通道配置不是有效的 JSON 对象" << file_path;
+        return {};
+    }
+    const QJsonObject channels =  document.object();
+    for(int index = 0; index < 4; ++index){
+        const QString key = QStringLiteral("CH_0%1").arg(index + 1);
+        const QString stored_id = channels.value(key).toString();
+        bindings[index] = QByteArray::fromBase64(stored_id.toLatin1());
+    }
+    return bindings;
 }

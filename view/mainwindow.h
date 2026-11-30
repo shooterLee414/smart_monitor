@@ -7,6 +7,7 @@
 #include "monitormainwindow.h"
 #include "normalvideoreviewwindow.h"
 #include "controller/logincontroller.h"
+#include <array>
 
 class MainWindow : public QWidget
 {
@@ -16,6 +17,7 @@ public:
     void initLeftWidget();
     void setActiveNavigate(int page_id);
     void initRightWidget();
+    std::array<QByteArray, 4> loadChannelBindings();
 
 private:
     QWidget* left_widget = nullptr;
