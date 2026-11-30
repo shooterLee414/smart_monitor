@@ -14,12 +14,12 @@
 #include <QMessageBox>
 
 
-MonitorMainWindow::MonitorMainWindow(QWidget *parent)
+MonitorMainWindow::MonitorMainWindow(const QStringList& camera_names, QWidget *parent)
     : QWidget{parent}
 {
     bottom_stack = new QStackedLayout;
-    bottom_stack->addWidget(initBottomQuadWidget());    // index: 0, 四通道
-    bottom_stack->addWidget(initBottomSingleWidget());  // index: 1, 单通道
+    bottom_stack->addWidget(initBottomQuadWidget(camera_names));    // index: 0, 四通道
+    bottom_stack->addWidget(initBottomSingleWidget(camera_names));  // index: 1, 单通道
     bottom_stack->setCurrentIndex(0);
 
     QVBoxLayout* page_layout = new QVBoxLayout(this);
@@ -32,7 +32,7 @@ MonitorMainWindow::MonitorMainWindow(QWidget *parent)
     initFloatingCaptureButton();
 }
 
-QWidget* MonitorMainWindow::initBottomSingleWidget()
+QWidget* MonitorMainWindow::initBottomSingleWidget(const QStringList& camera_names)
 {
     bottom_widget = new QWidget(this);
     QVBoxLayout* bottom_layout = new QVBoxLayout(bottom_widget);
@@ -58,15 +58,19 @@ QWidget* MonitorMainWindow::initBottomSingleWidget()
     channel_layout->setSpacing(6);
     // 设置 horizontal 标题栏
     // 通道 + 在线监控数
+    // mock 数据
     auto* header_layout = new QHBoxLayout;
     header_layout->addWidget(new QLabel("通道", channel_panel));
     header_layout->addStretch();
-    header_layout->addWidget(new QLabel("1/1 在线", channel_panel));
+    const QString name = camera_names.value(0, QStringLiteral("未分配"));
+    const QString channel = QStringLiteral("CH_01");
+    const bool has_camera = !camera_names.isEmpty();
+    header_layout->addWidget(new QLabel(has_camera ? "1/1 在线" : "0/1在线", channel_panel));
     // 将 header 放入到 channel 布局中
     channel_layout->addLayout(header_layout);
     // 加入父布局
     monitor_row->addWidget(channel_panel);
-    channel_layout->addWidget(drawChannelRow(channel_panel, "iphone", "CH_01", true, true));
+    channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, true));
     channel_layout->addStretch(1);
     // 刻画单通道和四通道
     auto* mode_layout = new QHBoxLayout;
@@ -118,7 +122,7 @@ void MonitorMainWindow::initFloatingCaptureButton()
     connect(bottom_stack, &QStackedLayout::currentChanged, capture_button, &QWidget::raise);
 }
 
-QWidget* MonitorMainWindow::initBottomQuadWidget()
+QWidget* MonitorMainWindow::initBottomQuadWidget(const QStringList& camera_names)
 {
     bottom_widget = new QWidget(this);
     QVBoxLayout* bottom_layout = new QVBoxLayout(bottom_widget);
@@ -144,18 +148,28 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
     channel_layout->setSpacing(6);
     // 设置 horizontal 标题栏
     // 通道 + 在线监控数
+    // mock 数据
     auto* header_layout = new QHBoxLayout;
     header_layout->addWidget(new QLabel("通道", channel_panel));
     header_layout->addStretch();
-    header_layout->addWidget(new QLabel("2/4 在线", channel_panel));
     // 将 header 放入到 channel 布局中
     channel_layout->addLayout(header_layout);
     // 加入父布局
     monitor_row->addWidget(channel_panel);
-    channel_layout->addWidget(drawChannelRow(channel_panel, "iphone", "CH_01", true, true));
-    channel_layout->addWidget(drawChannelRow(channel_panel, "iphone", "CH_02", true, false));
-    channel_layout->addWidget(drawChannelRow(channel_panel, "NULL", "CH_03", false, false));
-    channel_layout->addWidget(drawChannelRow(channel_panel, "NULL", "CH_04", false, false));
+    int number = 0;
+    count = new QLabel(channel_panel);
+    for(int index = 0; index < 4; ++index){
+        // 获取 name 和对应通道
+        const QString name = camera_names.value(index, QStringLiteral("未分配"));
+        const QString channel = QStringLiteral("CH_0%1").arg(index + 1);
+        // 填入
+        header_layout->addWidget(count);
+        channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, index < camera_names.size(), index == 0));
+        if(index < camera_names.size()){
+            number++;
+        }
+    }
+    count->setText(QStringLiteral("%1/4 已识别").arg(number));
     channel_layout->addStretch(1);
     // 刻画单通道和四通道
     auto* mode_layout = new QHBoxLayout;

@@ -9,16 +9,15 @@
 #include "camerapreview.h"
 #include <QCheckBox>
 #include "topandunder.h"
-
-
+#include <QStringList>
 
 class MonitorMainWindow : public QWidget
 {
     Q_OBJECT
 public:
-    explicit MonitorMainWindow(QWidget *parent = nullptr);
-    QWidget* initBottomQuadWidget();
-    QWidget* initBottomSingleWidget();
+    explicit MonitorMainWindow(const QStringList& camera_names, QWidget *parent = nullptr);
+    QWidget* initBottomQuadWidget(const QStringList& camera_names);
+    QWidget* initBottomSingleWidget(const QStringList& camera_names);
     void initButtonWidget(QVBoxLayout *channel_layout);
     void initFloatingCaptureButton();
     QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected);
@@ -33,6 +32,7 @@ private:
     CameraPreview* single_preview = nullptr;
     QCheckBox* motion_check_box;
     TopAndUnder top_and_under;
+    QLabel* count = nullptr;
 
 signals:
     void detectionRequested(bool enabled);

@@ -187,15 +187,15 @@ void MainWindow::initRightWidget()
     auto* motion_control = new videoController(moving_video_review, true);
 
     // 把监控页单独放出来
-    auto* monitor = new MonitorMainWindow(right_stack);
+    // 这里的话先去获取摄像头的队列
     auto* camera_control = new CameraController(this);
-    // 列出我的摄像头
-    auto const cameras = camera_control->listCamera();
-    qDebug() << "摄像头数量" << cameras.size();
-    for(const QCameraDevice &camera : cameras){
-        qDebug() << "[摄像头枚举] 名称：" << camera.description()
-                 << "设备 ID：" << camera.id();
+    const auto cameras = camera_control->listCamera();
+    // 得到之后获取 name
+    QStringList camera_names;
+    for(const QCameraDevice& camera : cameras){
+        camera_names.append(camera.description());
     }
+    auto* monitor = new MonitorMainWindow(camera_names, right_stack);
     right_stack->addWidget(monitor);    // 0
     right_stack->addWidget(normal_video_review);  // 1
     right_stack->addWidget(moving_video_review); //2
