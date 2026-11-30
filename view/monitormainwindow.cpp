@@ -71,7 +71,7 @@ QWidget* MonitorMainWindow::initBottomSingleWidget(const std::array<QCameraDevic
     channel_layout->addLayout(header_layout);
     // 加入父布局
     monitor_row->addWidget(channel_panel);
-    channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, true, single_name_label));
+    channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, index == 0, single_name_label));
     channel_layout->addStretch(1);
     // 刻画单通道和四通道
     auto* mode_layout = new QHBoxLayout;
@@ -166,7 +166,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
         // 填入
         header_layout->addWidget(count);
         const bool has_camera = !channel_devices[index].isNull();
-        channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, true, quad_name_labels[index]));
+        channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, index == 0, quad_name_labels[index]));
         if(has_camera){
             number++;
         }

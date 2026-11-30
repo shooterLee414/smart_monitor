@@ -1,4 +1,5 @@
 #include "settingwindow.h"
+#include <QSet>
 
 SettingWindow::SettingWindow(const QList<QCameraDevice>& cameras, QWidget *parent)
     : QWidget{parent}
@@ -126,12 +127,19 @@ QWidget *SettingWindow::initButtonWidget()
             QJsonObject channels;
             // 当然也包括备注
             QJsonObject display_names;
+            // 用于查重
+            QSet<QByteArray> used_ids;
             for(int index = 0; index < 4; ++index){
                 QComboBox* box = channel_boxs[index];
                 const QByteArray device_id = box->currentData().toByteArray();
                 // 开始准备写入 Json
                 if(!device_id.isEmpty()){
                     // 写入 Json，按照通道来进行传递
+                    if(used_ids.contains(device_id)){
+                        QMessageBox::warning(this, QStringLiteral("设备重复"), QStringLiteral("同一台摄像头只能绑定到一个通道，请重新选择"));
+                        return;
+                    }
+                    used_ids.insert(device_id);
                     channels.insert(QStringLiteral("CH_0%1").arg(index + 1), QString::fromLatin1(device_id.toBase64()));
                 }
                 const QString name = channel_name_edits[index]->text().trimmed();
