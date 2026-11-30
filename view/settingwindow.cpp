@@ -172,3 +172,22 @@ QWidget *SettingWindow::initButtonWidget()
     });
     return button_panel;
 }
+
+void SettingWindow::restoreChannelBindings(const std::array<QByteArray, 4> &bindings)
+{
+    for(int index = 0; index < 4; ++index){
+        QComboBox* box = channel_boxs[index];
+        const QByteArray& device_id = bindings[index];
+        if(device_id.isEmpty()){
+            box->setCurrentIndex(0);
+            continue;
+        }
+        // 选项
+        int option_index = box->findData(device_id);
+        if(option_index == -1){
+            box->addItem(QStringLiteral("已绑定设备（未连接）"), device_id);
+            option_index = box->count()-1;
+        }
+        box->setCurrentIndex(option_index);
+    }
+}

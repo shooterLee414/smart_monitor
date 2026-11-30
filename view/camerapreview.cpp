@@ -56,13 +56,11 @@ void CameraPreview::updatePreview()
 
     const QSize image_area = preview_label->contentsRect().size();
     if (!latest_frame.isNull() && !image_area.isEmpty()) {
-        const QImage expanded = latest_frame.scaled(
-            image_area, Qt::KeepAspectRatioByExpanding);
+        const QImage expanded = latest_frame.scaled(image_area, Qt::KeepAspectRatioByExpanding);
 
         const int left = (expanded.width() - image_area.width()) / 2;
         const int top = (expanded.height() - image_area.height()) / 2;
-        const QImage cropped = expanded.copy(
-            left, top, image_area.width(), image_area.height());
+        const QImage cropped = expanded.copy(left, top, image_area.width(), image_area.height());
 
         preview_label->setPixmap(QPixmap::fromImage(cropped));
     }

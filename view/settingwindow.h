@@ -30,6 +30,7 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QIODevice>
+#include <QByteArray>
 
 class SettingWindow : public QWidget
 {
@@ -41,6 +42,7 @@ public:
     QWidget* initChannelWidget(const QList<QCameraDevice>& cameras);
     QWidget* createChannelRow(int channel_index, const QString& channel_id, const QString& display_name, const QList<QCameraDevice>& camera);
     QWidget* initButtonWidget();
+    void restoreChannelBindings(const std::array<QByteArray, 4>& bindings);
 
 private:
     TopAndUnder top_and_under;
