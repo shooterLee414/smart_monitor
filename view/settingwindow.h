@@ -4,20 +4,47 @@
 #include <QWidget>
 #include <QString>
 #include "topandunder.h"
+#include <QCameraDevice>
+#include <QList>
+#include <QComboBox>
+#include <QGridLayout>
+#include <QHBoxLayout>
+#include <QIcon>
+#include <QLabel>
+#include <QVBoxLayout>
+#include <QDateTime>
+#include <QTimer>
+#include <QLocale>
+#include <QFrame>
+#include <QPushButton>
+#include <QApplication>
+#include <QStorageInfo>
+#include <QLineEdit>
+#include <QSpinBox>
+#include <QMessageBox>
+#include <QJsonObject>
+#include <QJsonDocument>
+#include <QDebug>
+#include <array>
+#include <QDir>
+#include <QSaveFile>
+#include <QStandardPaths>
+#include <QIODevice>
 
 class SettingWindow : public QWidget
 {
     Q_OBJECT
 public:
-    explicit SettingWindow(QWidget *parent = nullptr);
+    explicit SettingWindow(const QList<QCameraDevice>& cameras, QWidget *parent = nullptr);
     QWidget* initStorageWidget();
     QWidget* CreateDirectoryRow(const QString& title, const QString& example_path);
-    QWidget* initChannelWidget();
-    QWidget* createChannelRow(const QString& channel_id, const QString& display_name, const QString& device_name);
+    QWidget* initChannelWidget(const QList<QCameraDevice>& cameras);
+    QWidget* createChannelRow(int channel_index, const QString& channel_id, const QString& display_name, const QList<QCameraDevice>& camera);
     QWidget* initButtonWidget();
 
 private:
     TopAndUnder top_and_under;
+    std::array<QComboBox*, 4> channel_boxs{};
 
 signals:
 };

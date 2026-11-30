@@ -1,22 +1,6 @@
 #include "settingwindow.h"
-#include <QComboBox>
-#include <QGridLayout>
-#include <QHBoxLayout>
-#include <QIcon>
-#include <QLabel>
-#include <QVBoxLayout>
-#include <QDateTime>
-#include <QTimer>
-#include <QLocale>
-#include <QFrame>
-#include <QPushButton>
-#include <QApplication>
-#include <QStorageInfo>
-#include <QLineEdit>
-#include <QSpinBox>
-#include <QMessageBox>
 
-SettingWindow::SettingWindow(QWidget *parent)
+SettingWindow::SettingWindow(const QList<QCameraDevice>& cameras, QWidget *parent)
     : QWidget{parent}
 {
     auto* page_layout = new QVBoxLayout(this);
@@ -24,7 +8,7 @@ SettingWindow::SettingWindow(QWidget *parent)
     page_layout->setSpacing(8);
     page_layout->addWidget(top_and_under.initTopWidget("设置"));
     page_layout->addWidget(initStorageWidget(), 1);
-    page_layout->addWidget(initChannelWidget(), 1);
+    page_layout->addWidget(initChannelWidget(cameras), 1);
     page_layout->addWidget(initButtonWidget());
     page_layout->addWidget(top_and_under.initUnderWidget());
 }
@@ -71,7 +55,7 @@ QWidget *SettingWindow::CreateDirectoryRow(const QString &title, const QString &
     return row;
 }
 
-QWidget *SettingWindow::initChannelWidget()
+QWidget *SettingWindow::initChannelWidget(const QList<QCameraDevice>& cameras)
 {
     auto* panel = new QFrame(this);
     panel->setObjectName("channelSettingsPanel");
@@ -84,15 +68,15 @@ QWidget *SettingWindow::initChannelWidget()
     title->setObjectName("sectionTitle");
     channel_layout->addWidget(title);
     // mock
-    channel_layout->addWidget(createChannelRow("CH 01", "大厅入口", "USB Camera A"));
-    channel_layout->addWidget(createChannelRow("CH 02", "地下车库", "USB Camera B"));
-    channel_layout->addWidget(createChannelRow("CH 03", "仓库通道", "USB Camera C"));
-    channel_layout->addWidget(createChannelRow("CH 04", "园区围栏", "未绑定"));
+    channel_layout->addWidget(createChannelRow(0, "CH 01", "请输入", cameras));
+    channel_layout->addWidget(createChannelRow(1, "CH 02", "请输入", cameras));
+    channel_layout->addWidget(createChannelRow(2, "CH 03", "请输入", cameras));
+    channel_layout->addWidget(createChannelRow(3, "CH 04", "请输入", cameras));
 
     return panel;
 }
 
-QWidget *SettingWindow::createChannelRow(const QString &channel_id, const QString &display_name, const QString &device_name)
+QWidget *SettingWindow::createChannelRow(int channel_index, const QString &channel_id, const QString &display_name, const QList<QCameraDevice>& cameras)
 {
     auto* row = new QWidget;
     auto* grid = new QGridLayout(row);
@@ -108,13 +92,11 @@ QWidget *SettingWindow::createChannelRow(const QString &channel_id, const QStrin
     grid->addWidget(name_edit, 1, 1);
     // 设备容器
     auto* device_box = new QComboBox(row);
-    device_box->addItems({
-        "未绑定",
-        "USB Camera A",
-        "USB Camera B",
-        "USB Camera C"
-    });
-    device_box->setCurrentText(device_name);
+    device_box->addItem(QStringLiteral("自动分配"));
+    channel_boxs[channel_index] = device_box;
+    for(const QCameraDevice& camera : cameras){
+        device_box->addItem(camera.description(), camera.id());
+    }
     grid->addWidget(device_box, 1, 2);
     grid->setColumnStretch(1, 1);
     grid->setColumnStretch(2, 1);
@@ -137,15 +119,57 @@ QWidget *SettingWindow::initButtonWidget()
     connect(save, &QPushButton::clicked, this, [this]{
         const auto answer = QMessageBox::question(this, "确认保存", "要保存本次修改的配置吗?", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         if(answer == QMessageBox::Yes){
+            // 存下当前的配置内容
+            QJsonObject channels;
+            for(int index = 0; index < 4; ++index){
+                QComboBox* box = channel_boxs[index];
+                const QByteArray device_id = box->currentData().toByteArray();
+                // 开始准备写入 Json
+                if(!device_id.isEmpty()){
+                    // 写入 Json，按照通道来进行传递
+                    channels.insert(QStringLiteral("CH_0%1").arg(index + 1), QString::fromLatin1(device_id.toBase64()));
+                }
+            }
+            // 转换成 Json
+            qDebug().noquote() << QJsonDocument(channels).toJson();
             // 调用实际保存函数，想用 emit 发送信号的形式
-            QMessageBox::information(this, "演示", "保存成功");
+            // 开始进行保存
+            const QByteArray json = QJsonDocument(channels).toJson();
+            // 若是第一次保存，配置目录可能不存在
+            const QString config_dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+            if(config_dir.isEmpty() || !QDir().mkpath(config_dir)){
+                QMessageBox::warning(this, "保存失败", "无法创建此配置目录");
+                return;
+            }
+            // 可以准备打开
+            const QString file_path = QDir(config_dir).filePath("channels.json");
+            QSaveFile file(file_path);
+            // 判断是否可以打开
+            if(!file.open(QIODevice::WriteOnly)){
+                QMessageBox::warning(this, "无法打开配置文件", file.errorString());
+                return;
+            }
+            // 判断写入是否可行
+            if(file.write(json) != json.size()){
+                QMessageBox::warning(this, "无法写入配置文件", file.errorString());
+                return;
+            }
+            // 无法替换配置文件
+            if(!file.commit()){
+                QMessageBox::warning(this, "无法替换配置文件", file.errorString());
+                return;
+            }
+            qDebug().noquote() << "配置已保存到: " << file_path;
+            QMessageBox::information(this, "保存设置", "通道配置已保存");
         }
     });
     connect(clear, &QPushButton::clicked, this, [this]{
         const auto answer = QMessageBox::question(this, "确认保存", "要清除所有配置吗?", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         if(answer == QMessageBox::Yes){
+            // 先把原来的配置全部还原
+
             // 调用实际保存函数，想用 emit 发送信号的形式
-            QMessageBox::information(this, "演示", "清楚成功");
+            QMessageBox::information(this, "演示", "清除成功");
         }
     });
     return button_panel;

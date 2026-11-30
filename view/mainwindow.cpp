@@ -200,7 +200,7 @@ void MainWindow::initRightWidget()
     right_stack->addWidget(normal_video_review);  // 1
     right_stack->addWidget(moving_video_review); //2
     right_stack->addWidget(new LogReviewWindow(right_stack)); //3
-    right_stack->addWidget(new SettingWindow(right_stack)); //4
+    right_stack->addWidget(new SettingWindow(cameras, right_stack)); //4
 
     connect(monitor, &MonitorMainWindow::detectionRequested, camera_control, &CameraController::setDetectionEnabled);
     connect(monitor, &MonitorMainWindow::singleFrameCapture, camera_control, &CameraController::processFrame);
