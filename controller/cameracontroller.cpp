@@ -1,8 +1,16 @@
 #include "cameracontroller.h"
+#include "model/cameradevicemodel.h"
 
 CameraController::CameraController(QObject *parent)
     : QObject{parent}
-{}
+{
+
+}
+
+QList<QCameraDevice> CameraController::listCamera() const
+{
+    return CameraDeviceModel::listCameras();
+}
 
 void CameraController::setDetectionEnabled(bool enabled)
 {

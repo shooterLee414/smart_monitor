@@ -6,12 +6,15 @@
 #include <QDebug>
 #include <opencv2/core/mat.hpp>
 #include "yolo_demo_test/yolodemo.h"
+#include <QCameraDevice>
+#include <QList>
 
 class CameraController : public QObject
 {
     Q_OBJECT
 public:
     explicit CameraController(QObject *parent = nullptr);
+    QList<QCameraDevice> listCamera() const;
 
 public slots:
     void setDetectionEnabled(bool enabled);
@@ -19,6 +22,7 @@ public slots:
 
 signals:
     void previewFrameReady(const QImage& image);
+    void listCamera(QList<QCameraDevice> list_camera);
 
 private:
     YoloDemo yolo;
