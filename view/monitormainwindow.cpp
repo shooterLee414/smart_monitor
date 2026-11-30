@@ -210,9 +210,17 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
             }
         });
         connect(preview, &CameraPreview::localVideoFrameReady, this, [this, index](const QImage& image) {
-            if (bottom_stack->currentIndex() == 1 && index == select_channel) {
-                single_preview->showFrame(image);
+            if (bottom_stack->currentIndex() != 1 || index != select_channel) {
+                return;
             }
+            if (!motion_check_box->isChecked()) {
+                single_preview->showFrame(image);
+                return;
+            }
+            QImage bgr_image = image.convertToFormat(QImage::Format_BGR888);
+            const cv::Mat frame(bgr_image.height(), bgr_image.width(), CV_8UC3, bgr_image.bits(), bgr_image.bytesPerLine());
+
+            emit singleFrameCapture(frame.clone());
         });
 
         const QCameraDevice& device = channel_devices[index];
