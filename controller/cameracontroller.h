@@ -8,6 +8,8 @@
 #include "yolo_demo_test/yolodemo.h"
 #include <QCameraDevice>
 #include <QList>
+#include <QElapsedTimer>
+#include <vector>
 
 class CameraController : public QObject
 {
@@ -29,6 +31,10 @@ private:
     YoloDemo yolo;
     bool model_ready = false;
     bool detection_enabled = false;
+    // 测试用
+    QElapsedTimer detection_timer;
+    std::vector<cv::Rect> last_boxes;
+
 };
 
 #endif // CAMERACONTROLLER_H

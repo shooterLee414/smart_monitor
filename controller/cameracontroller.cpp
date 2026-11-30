@@ -21,6 +21,10 @@ void CameraController::setDetectionEnabled(bool enabled)
         model_ready = yolo.loadModel("models/yolo26n.onnx");
     }
     detection_enabled = enabled && model_ready;
+    if(!detection_enabled){
+        detection_timer.invalidate();
+        last_boxes.clear();
+    }
 }
 
 void CameraController::processFrame(const cv::Mat &frame)
@@ -29,8 +33,12 @@ void CameraController::processFrame(const cv::Mat &frame)
 
     // 若开启检测，通过 YOLO 获取检测框并绘制在画面上
     if (detection_enabled) {
-        auto boxes = yolo.detectPersonBoxes(frame);
-        display = yolo.drawDetection(frame, boxes);
+        // 给他加上计时器
+        if(!detection_timer.isValid() || detection_timer.elapsed() >= 100){
+            detection_timer.start();
+            last_boxes = yolo.detectPersonBoxes(frame);
+        }
+        display = yolo.drawDetection(frame, last_boxes);
     }
 
     // 将 OpenCV 的 BGR 矩阵封装为 Qt 的 QImage
