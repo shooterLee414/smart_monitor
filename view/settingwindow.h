@@ -48,6 +48,7 @@ public:
 private:
     TopAndUnder top_and_under;
     std::array<QComboBox*, 4> channel_boxs{};
+    bool saveChannelConfig(const QJsonObject& channels);
 
 signals:
     void refreshMonitorWindow(bool refresh);

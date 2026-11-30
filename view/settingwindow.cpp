@@ -151,46 +151,62 @@ QWidget *SettingWindow::initButtonWidget()
             // 调用实际保存函数，想用 emit 发送信号的形式
             // 开始进行保存
             channels.insert(QStringLiteral("displayNames"), display_names);
-            const QByteArray json = QJsonDocument(channels).toJson();
-            // 若是第一次保存，配置目录可能不存在
-            const QString config_dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-            if(config_dir.isEmpty() || !QDir().mkpath(config_dir)){
-                QMessageBox::warning(this, "保存失败", "无法创建此配置目录");
+            // 重写保存配置函数，换一个位置
+            if (!saveChannelConfig(channels)) {
                 return;
             }
-            // 可以准备打开
-            const QString file_path = QDir(config_dir).filePath("channels.json");
-            QSaveFile file(file_path);
-            // 判断是否可以打开
-            if(!file.open(QIODevice::WriteOnly)){
-                QMessageBox::warning(this, "无法打开配置文件", file.errorString());
-                return;
-            }
-            // 判断写入是否可行
-            if(file.write(json) != json.size()){
-                QMessageBox::warning(this, "无法写入配置文件", file.errorString());
-                return;
-            }
-            // 无法替换配置文件
-            if(!file.commit()){
-                QMessageBox::warning(this, "无法替换配置文件", file.errorString());
-                return;
-            }
-            qDebug().noquote() << "配置已保存到: " << file_path;
             emit refreshMonitorWindow(true);
             QMessageBox::information(this, "保存设置", "通道配置已保存");
         }
     });
     connect(clear, &QPushButton::clicked, this, [this]{
-        const auto answer = QMessageBox::question(this, "确认保存", "要清除所有配置吗?", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+        const auto answer = QMessageBox::question(this, "确认清除", "要清空摄像头绑定和通道备注吗？", QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
         if(answer == QMessageBox::Yes){
             // 先把原来的配置全部还原
-
-            // 调用实际保存函数，想用 emit 发送信号的形式
-            QMessageBox::information(this, "演示", "清除成功");
+            QJsonObject empty_config;
+            if(!saveChannelConfig(empty_config)){
+                return;
+            }
+            std::array<QByteArray, 4> empty_bindings{};
+            QStringList empty_names;
+            restoreChannelBindings(empty_bindings, empty_names);
+            // 刷新
+            emit refreshMonitorWindow(true);
+            QMessageBox::information(this, "清空设置", "通道配置已清空");
         }
     });
     return button_panel;
+}
+
+bool SettingWindow::saveChannelConfig(const QJsonObject &channels)
+{
+    const QByteArray json = QJsonDocument(channels).toJson();
+    // 若是第一次保存，配置目录可能不存在
+    const QString config_dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    if(config_dir.isEmpty() || !QDir().mkpath(config_dir)){
+        QMessageBox::warning(this, "保存失败", "无法创建此配置目录");
+        return false;
+    }
+    // 可以准备打开
+    const QString file_path = QDir(config_dir).filePath("channels.json");
+    QSaveFile file(file_path);
+    // 判断是否可以打开
+    if(!file.open(QIODevice::WriteOnly)){
+        QMessageBox::warning(this, "无法打开配置文件", file.errorString());
+        return false;
+    }
+    // 判断写入是否可行
+    if(file.write(json) != json.size()){
+        QMessageBox::warning(this, "无法写入配置文件", file.errorString());
+        return false;
+    }
+    // 无法替换配置文件
+    if(!file.commit()){
+        QMessageBox::warning(this, "无法替换配置文件", file.errorString());
+        return false;
+    }
+    qDebug().noquote() << "配置已保存到: " << file_path;
+    return true;
 }
 
 void SettingWindow::restoreChannelBindings(const std::array<QByteArray, 4> &bindings, const QStringList& display_names)
