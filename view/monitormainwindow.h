@@ -41,6 +41,7 @@ private:
     std::array<QCameraDevice, 4> current_devices{};
     std::array<QLabel*, 4> quad_name_labels{};
     QLabel* single_name_label = nullptr;
+    int select_channel = 0;
 
 signals:
     void detectionRequested(bool enabled);

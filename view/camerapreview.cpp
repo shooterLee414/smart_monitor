@@ -8,6 +8,7 @@ CameraPreview::CameraPreview(QWidget *parent)
     : QWidget{parent}
 {
     preview_label = new QLabel("等待摄像头接入...", this);
+    preview_label->setAttribute(Qt::WA_TransparentForMouseEvents);
     preview_label->setObjectName("cameraPreviewScreen");
     preview_label->setAlignment(Qt::AlignCenter);
     updatePreview();
@@ -64,6 +65,16 @@ void CameraPreview::updatePreview()
 
         preview_label->setPixmap(QPixmap::fromImage(cropped));
     }
+}
+
+void CameraPreview::mousePressEvent(QMouseEvent *event)
+{
+    if(event->button() == Qt::LeftButton){
+        emit doubleClicked();
+        event->accept();
+        return;
+    }
+    QWidget::mousePressEvent(event);
 }
 
 void CameraPreview::showStatus(const QString& message)

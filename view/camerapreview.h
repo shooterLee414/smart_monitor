@@ -6,6 +6,7 @@
 #include <QLabel>
 #include <opencv2/core/mat.hpp>
 #include "model/cameraworker.h"
+#include <QMouseEvent>
 
 class CameraPreview : public QWidget
 {
@@ -26,8 +27,12 @@ private:
     QImage latest_frame;
     CameraWorker* worker = nullptr;
 
+protected:
+    void mousePressEvent(QMouseEvent* event) override;
+
 signals:
     void rawFrameCapture(const cv::Mat& frame);
+    void doubleClicked();
 };
 
 #endif // CAMERAPREVIEW_H

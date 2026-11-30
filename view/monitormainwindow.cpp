@@ -71,7 +71,7 @@ QWidget* MonitorMainWindow::initBottomSingleWidget(const std::array<QCameraDevic
     channel_layout->addLayout(header_layout);
     // 加入父布局
     monitor_row->addWidget(channel_panel);
-    channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, index == 0, single_name_label));
+    channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, true, single_name_label));
     channel_layout->addStretch(1);
     // 刻画单通道和四通道
     auto* mode_layout = new QHBoxLayout;
@@ -191,14 +191,14 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
     for (int index = 0; index < 4; ++index) {
         auto* preview = addCameraPreview(grid_layout, index / 2, index % 2);
         channel_previews[index] = preview;
-        // 单画面复用 CH_01 的帧，先把信号接好。
-        if (index == 0) {
-            connect(preview, &CameraPreview::rawFrameCapture, this, [this](const cv::Mat& frame){
-                if (bottom_stack->currentIndex() == 1) {
-                    emit singleFrameCapture(frame);
-                }
-            });
-        }
+        connect(preview, &CameraPreview::doubleClicked, this, [this, index]{
+            select_channel = index;
+        });
+        connect(preview, &CameraPreview::rawFrameCapture, this, [this, index](const cv::Mat& frame){
+            if(bottom_stack->currentIndex() == 1 && index == select_channel){
+                emit singleFrameCapture(frame);
+            }
+        });
 
         const QCameraDevice& device = channel_devices[index];
         if (device.isNull()) {
@@ -310,6 +310,12 @@ void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &
 void MonitorMainWindow::switch_to_channel1()
 {
     bottom_stack->setCurrentIndex(1);
+    single_name_label->setText(quad_name_labels[select_channel]->text());
+    if(current_devices[select_channel].isNull()){
+        single_preview->showStatus(QStringLiteral("未分配"));
+    }else{
+        single_preview->showStatus(QStringLiteral("等待摄像头画面..."));
+    }
     emit detectionRequested(false);
     motion_check_box->setChecked(false);
 }
