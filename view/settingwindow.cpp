@@ -88,7 +88,10 @@ QWidget *SettingWindow::createChannelRow(int channel_index, const QString &chann
     grid->addWidget(new QLabel("绑定设备", row), 0, 2);
     grid->addWidget(new QLabel(channel_id, row), 1, 0);
     // 设备名称
-    auto* name_edit = new QLineEdit(display_name, row);
+    // 填入的备注可以保存
+    auto* name_edit = new QLineEdit(row);
+    name_edit->setPlaceholderText(display_name);
+    channel_name_edits[channel_index] = name_edit;
     grid->addWidget(name_edit, 1, 1);
     // 设备容器
     auto* device_box = new QComboBox(row);
@@ -121,6 +124,8 @@ QWidget *SettingWindow::initButtonWidget()
         if(answer == QMessageBox::Yes){
             // 存下当前的配置内容
             QJsonObject channels;
+            // 当然也包括备注
+            QJsonObject display_names;
             for(int index = 0; index < 4; ++index){
                 QComboBox* box = channel_boxs[index];
                 const QByteArray device_id = box->currentData().toByteArray();
@@ -129,9 +134,15 @@ QWidget *SettingWindow::initButtonWidget()
                     // 写入 Json，按照通道来进行传递
                     channels.insert(QStringLiteral("CH_0%1").arg(index + 1), QString::fromLatin1(device_id.toBase64()));
                 }
+                const QString name = channel_name_edits[index]->text().trimmed();
+                if(!name.isEmpty()){
+                    const QString key = QStringLiteral("CH_0%1").arg(index+1);
+                    display_names.insert(key, name);
+                }
             }
             // 调用实际保存函数，想用 emit 发送信号的形式
             // 开始进行保存
+            channels.insert(QStringLiteral("displayNames"), display_names);
             const QByteArray json = QJsonDocument(channels).toJson();
             // 若是第一次保存，配置目录可能不存在
             const QString config_dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
@@ -174,9 +185,10 @@ QWidget *SettingWindow::initButtonWidget()
     return button_panel;
 }
 
-void SettingWindow::restoreChannelBindings(const std::array<QByteArray, 4> &bindings)
+void SettingWindow::restoreChannelBindings(const std::array<QByteArray, 4> &bindings, const QStringList& display_names)
 {
     for(int index = 0; index < 4; ++index){
+        channel_name_edits[index]->setText(display_names.value(index));
         QComboBox* box = channel_boxs[index];
         const QByteArray& device_id = bindings[index];
         if(device_id.isEmpty()){

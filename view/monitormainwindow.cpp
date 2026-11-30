@@ -71,7 +71,7 @@ QWidget* MonitorMainWindow::initBottomSingleWidget(const std::array<QCameraDevic
     channel_layout->addLayout(header_layout);
     // 加入父布局
     monitor_row->addWidget(channel_panel);
-    channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, true));
+    channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, true, single_name_label));
     channel_layout->addStretch(1);
     // 刻画单通道和四通道
     auto* mode_layout = new QHBoxLayout;
@@ -166,7 +166,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
         // 填入
         header_layout->addWidget(count);
         const bool has_camera = !channel_devices[index].isNull();
-        channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, index == 0));
+        channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, true, quad_name_labels[index]));
         if(has_camera){
             number++;
         }
@@ -218,7 +218,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
     return bottom_widget;
 }
 
-QFrame* MonitorMainWindow::drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected)
+QFrame* MonitorMainWindow::drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected, QLabel*& name_label)
 {
     auto* channel_row = new QFrame(channel_panel);
 
@@ -235,7 +235,10 @@ QFrame* MonitorMainWindow::drawChannelRow(QWidget* channel_panel, const QString&
 
     auto* text_layout = new QVBoxLayout;
     text_layout->setSpacing(2);
-    text_layout->addWidget(new QLabel(name, channel_row));
+    // 会写
+    name_label = new QLabel(name, channel_row);
+    name_label->setTextFormat(Qt::PlainText);
+    text_layout->addWidget(name_label);
     auto* number_label = new QLabel(channel_number, channel_row);
     number_label->setObjectName("secondaryText");
     text_layout->addWidget(number_label);
@@ -259,6 +262,22 @@ CameraPreview *MonitorMainWindow::addCameraPreview(QGridLayout *grid_layout, int
 void MonitorMainWindow::showSingleFrame(const QImage &image)
 {
     single_preview->showFrame(image);
+}
+
+void MonitorMainWindow::setChannelDisplayNames(const QStringList &display_names)
+{
+    for(int index = 0; index < 4; ++index){
+        QString name = display_names.value(index);
+        if(name.isEmpty()){
+            if(current_devices[index].isNull()){
+                name = QStringLiteral("未分配");
+            }else{
+                name = current_devices[index].description();
+            }
+        }
+        quad_name_labels[index]->setText(name);
+    }
+    single_name_label->setText(quad_name_labels[0]->text());
 }
 
 void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &devices)

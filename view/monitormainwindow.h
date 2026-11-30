@@ -22,10 +22,11 @@ public:
     QWidget* initBottomSingleWidget(const std::array<QCameraDevice, 4>& channel_devices);
     void initButtonWidget(QVBoxLayout *channel_layout);
     void initFloatingCaptureButton();
-    QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected);
+    QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected, QLabel*& name_label);
     CameraPreview* addCameraPreview(QGridLayout* grid_layout, int row, int column);
     void showSingleFrame(const QImage& image);
     void applyChannelDevices(const std::array<QCameraDevice, 4>& devices);
+    void setChannelDisplayNames(const QStringList& display_names);
 
 
 private:
@@ -38,6 +39,8 @@ private:
     QLabel* count = nullptr;
     std::array<CameraPreview*, 4> channel_previews{};
     std::array<QCameraDevice, 4> current_devices{};
+    std::array<QLabel*, 4> quad_name_labels{};
+    QLabel* single_name_label = nullptr;
 
 signals:
     void detectionRequested(bool enabled);

@@ -194,7 +194,8 @@ void MainWindow::initRightWidget()
     auto* camera_control = new CameraController(this);
     const auto cameras = camera_control->listCamera();
     // 调用我的 json
-    const auto channel_bindings = loadChannelBindings();
+    QStringList display_names;
+    const auto channel_bindings = loadChannelBindings(display_names);
     const auto channel_device = assignChannelDevices(cameras, channel_bindings);
     for(int index = 0; index < 4; ++index){
         const QString key = QStringLiteral("CH_0%1").arg(index + 1);
@@ -207,7 +208,8 @@ void MainWindow::initRightWidget()
     // 得到之后获取 name
     auto* monitor = new MonitorMainWindow(channel_device, right_stack);
     auto* setting_page = new SettingWindow(cameras, right_stack);
-    setting_page->restoreChannelBindings(channel_bindings);
+    setting_page->restoreChannelBindings(channel_bindings, display_names);
+    monitor->setChannelDisplayNames(display_names);
     right_stack->addWidget(monitor);    // 0
     right_stack->addWidget(normal_video_review);  // 1
     right_stack->addWidget(moving_video_review); //2
@@ -253,11 +255,11 @@ void MainWindow::initRightWidget()
     // 刷新页面
     connect(setting_page, &SettingWindow::refreshMonitorWindow, this, [this, camera_control, monitor]{
         const auto cameras = camera_control->listCamera();
-        const auto bindings = loadChannelBindings();
+        QStringList display_names;
+        const auto bindings = loadChannelBindings(display_names);
         const auto devices = assignChannelDevices(cameras, bindings);
-        for(int index = 0; index < 4; ++index){
-            monitor->applyChannelDevices(devices);
-        }
+        monitor->applyChannelDevices(devices);
+        monitor->setChannelDisplayNames(display_names);
     });
 }
 
@@ -303,9 +305,10 @@ std::array<QCameraDevice, 4> MainWindow::assignChannelDevices(const QList<QCamer
     return assigned;
 }
 
-std::array<QByteArray, 4> MainWindow::loadChannelBindings()
+std::array<QByteArray, 4> MainWindow::loadChannelBindings(QStringList& display_names)
 {
     std::array<QByteArray, 4> bindings{};
+    display_names.clear();
     // 先获取地址和 name
     const QString config_dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
     if(config_dir.isEmpty()){
@@ -329,10 +332,12 @@ std::array<QByteArray, 4> MainWindow::loadChannelBindings()
         return {};
     }
     const QJsonObject channels =  document.object();
+    const QJsonObject names = channels.value("displayNames").toObject();
     for(int index = 0; index < 4; ++index){
         const QString key = QStringLiteral("CH_0%1").arg(index + 1);
         const QString stored_id = channels.value(key).toString();
         bindings[index] = QByteArray::fromBase64(stored_id.toLatin1());
+        display_names.append(names.value(key).toString());
     }
     return bindings;
 }

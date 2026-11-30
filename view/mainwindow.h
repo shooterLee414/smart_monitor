@@ -10,6 +10,7 @@
 #include <array>
 #include <QSet>
 #include <QCameraDevice>
+#include <QStringList>
 
 class MainWindow : public QWidget
 {
@@ -19,7 +20,7 @@ public:
     void initLeftWidget();
     void setActiveNavigate(int page_id);
     void initRightWidget();
-    std::array<QByteArray, 4> loadChannelBindings();
+    std::array<QByteArray, 4> loadChannelBindings(QStringList& display_names);
     std::array<QCameraDevice, 4> assignChannelDevices(const QList<QCameraDevice>& cameras, const std::array<QByteArray, 4>& bindings);
 
 private:
