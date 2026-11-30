@@ -12,7 +12,7 @@ class CameraPreview : public QWidget
     Q_OBJECT
 public:
     explicit CameraPreview(QWidget *parent = nullptr);
-    void startCamera(int camera_id);
+    void startCamera(const QCameraDevice& device);
     void showFrame(const QImage& image);
     void showStatus(const QString& message);
 

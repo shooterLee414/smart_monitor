@@ -6,13 +6,13 @@
 #include <QImage>
 #include <QString>
 #include <opencv2/videoio.hpp>
+#include <QCameraDevice>
+#include <QCamera>
+#include <QVideoSink>
+#include <QMediaCaptureSession>
+#include <QVideoFrame>
 
-/**
- * @brief CameraWorker (Model层)
- * 职责：纯粹的底层摄像头硬件工作者。
- * 负责申请摄像头权限、调用 OpenCV VideoCapture 采帧，并通过 QTimer 循环产出画面。
- * 不包含任何 UI 代码，产出原始帧 (cv::Mat) 与预览帧 (QImage)。
- */
+// https://doc.qt.io/qt-6.11/qcamera.html#cameraDevice-prop
 class CameraWorker : public QObject
 {
     Q_OBJECT
@@ -20,7 +20,7 @@ public:
     explicit CameraWorker(QObject *parent = nullptr);
     ~CameraWorker();
 
-    void openCamera(int camera_id = 0);
+    void openCamera(const QCameraDevice& device);
     void closeCamera();
     bool isOpen() const;
 
@@ -30,12 +30,10 @@ signals:
     void frameReady(const QImage& image);      // 转换好的 QImage，供纯预览组件显示
     void rawFrameReady(const cv::Mat& frame); // 原始 cv::Mat，供 YOLO / AI 算法处理
 
-public slots:
-    void readOne();
-
 private:
-    cv::VideoCapture camera;
-    QTimer frame_timer;
+    QCamera camera;
+    QVideoSink video_sink;
+    QMediaCaptureSession capture_session;
 };
 
 #endif // CAMERAWORKER_H

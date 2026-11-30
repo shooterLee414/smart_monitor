@@ -12,14 +12,15 @@
 #include <QStorageInfo>
 #include <QCheckBox>
 #include <QMessageBox>
+#include <array>
 
 
-MonitorMainWindow::MonitorMainWindow(const QStringList& camera_names, QWidget *parent)
+MonitorMainWindow::MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent)
     : QWidget{parent}
 {
     bottom_stack = new QStackedLayout;
-    bottom_stack->addWidget(initBottomQuadWidget(camera_names));    // index: 0, 四通道
-    bottom_stack->addWidget(initBottomSingleWidget(camera_names));  // index: 1, 单通道
+    bottom_stack->addWidget(initBottomQuadWidget(channel_devices));    // index: 0, 四通道
+    bottom_stack->addWidget(initBottomSingleWidget(channel_devices));  // index: 1, 单通道
     bottom_stack->setCurrentIndex(0);
 
     QVBoxLayout* page_layout = new QVBoxLayout(this);
@@ -32,7 +33,7 @@ MonitorMainWindow::MonitorMainWindow(const QStringList& camera_names, QWidget *p
     initFloatingCaptureButton();
 }
 
-QWidget* MonitorMainWindow::initBottomSingleWidget(const QStringList& camera_names)
+QWidget* MonitorMainWindow::initBottomSingleWidget(const std::array<QCameraDevice, 4>& channel_devices)
 {
     bottom_widget = new QWidget(this);
     QVBoxLayout* bottom_layout = new QVBoxLayout(bottom_widget);
@@ -62,9 +63,9 @@ QWidget* MonitorMainWindow::initBottomSingleWidget(const QStringList& camera_nam
     auto* header_layout = new QHBoxLayout;
     header_layout->addWidget(new QLabel("通道", channel_panel));
     header_layout->addStretch();
-    const QString name = camera_names.value(0, QStringLiteral("未分配"));
+    const QString name = channel_devices[0].isNull() ? "未分配" : channel_devices[0].description();
     const QString channel = QStringLiteral("CH_01");
-    const bool has_camera = !camera_names.isEmpty();
+    const bool has_camera = !channel_devices[0].isNull();
     header_layout->addWidget(new QLabel(has_camera ? "1/1 在线" : "0/1在线", channel_panel));
     // 将 header 放入到 channel 布局中
     channel_layout->addLayout(header_layout);
@@ -122,7 +123,7 @@ void MonitorMainWindow::initFloatingCaptureButton()
     connect(bottom_stack, &QStackedLayout::currentChanged, capture_button, &QWidget::raise);
 }
 
-QWidget* MonitorMainWindow::initBottomQuadWidget(const QStringList& camera_names)
+QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice, 4>& channel_devices)
 {
     bottom_widget = new QWidget(this);
     QVBoxLayout* bottom_layout = new QVBoxLayout(bottom_widget);
@@ -160,12 +161,13 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const QStringList& camera_names
     count = new QLabel(channel_panel);
     for(int index = 0; index < 4; ++index){
         // 获取 name 和对应通道
-        const QString name = camera_names.value(index, QStringLiteral("未分配"));
+        const QString name = channel_devices[index].isNull() ? "未分配" : channel_devices[index].description();
         const QString channel = QStringLiteral("CH_0%1").arg(index + 1);
         // 填入
         header_layout->addWidget(count);
-        channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, index < camera_names.size(), index == 0));
-        if(index < camera_names.size()){
+        const bool has_camera = !channel_devices[index].isNull();
+        channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, index == 0));
+        if(has_camera){
             number++;
         }
     }
@@ -185,23 +187,27 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const QStringList& camera_names
     initButtonWidget(channel_layout);
     channel_layout->addLayout(mode_layout);
 
-    // CH01：Mac 内置摄像头
-    auto* channel1 = addCameraPreview(grid_layout, 0, 0);
-    channel1->startCamera(0);
-    connect(channel1, &CameraPreview::rawFrameCapture, this, [this](const cv::Mat& frame){
-        if(bottom_stack->currentIndex() == 1){
-            emit singleFrameCapture(frame);
+    // 接入信号
+    for (int index = 0; index < 4; ++index) {
+        auto* preview = addCameraPreview(grid_layout, index / 2, index % 2);
+
+        // 单画面复用 CH_01 的帧，先把信号接好。
+        if (index == 0) {
+            connect(preview, &CameraPreview::rawFrameCapture, this, [this](const cv::Mat& frame){
+                if (bottom_stack->currentIndex() == 1) {
+                    emit singleFrameCapture(frame);
+                }
+            });
         }
-    });
-    // CH02：iPhone 连续互通相机
-    auto* channel2 = addCameraPreview(grid_layout, 0, 1);
-    channel2->startCamera(1);
-    // CH03：
-    auto* channel3 = addCameraPreview(grid_layout, 1, 0);
-    channel3->startCamera(2);
-    // CH04：
-    auto* channel4 = addCameraPreview(grid_layout, 1, 1);
-    channel4->startCamera(3);
+
+        const QCameraDevice& device = channel_devices[index];
+        if (device.isNull()) {
+            preview->showStatus(QStringLiteral("未分配"));
+        } else {
+            preview->startCamera(device);
+        }
+    }
+
     // 按照权重分配空间
     grid_layout->setRowStretch(0, 1);
     grid_layout->setRowStretch(1, 1);

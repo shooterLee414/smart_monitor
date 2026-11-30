@@ -195,6 +195,7 @@ void MainWindow::initRightWidget()
     const auto cameras = camera_control->listCamera();
     // 调用我的 json
     const auto channel_bindings = loadChannelBindings();
+    const auto channel_device = assignChannelDevices(cameras, channel_bindings);
     for(int index = 0; index < 4; ++index){
         const QString key = QStringLiteral("CH_0%1").arg(index + 1);
         if(channel_bindings[index].isEmpty()){
@@ -204,11 +205,7 @@ void MainWindow::initRightWidget()
         }
     }
     // 得到之后获取 name
-    QStringList camera_names;
-    for(const QCameraDevice& camera : cameras){
-        camera_names.append(camera.description());
-    }
-    auto* monitor = new MonitorMainWindow(camera_names, right_stack);
+    auto* monitor = new MonitorMainWindow(channel_device, right_stack);
     right_stack->addWidget(monitor);    // 0
     right_stack->addWidget(normal_video_review);  // 1
     right_stack->addWidget(moving_video_review); //2
@@ -251,6 +248,48 @@ void MainWindow::initRightWidget()
     motion_control->loadChannels();
     // 图片筛选列表说心
     connect(normal_video_review, &NormalVideoReviewWindow::requestPictureList, video_control, &videoController::handPictureListRequest);
+}
+
+std::array<QCameraDevice, 4> MainWindow::assignChannelDevices(const QList<QCameraDevice> &cameras, const std::array<QByteArray, 4> &bindings)
+{
+    // 先作出分配的容量
+    std::array<QCameraDevice, 4> assigned{};
+    // 初始化，记录已经分配过的 id
+    QSet<QByteArray> user_ids;
+    // 先给已经手动绑定的设备占位
+    for(int index = 0; index < 4; ++index){
+        // 取出想要绑定的 ID
+        const QByteArray& wanted_id = bindings[index];
+        if(wanted_id.isEmpty() || user_ids.contains(wanted_id)){    // 如果空了，或者已经绑定过了，那么这一轮就直接跳过了
+            continue;
+        }
+        for(const QCameraDevice& camera : cameras){
+            if(camera.id() == wanted_id){   // 判断 id 是不是制定的设备
+                // 是的话，就丢入通道
+                assigned[index] = camera;
+                user_ids.insert(wanted_id);
+                break;
+            }
+        }
+    }
+    // 然后已经配完了，那么如果还有剩下没有手动指定的呢
+    // 检测空位自动放入
+    int next_slot = 0;
+    for(const QCameraDevice& camera : cameras){
+        if(user_ids.contains(camera.id())){ // 检测是否使用过
+            continue;
+        }
+        while(next_slot < 4 && !assigned[next_slot].isNull()){  // 如果当前通道已经被占用了，就一直往下走
+            ++next_slot;
+        }
+        if(next_slot == 4){
+            break;
+        }
+        assigned[next_slot] = camera;
+        user_ids.insert(camera.id());
+        ++next_slot;
+    }
+    return assigned;
 }
 
 std::array<QByteArray, 4> MainWindow::loadChannelBindings()

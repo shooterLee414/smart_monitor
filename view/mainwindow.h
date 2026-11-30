@@ -8,6 +8,8 @@
 #include "normalvideoreviewwindow.h"
 #include "controller/logincontroller.h"
 #include <array>
+#include <QSet>
+#include <QCameraDevice>
 
 class MainWindow : public QWidget
 {
@@ -18,6 +20,7 @@ public:
     void setActiveNavigate(int page_id);
     void initRightWidget();
     std::array<QByteArray, 4> loadChannelBindings();
+    std::array<QCameraDevice, 4> assignChannelDevices(const QList<QCameraDevice>& cameras, const std::array<QByteArray, 4>& bindings);
 
 private:
     QWidget* left_widget = nullptr;

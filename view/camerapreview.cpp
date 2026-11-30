@@ -13,7 +13,7 @@ CameraPreview::CameraPreview(QWidget *parent)
     updatePreview();
 }
 
-void CameraPreview::startCamera(int camera_id)
+void CameraPreview::startCamera(const QCameraDevice& device)
 {
     // 创建并绑定信号
     if (!worker) {
@@ -26,7 +26,7 @@ void CameraPreview::startCamera(int camera_id)
         connect(worker, &CameraWorker::errorOccurred, this, &CameraPreview::showStatus);
     }
 
-    worker->openCamera(camera_id);
+    worker->openCamera(device);
 }
 
 void CameraPreview::showFrame(const QImage &image)

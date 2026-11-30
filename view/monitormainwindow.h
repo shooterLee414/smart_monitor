@@ -10,14 +10,15 @@
 #include <QCheckBox>
 #include "topandunder.h"
 #include <QStringList>
+#include <QCameraDevice>
 
 class MonitorMainWindow : public QWidget
 {
     Q_OBJECT
 public:
-    explicit MonitorMainWindow(const QStringList& camera_names, QWidget *parent = nullptr);
-    QWidget* initBottomQuadWidget(const QStringList& camera_names);
-    QWidget* initBottomSingleWidget(const QStringList& camera_names);
+    explicit MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent = nullptr);
+    QWidget* initBottomQuadWidget(const std::array<QCameraDevice, 4>& channel_devicess);
+    QWidget* initBottomSingleWidget(const std::array<QCameraDevice, 4>& channel_devices);
     void initButtonWidget(QVBoxLayout *channel_layout);
     void initFloatingCaptureButton();
     QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected);
