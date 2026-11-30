@@ -49,6 +49,7 @@ private:
     std::array<QComboBox*, 4> channel_boxs{};
 
 signals:
+    void refreshMonitorWindow(bool refresh);
 };
 
 #endif // SETTINGWINDOW_H

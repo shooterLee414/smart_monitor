@@ -250,6 +250,15 @@ void MainWindow::initRightWidget()
     motion_control->loadChannels();
     // 图片筛选列表说心
     connect(normal_video_review, &NormalVideoReviewWindow::requestPictureList, video_control, &videoController::handPictureListRequest);
+    // 刷新页面
+    connect(setting_page, &SettingWindow::refreshMonitorWindow, this, [this, camera_control, monitor]{
+        const auto cameras = camera_control->listCamera();
+        const auto bindings = loadChannelBindings();
+        const auto devices = assignChannelDevices(cameras, bindings);
+        for(int index = 0; index < 4; ++index){
+            monitor->applyChannelDevices(devices);
+        }
+    });
 }
 
 std::array<QCameraDevice, 4> MainWindow::assignChannelDevices(const QList<QCameraDevice> &cameras, const std::array<QByteArray, 4> &bindings)

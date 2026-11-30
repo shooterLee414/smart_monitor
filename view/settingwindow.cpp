@@ -158,6 +158,7 @@ QWidget *SettingWindow::initButtonWidget()
                 return;
             }
             qDebug().noquote() << "配置已保存到: " << file_path;
+            emit refreshMonitorWindow(true);
             QMessageBox::information(this, "保存设置", "通道配置已保存");
         }
     });

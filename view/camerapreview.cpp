@@ -71,3 +71,10 @@ void CameraPreview::showStatus(const QString& message)
     latest_frame = QImage();
     preview_label->setText(message);
 }
+
+void CameraPreview::stopCamera()
+{
+    delete worker;
+    worker = nullptr;
+    showStatus(QStringLiteral("等待摄像头接入…"));
+}

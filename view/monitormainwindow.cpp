@@ -16,7 +16,7 @@
 
 
 MonitorMainWindow::MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent)
-    : QWidget{parent}
+    : QWidget{parent}, current_devices(channel_devices)
 {
     bottom_stack = new QStackedLayout;
     bottom_stack->addWidget(initBottomQuadWidget(channel_devices));    // index: 0, 四通道
@@ -190,7 +190,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
     // 接入信号
     for (int index = 0; index < 4; ++index) {
         auto* preview = addCameraPreview(grid_layout, index / 2, index % 2);
-
+        channel_previews[index] = preview;
         // 单画面复用 CH_01 的帧，先把信号接好。
         if (index == 0) {
             connect(preview, &CameraPreview::rawFrameCapture, this, [this](const cv::Mat& frame){
@@ -259,6 +259,33 @@ CameraPreview *MonitorMainWindow::addCameraPreview(QGridLayout *grid_layout, int
 void MonitorMainWindow::showSingleFrame(const QImage &image)
 {
     single_preview->showFrame(image);
+}
+
+void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &devices)
+{
+    std::array<bool, 4> changed{};
+    for(int index = 0; index < 4; ++index){
+        changed[index] = current_devices[index].id() != devices[index].id();
+        if(changed[index]){
+            // 先暂停
+            channel_previews[index]->stopCamera();
+        }
+    }
+    if(changed[0]){
+        single_preview->showStatus(devices[0].isNull() ? QStringLiteral("未分配") : QStringLiteral("等待摄像头接入..."));
+    }
+    // 遍历
+    for(int index = 0; index < 4; ++index){
+        if(!changed[index]){
+            continue;
+        }
+        if(devices[index].isNull()){
+            channel_previews[index]->showStatus(QStringLiteral("未分配"));
+        }else{
+            channel_previews[index]->startCamera(devices[index]);
+        }
+    }
+    current_devices = devices;
 }
 
 void MonitorMainWindow::switch_to_channel1()

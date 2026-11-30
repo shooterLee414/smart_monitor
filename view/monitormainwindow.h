@@ -11,6 +11,7 @@
 #include "topandunder.h"
 #include <QStringList>
 #include <QCameraDevice>
+#include <array>
 
 class MonitorMainWindow : public QWidget
 {
@@ -24,6 +25,7 @@ public:
     QFrame* drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected);
     CameraPreview* addCameraPreview(QGridLayout* grid_layout, int row, int column);
     void showSingleFrame(const QImage& image);
+    void applyChannelDevices(const std::array<QCameraDevice, 4>& devices);
 
 
 private:
@@ -34,6 +36,8 @@ private:
     QCheckBox* motion_check_box;
     TopAndUnder top_and_under;
     QLabel* count = nullptr;
+    std::array<CameraPreview*, 4> channel_previews{};
+    std::array<QCameraDevice, 4> current_devices{};
 
 signals:
     void detectionRequested(bool enabled);

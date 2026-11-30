@@ -15,6 +15,7 @@ public:
     void startCamera(const QCameraDevice& device);
     void showFrame(const QImage& image);
     void showStatus(const QString& message);
+    void stopCamera();
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
