@@ -89,3 +89,12 @@ void CameraPreview::stopCamera()
     worker = nullptr;
     showStatus(QStringLiteral("等待摄像头接入…"));
 }
+
+void CameraPreview::setSelected(bool selected)
+{
+    if(selected){
+        preview_label->setStyleSheet(QStringLiteral("border: 1px solid #73BCEB;"));
+    }else{
+        preview_label->setStyleSheet(QString());
+    }
+}

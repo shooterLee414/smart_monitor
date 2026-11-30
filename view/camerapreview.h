@@ -17,6 +17,7 @@ public:
     void showFrame(const QImage& image);
     void showStatus(const QString& message);
     void stopCamera();
+    void setSelected(bool selected);
 
 protected:
     void resizeEvent(QResizeEvent* event) override;

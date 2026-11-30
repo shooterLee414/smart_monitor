@@ -12,6 +12,8 @@
 #include <QStringList>
 #include <QCameraDevice>
 #include <array>
+#include <QEvent>
+#include <QMouseEvent>
 
 class MonitorMainWindow : public QWidget
 {
@@ -44,6 +46,9 @@ private:
     QLabel* single_name_label = nullptr;
     int select_channel = 0;
     QLabel* single_channel_label = nullptr;
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 signals:
     void detectionRequested(bool enabled);

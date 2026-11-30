@@ -32,6 +32,7 @@ MonitorMainWindow::MonitorMainWindow(const std::array<QCameraDevice, 4>& channel
 
     page_layout->addWidget(top_and_under.initUnderWidget());
     initFloatingCaptureButton();
+    selectChannel(0);
 }
 
 QWidget* MonitorMainWindow::initBottomSingleWidget(const std::array<QCameraDevice, 4>& channel_devices)
@@ -170,7 +171,12 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
         // 填入
         header_layout->addWidget(count);
         const bool has_camera = !channel_devices[index].isNull();
-        channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, index == 0, quad_name_labels[index]));
+        auto* row = drawChannelRow(channel_panel, name, channel, has_camera, index == 0, quad_name_labels[index]);
+        row->installEventFilter(this);
+        for(QLabel* label : row->findChildren<QLabel*>()){
+            label->setAttribute(Qt::WA_TransparentForMouseEvents);
+        }
+        channel_layout->addWidget(row);
         if(has_camera){
             number++;
         }
@@ -196,19 +202,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
         auto* preview = addCameraPreview(grid_layout, index / 2, index % 2);
         channel_previews[index] = preview;
         connect(preview, &CameraPreview::doubleClicked, this, [this, index]{
-            select_channel = index;
-            // 根据这个选中的内容更换样式
-            for(int i = 0; i < 4; ++i){
-                QWidget* row = quad_name_labels[i]->parentWidget();
-                if(i == select_channel){
-                    row->setObjectName(QStringLiteral("selectedChannelRow"));
-                }else{
-                    row->setObjectName(QString());
-                }
-                row->style()->unpolish(row);
-                row->style()->polish(row);
-                row->update();
-            }
+            selectChannel(index);
         });
         connect(preview, &CameraPreview::rawFrameCapture, this, [this, index](const cv::Mat& frame){
             if(bottom_stack->currentIndex() == 1 && index == select_channel){
@@ -298,7 +292,36 @@ void MonitorMainWindow::setChannelDisplayNames(const QStringList &display_names)
 
 void MonitorMainWindow::selectChannel(int index)
 {
+    select_channel = index;
+    // 根据这个选中的内容更换样式
+    for(int i = 0; i < 4; ++i){
+        QWidget* row = quad_name_labels[i]->parentWidget();
+        if(i == select_channel){
+            row->setObjectName(QStringLiteral("selectedChannelRow"));
+        }else{
+            row->setObjectName(QString());
+        }
+        row->style()->unpolish(row);
+        row->style()->polish(row);
+        row->update();
+        channel_previews[i]->setSelected(i == select_channel);
+    }
+}
 
+bool MonitorMainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if(event->type() == QEvent::MouseButtonPress){
+        auto* mouse_event = static_cast<QMouseEvent*>(event);
+        if(mouse_event->button() == Qt::LeftButton){
+            for(int index = 0; index < 4; ++index){
+                if(watched == quad_name_labels[index]->parentWidget()){
+                    selectChannel(index);
+                    return true;
+                }
+            }
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &devices)
@@ -340,6 +363,7 @@ void MonitorMainWindow::switch_to_channel1()
     single_channel_label->setText(QStringLiteral("CH_0%1").arg(select_channel + 1));
     emit detectionRequested(false);
     motion_check_box->setChecked(false);
+    single_preview->setSelected(true);
 }
 
 void MonitorMainWindow::switch_to_channel4()
