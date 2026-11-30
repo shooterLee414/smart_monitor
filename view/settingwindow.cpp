@@ -130,8 +130,6 @@ QWidget *SettingWindow::initButtonWidget()
                     channels.insert(QStringLiteral("CH_0%1").arg(index + 1), QString::fromLatin1(device_id.toBase64()));
                 }
             }
-            // 转换成 Json
-            qDebug().noquote() << QJsonDocument(channels).toJson();
             // 调用实际保存函数，想用 emit 发送信号的形式
             // 开始进行保存
             const QByteArray json = QJsonDocument(channels).toJson();

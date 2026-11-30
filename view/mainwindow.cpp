@@ -189,11 +189,20 @@ void MainWindow::initRightWidget()
     auto* video_control = new videoController(normal_video_review);
     auto* moving_video_review = new MovingDetectVideoReviewWindow(right_stack);
     auto* motion_control = new videoController(moving_video_review, true);
-
     // 把监控页单独放出来
     // 这里的话先去获取摄像头的队列
     auto* camera_control = new CameraController(this);
     const auto cameras = camera_control->listCamera();
+    // 调用我的 json
+    const auto channel_bindings = loadChannelBindings();
+    for(int index = 0; index < 4; ++index){
+        const QString key = QStringLiteral("CH_0%1").arg(index + 1);
+        if(channel_bindings[index].isEmpty()){
+            qDebug() << key << "自动分配";
+        }else{
+            qDebug() << key << "手动绑定设备 ID " << channel_bindings[index];
+        }
+    }
     // 得到之后获取 name
     QStringList camera_names;
     for(const QCameraDevice& camera : cameras){
