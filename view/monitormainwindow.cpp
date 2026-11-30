@@ -13,6 +13,7 @@
 #include <QCheckBox>
 #include <QMessageBox>
 #include <array>
+#include <QStyle>
 
 
 MonitorMainWindow::MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent)
@@ -71,7 +72,10 @@ QWidget* MonitorMainWindow::initBottomSingleWidget(const std::array<QCameraDevic
     channel_layout->addLayout(header_layout);
     // 加入父布局
     monitor_row->addWidget(channel_panel);
-    channel_layout->addWidget(drawChannelRow(channel_panel, name, channel, has_camera, true, single_name_label));
+    auto* single = drawChannelRow(channel_panel, name, channel, has_camera, true, single_name_label);
+    // 找到样式
+    single_channel_label = single->findChild<QLabel*>(QStringLiteral("secondaryText"));
+    channel_layout->addWidget(single);
     channel_layout->addStretch(1);
     // 刻画单通道和四通道
     auto* mode_layout = new QHBoxLayout;
@@ -193,6 +197,18 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
         channel_previews[index] = preview;
         connect(preview, &CameraPreview::doubleClicked, this, [this, index]{
             select_channel = index;
+            // 根据这个选中的内容更换样式
+            for(int i = 0; i < 4; ++i){
+                QWidget* row = quad_name_labels[i]->parentWidget();
+                if(i == select_channel){
+                    row->setObjectName(QStringLiteral("selectedChannelRow"));
+                }else{
+                    row->setObjectName(QString());
+                }
+                row->style()->unpolish(row);
+                row->style()->polish(row);
+                row->update();
+            }
         });
         connect(preview, &CameraPreview::rawFrameCapture, this, [this, index](const cv::Mat& frame){
             if(bottom_stack->currentIndex() == 1 && index == select_channel){
@@ -277,7 +293,12 @@ void MonitorMainWindow::setChannelDisplayNames(const QStringList &display_names)
         }
         quad_name_labels[index]->setText(name);
     }
-    single_name_label->setText(quad_name_labels[0]->text());
+    single_name_label->setText(quad_name_labels[select_channel]->text());
+}
+
+void MonitorMainWindow::selectChannel(int index)
+{
+
 }
 
 void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &devices)
@@ -290,8 +311,8 @@ void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &
             channel_previews[index]->stopCamera();
         }
     }
-    if(changed[0]){
-        single_preview->showStatus(devices[0].isNull() ? QStringLiteral("未分配") : QStringLiteral("等待摄像头接入..."));
+    if(changed[select_channel]){
+        single_preview->showStatus(devices[select_channel].isNull() ? QStringLiteral("未分配") : QStringLiteral("等待摄像头接入..."));
     }
     // 遍历
     for(int index = 0; index < 4; ++index){
@@ -316,6 +337,7 @@ void MonitorMainWindow::switch_to_channel1()
     }else{
         single_preview->showStatus(QStringLiteral("等待摄像头画面..."));
     }
+    single_channel_label->setText(QStringLiteral("CH_0%1").arg(select_channel + 1));
     emit detectionRequested(false);
     motion_check_box->setChecked(false);
 }

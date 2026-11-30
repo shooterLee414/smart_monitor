@@ -27,6 +27,7 @@ public:
     void showSingleFrame(const QImage& image);
     void applyChannelDevices(const std::array<QCameraDevice, 4>& devices);
     void setChannelDisplayNames(const QStringList& display_names);
+    void selectChannel(int index);
 
 
 private:
@@ -42,6 +43,7 @@ private:
     std::array<QLabel*, 4> quad_name_labels{};
     QLabel* single_name_label = nullptr;
     int select_channel = 0;
+    QLabel* single_channel_label = nullptr;
 
 signals:
     void detectionRequested(bool enabled);
