@@ -24,21 +24,27 @@ QString RecordingModel::createOutputPath(int channel_number) const
     return QDir(output_dir).filePath(file_name);
 }
 
-bool RecordingModel::insertCompletedVideo(int channel_number, const QString &path, const QDateTime &started_at, const QDateTime &ended_at, qint64 size, int video_type)
+int RecordingModel::findChannelId(int channel_number)
 {
-    QSqlQuery channel_query;
-    const QVariantMap channel_params{{":channel_number", channel_number}};
-    const QString channel_sql = "SELECT channel_id "
-                                "FROM channel "
-                                "WHERE channel_number = :channel_number";
-    if(!db.execPrepared(channel_sql, channel_params, channel_query) || !channel_query.next()){
-        QMessageBox::warning(nullptr, "警告", "找不到数据库通道");
-        return false;
+    const QString sql = "SELECT channel_id FROM channel WHERE channel_number = :channel_number";
+    const QVariantMap params{{":channel_number", channel_number}};
+    QSqlQuery query;
+    if(!db.execPrepared(sql, params, query) || !query.next()){
+        return 0;
     }
-    const int channel_id = channel_query.value(0).toInt();
+    return query.value(0).toInt();
+}
 
-    if(channel_id <= 0 || path.isEmpty() || size <= 0 || !started_at.isValid() || !ended_at.isValid() || ended_at < started_at){
-        return false;
+int RecordingModel::insertCompletedVideo(int channel_number, const QString &path, const QDateTime &started_at, const QDateTime &ended_at, qint64 size, int video_type)
+{
+    const int channel_id = findChannelId(channel_number);
+    if(channel_id <= 0){
+        QMessageBox::warning(nullptr, "警告", "找不到数据库通道");
+        return 0;
+    }
+
+    if(path.isEmpty() || size <= 0 || !started_at.isValid() || !ended_at.isValid() || ended_at < started_at){
+        return 0;
     }
     const QString sql = "INSERT INTO video "
                         "(channel_id, video_type, video_status, video_name, video_save_path, video_start_time, video_end_time, video_size) "
@@ -54,7 +60,58 @@ bool RecordingModel::insertCompletedVideo(int channel_number, const QString &pat
         {":size", size}
     };
     QSqlQuery query;
-    return db.execPrepared(sql, params, query);
+    if(!db.execPrepared(sql, params, query)){
+        return 0;
+    }
+    return query.lastInsertId().toInt();
 }
 
+int RecordingModel::createDetectionEvent(int channel_number, const QDateTime &triggered_at)
+{
+    const int channel_id = findChannelId(channel_number);
+    if(channel_id <= 0 || !triggered_at.isValid() || !db.beginTransaction()){
+        return 0;
+    }
+    const QString log_sql = "INSERT INTO log(log_type, log_time) "
+                            "VALUES (2, :log_time)";
+    const QVariantMap log_params{
+        {":log_time", triggered_at.toString("yyyy-MM-dd HH:mm:ss")}
+    };
+    QSqlQuery log_query;
+    if(!db.execPrepared(log_sql, log_params, log_query)){
+        db.rollback();
+        return 0;
+    }
+    const int event_id = log_query.lastInsertId().toInt();
+    if(event_id <= 0){
+        db.rollback();
+        return 0;
+    }
+    // 事件 SQL
+    const QString event_sql = "INSERT INTO log_thing (log_id, channel_id, log_text) "
+                             "VALUES (:event_id, :channel_id, :log_text)";
+    const QVariantMap event_params{
+        {":event_id", event_id},
+        {":channel_id", channel_id},
+        {":log_text", QStringLiteral("人体侦测")}
+    };
+    QSqlQuery event_query;
+    if(!db.execPrepared(event_sql, event_params, event_query) || !db.commit()){
+        db.rollback();
+        return 0;
+    }
+    return event_id;
+}
 
+bool RecordingModel::attachVideoToEvent(int event_id, int video_id)
+{
+    const QString sql = "UPDATE log_thing "
+                        "SET video_id = :video_id "
+                        "WHERE log_id = :event_id AND video_id IS NULL";
+    const QVariantMap params{
+        {":video_id", video_id},
+        {":event_id", event_id}
+    };
+    QSqlQuery query;
+    return db.execPrepared(sql, params, query) && query.numRowsAffected() == 1;
+}

@@ -25,6 +25,7 @@ public:
 private:
     RecordingModel recording_model;
     std::array<QPointer<CameraWorker>, 4> cameras{};
+    std::array<int, 4> event_ids{};
 
 signals:
 };
