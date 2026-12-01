@@ -8,6 +8,8 @@
 #include <QStandardPaths>
 #include <QUuid>
 #include <QMessageBox>
+#include <QPointer>
+#include <array>
 #include "model/cameraworker.h"
 #include "model/recordingmodel.h"
 
@@ -18,9 +20,11 @@ public:
     explicit RecordingController(QObject *parent = nullptr);
     QString createOutputPath(int channel_number) const;
     void watchCamera(CameraWorker *camera, int channel_number);
+    void requestEventRecording(int channel_number);
 
 private:
     RecordingModel recording_model;
+    std::array<QPointer<CameraWorker>, 4> cameras{};
 
 signals:
 };

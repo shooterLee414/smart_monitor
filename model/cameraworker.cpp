@@ -29,23 +29,42 @@ CameraWorker::CameraWorker(QObject *parent)
             const QDateTime ended_at = segment_started_at.addMSecs(duration);
             if(recorder.error() == QMediaRecorder::NoError && segment_started_at.isValid() && duration > 0 && file.isFile() && file.size() > 0){
                 qDebug() << "录像可用" << file.absoluteFilePath() << segment_started_at << ended_at << file.size();
-                emit recordingSaved(file.absoluteFilePath(), segment_started_at, ended_at, file.size());
+                emit recordingSaved(file.absoluteFilePath(), segment_started_at, ended_at, file.size(), current_video_type);
             }
             segment_started_at = QDateTime();
-            split_request = false;
-            if(recording_shutdown_requested){
+
+            if (recording_shutdown_requested) {
                 emit recordingStopped();
                 return;
             }
-            if(finished){
-                // 如果摄像头还开着，就路下一段
-                // singleShot 把时间放到最后
-                QTimer::singleShot(0, this, [this] {
-                    if(isOpen()) {
-                        emit segmentFinished();
-                    }
-                });
+
+            if (!finished) {
+                split_request = false;
+                pending_event_path.clear();
+                return;
             }
+
+            // 等收尾回调结束，再决定下一段录普通还是事件录像。
+            QTimer::singleShot(0, this, [this] {
+                if (!split_request) {
+                    return;
+                }
+
+                split_request = false;
+                if (!isOpen()) {
+                    pending_event_path.clear();
+                    return;
+                }
+
+                if (pending_event_path.isEmpty()) {
+                    emit segmentFinished();
+                    return;
+                }
+
+                const QString event_path = pending_event_path;
+                pending_event_path.clear();
+                startRecording(event_path, 1);
+            });
         }
     });
     // 摄像机工作
@@ -102,6 +121,7 @@ void CameraWorker::closeCamera()
     // 补上录像的管不
     segment_timer.stop();
     split_request = false;
+    pending_event_path.clear();
     recorder.stop();
     camera.stop();
 }
@@ -111,7 +131,7 @@ bool CameraWorker::isOpen() const
     return camera.isActive();
 }
 
-void CameraWorker::startRecording(const QString &path)
+void CameraWorker::startRecording(const QString &path, int video_type)
 {
     // 先判断路径是否可行以及摄像头如何
     if(path.isEmpty() || !camera.isActive() || recorder.recorderState() != QMediaRecorder::StoppedState || recording_shutdown_requested){
@@ -128,6 +148,7 @@ void CameraWorker::startRecording(const QString &path)
     // 设置相关内容
     recorder.setMediaFormat(format);
     recorder.setOutputLocation(QUrl::fromLocalFile(path));
+    current_video_type = video_type;
     recorder.record();
 }
 
@@ -139,10 +160,32 @@ void CameraWorker::finishRecordingForExit()
     recording_shutdown_requested = true;
     segment_timer.stop();
     split_request = false;
+    pending_event_path.clear();
     if(recorder.recorderState() == QMediaRecorder::StoppedState){
         emit recordingStopped();
         return;
     }
+    recorder.stop();
+}
+
+void CameraWorker::requestEventRecording(const QString &path)
+{
+    if (path.isEmpty() || !isOpen() || recording_shutdown_requested ||
+        current_video_type == 1 || !pending_event_path.isEmpty()) {
+        return;
+    }
+
+    if (!split_request && recorder.recorderState() != QMediaRecorder::RecordingState) {
+        return;
+    }
+
+    pending_event_path = path;
+    if (split_request) {
+        return;
+    }
+
+    segment_timer.stop();
+    split_request = true;
     recorder.stop();
 }
 

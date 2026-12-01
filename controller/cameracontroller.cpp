@@ -24,16 +24,33 @@ void CameraController::setDetectionWorker(DetectionWorker *worker)
     detection_worker = worker;
 }
 
-void CameraController::requestDetection(const cv::Mat &frame)
+void CameraController::requestDetection(const cv::Mat &frame, int channel_number)
 {
     auto* worker = detection_worker;
     const quint64 generation = detection_generation;
-    detection_pending = QMetaObject::invokeMethod(worker, [this, worker, frame_copy = frame.clone(), generation] {
+    detection_pending = QMetaObject::invokeMethod(worker, [this, worker, frame_copy = frame.clone(), generation, channel_number] {
         const auto boxes = worker->detectPersonBoxes(frame_copy);
-        QMetaObject::invokeMethod(this, [this, boxes, generation] {
+        QMetaObject::invokeMethod(this, [this, boxes, generation, channel_number] {
             detection_pending = false;
             if (detection_enabled && generation == detection_generation) {
                 last_boxes = boxes;
+                if (channel_number <= 0) {
+                    return;
+                }
+
+                if (!boxes.empty()) {
+                    empty_detection_count = 0;
+                    if (!person_present) {
+                        person_present = true;
+                        emit personEntered(channel_number);
+                    }
+                } else if (person_present) {
+                    ++empty_detection_count;
+                    if (empty_detection_count >= 3) {
+                        person_present = false;
+                        empty_detection_count = 0;
+                    }
+                }
             }
         }, Qt::QueuedConnection);
     }, Qt::QueuedConnection);
@@ -44,13 +61,11 @@ void CameraController::setDetectionEnabled(bool enabled)
     qDebug() << "人体检测开: " << enabled;
     detection_enabled = enabled && (detection_worker != nullptr);
     if(!detection_enabled){
-        ++detection_generation;
-        detection_timer.invalidate();
-        last_boxes.clear();
+        resetDetectionState();
     }
 }
 
-void CameraController::processFrame(const cv::Mat &frame)
+void CameraController::processFrame(const cv::Mat &frame, int channel_number)
 {
     cv::Mat display = frame;
     // 若开启检测，通过 YOLO 获取检测框并绘制在画面上
@@ -59,7 +74,7 @@ void CameraController::processFrame(const cv::Mat &frame)
         // 从 100 加到 200 性能明显优化
         if (!detection_pending && (!detection_timer.isValid() || detection_timer.elapsed() >= detection_interval_ms)) {
             detection_timer.start();
-            requestDetection(frame);
+            requestDetection(frame, channel_number);
         }
         display = YoloDemo::drawDetection(frame, last_boxes);
     }
@@ -69,5 +84,14 @@ void CameraController::processFrame(const cv::Mat &frame)
 
     // 深拷贝发出
     emit previewFrameReady(image.copy());
+}
+
+void CameraController::resetDetectionState()
+{
+    ++detection_generation;
+    detection_timer.invalidate();
+    last_boxes.clear();
+    person_present = false;
+    empty_detection_count = 0;
 }
 

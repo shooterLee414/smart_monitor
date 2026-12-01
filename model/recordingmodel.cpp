@@ -24,7 +24,7 @@ QString RecordingModel::createOutputPath(int channel_number) const
     return QDir(output_dir).filePath(file_name);
 }
 
-bool RecordingModel::insertCompletedVideo(int channel_number, const QString &path, const QDateTime &started_at, const QDateTime &ended_at, qint64 size)
+bool RecordingModel::insertCompletedVideo(int channel_number, const QString &path, const QDateTime &started_at, const QDateTime &ended_at, qint64 size, int video_type)
 {
     QSqlQuery channel_query;
     const QVariantMap channel_params{{":channel_number", channel_number}};
@@ -46,7 +46,7 @@ bool RecordingModel::insertCompletedVideo(int channel_number, const QString &pat
     const QString time_format = "yyyy-MM-dd HH:mm:ss";
     const QVariantMap params{
         {":channel_id", channel_id},
-        {":video_type", 0},
+        {":video_type", video_type},
         {":video_name", QFileInfo(path).fileName()},
         {":path", path},
         {":started_at", started_at.toString(time_format)},

@@ -18,11 +18,11 @@
 
 
 
-MonitorMainWindow::MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent, DetectionWorker* worker)
+MonitorMainWindow::MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, RecordingController* recording_control, QWidget *parent, DetectionWorker* worker)
     : QWidget{parent}, current_devices(channel_devices), detection_worker(worker)
 {
     bottom_stack = new QStackedLayout;
-    bottom_stack->addWidget(initBottomQuadWidget(channel_devices));    // index: 0, 四通道
+    bottom_stack->addWidget(initBottomQuadWidget(channel_devices, recording_control));    // index: 0, 四通道
     bottom_stack->addWidget(initBottomSingleWidget(channel_devices));  // index: 1, 单通道
     bottom_stack->setCurrentIndex(0);
 
@@ -130,7 +130,7 @@ void MonitorMainWindow::initFloatingCaptureButton()
     connect(bottom_stack, &QStackedLayout::currentChanged, capture_button, &QWidget::raise);
 }
 
-QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice, 4>& channel_devices)
+QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice, 4>& channel_devices, RecordingController* recording_control)
 {
     bottom_widget = new QWidget(this);
     QVBoxLayout* bottom_layout = new QVBoxLayout(bottom_widget);
@@ -197,8 +197,6 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
     quad_check_box->setObjectName("motionCheck");
     channel_layout->addWidget(quad_check_box);
     channel_layout->addLayout(mode_layout);
-    // 创建一个录制对象
-    auto* recording_control = new RecordingController(this);
 
     // 接入信号
     for (int index = 0; index < 4; ++index) {
@@ -224,7 +222,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
                 updateQuadOnlineCount();
             }
             if(bottom_stack->currentIndex() == 1 && index == select_channel){
-                emit singleFrameCapture(frame);
+                emit singleFrameCapture(frame, index+1);
             }
         });
         connect(preview, &CameraPreview::localVideoFrameReady, this, [this, index, quad_check_box, quad_control](const QImage& image) {
@@ -243,7 +241,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
             if (quad_detection) {
                 quad_control->processFrame(frame);
             } else {
-                emit singleFrameCapture(frame.clone());
+                emit singleFrameCapture(frame.clone(), 0);
             }
         });
 
@@ -408,6 +406,9 @@ void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &
         if(changed[index]){
             channel_online[index] = false;
             // 先暂停
+            if (index == select_channel) {
+                emit selectedCameraAboutToChange();
+            }
             channel_previews[index]->stopCamera();
         }
     }

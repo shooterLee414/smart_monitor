@@ -47,8 +47,9 @@ void videoModel::checkDatabase(int current_picture_id){
 
 void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id, bool motion_only)
 {
-    QString sql = "SELECT v.video_id, v.channel_id, v.video_start_time, v.video_end_time, v.video_save_path "
+    QString sql = "SELECT v.video_id, v.channel_id, v.video_start_time, v.video_end_time, v.video_save_path, c.channel_number "
                   "FROM video AS v "
+                  "JOIN channel AS c ON c.channel_id = v.channel_id "
                   "WHERE v.video_status = 1 "
                   "AND v.video_start_time < :end_before "
                   "AND v.video_end_time > :start_at";
@@ -79,7 +80,8 @@ void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_be
             {"channel_id", query.value(1)},
             {"start_time", query.value(2)},
             {"end_time", query.value(3)},
-            {"video_path", query.value(4)}
+            {"video_path", query.value(4)},
+            {"channel_number", query.value(5)}
         };
         rows.append(QVariant::fromValue(row));
     }

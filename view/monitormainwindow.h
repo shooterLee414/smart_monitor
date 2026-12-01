@@ -15,6 +15,7 @@
 #include <QEvent>
 #include <QMouseEvent>
 #include <QFileInfo>
+#include "controller/recordingcontroller.h"
 #include "controller/cameracontroller.h"
 #include "model/detectionworker.h"
 
@@ -22,8 +23,8 @@ class MonitorMainWindow : public QWidget
 {
     Q_OBJECT
 public:
-    explicit MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent = nullptr, DetectionWorker* worker = nullptr);
-    QWidget* initBottomQuadWidget(const std::array<QCameraDevice, 4>& channel_devicess);
+    explicit MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, RecordingController* recording_control, QWidget *parent = nullptr, DetectionWorker* worker = nullptr);
+    QWidget* initBottomQuadWidget(const std::array<QCameraDevice, 4>& channel_devicess, RecordingController* recording_control);
     QWidget* initBottomSingleWidget(const std::array<QCameraDevice, 4>& channel_devices);
     void initButtonWidget(QVBoxLayout *channel_layout);
     void initFloatingCaptureButton();
@@ -60,8 +61,9 @@ protected:
 
 signals:
     void detectionRequested(bool enabled);
-    void singleFrameCapture(const cv::Mat& frame);
+    void singleFrameCapture(const cv::Mat& frame, int channel_number);
     void quadFrameCapture(const std::array<cv::Mat, 4> frame);
+    void selectedCameraAboutToChange();
 
 public slots:
     void switch_to_channel1();

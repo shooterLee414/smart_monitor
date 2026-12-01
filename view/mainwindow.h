@@ -8,6 +8,7 @@
 #include "monitormainwindow.h"
 #include "normalvideoreviewwindow.h"
 #include "controller/logincontroller.h"
+#include "controller/recordingcontroller.h"
 #include <array>
 #include <QSet>
 #include <QCameraDevice>
