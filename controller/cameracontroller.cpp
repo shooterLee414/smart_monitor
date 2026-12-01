@@ -33,14 +33,23 @@ void CameraController::requestDetection(const cv::Mat &frame, int channel_number
         QMetaObject::invokeMethod(this, [this, boxes, generation, channel_number] {
             detection_pending = false;
             if (detection_enabled && generation == detection_generation) {
-                const bool entered = channel_number > 0 && last_boxes.empty() && !boxes.empty();
-                if (last_boxes.empty() != boxes.empty()) {
-                    qDebug() << "人体框数" << last_boxes.size() << "->" << boxes.size();
-                }
                 last_boxes = boxes;
+                if (channel_number <= 0) {
+                    return;
+                }
 
-                if (entered) {
-                    emit personEntered(channel_number);
+                if (!boxes.empty()) {
+                    empty_detection_count = 0;
+                    if (!person_present) {
+                        person_present = true;
+                        emit personEntered(channel_number);
+                    }
+                } else if (person_present) {
+                    ++empty_detection_count;
+                    if (empty_detection_count >= 3) {
+                        person_present = false;
+                        empty_detection_count = 0;
+                    }
                 }
             }
         }, Qt::QueuedConnection);
@@ -82,5 +91,7 @@ void CameraController::resetDetectionState()
     ++detection_generation;
     detection_timer.invalidate();
     last_boxes.clear();
+    person_present = false;
+    empty_detection_count = 0;
 }
 

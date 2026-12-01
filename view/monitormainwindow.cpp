@@ -407,8 +407,10 @@ void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &
         changed[index] = current_devices[index].id() != devices[index].id();
         if(changed[index]){
             channel_online[index] = false;
-            emit selectedCameraAboutToChange();
             // 先暂停
+            if (index == select_channel) {
+                emit selectedCameraAboutToChange();
+            }
             channel_previews[index]->stopCamera();
         }
     }

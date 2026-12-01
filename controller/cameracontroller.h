@@ -30,6 +30,8 @@ private:
     bool detection_pending = false;
     quint64 detection_generation = 0;
     void requestDetection(const cv::Mat& frame, int channel_number);
+    bool person_present = false;
+    int empty_detection_count = 0;
 
 public slots:
     void setDetectionEnabled(bool enabled);
