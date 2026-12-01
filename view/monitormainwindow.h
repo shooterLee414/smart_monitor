@@ -32,6 +32,7 @@ public:
     void setChannelDisplayNames(const QStringList& display_names);
     void selectChannel(int index);
     void setFallbackVideoPath(const QString& path);
+    void updateQuadOnlineCount();
 
 
 private:
@@ -48,6 +49,7 @@ private:
     QLabel* single_name_label = nullptr;
     int select_channel = 0;
     QLabel* single_channel_label = nullptr;
+    std::array<bool, 4> channel_online{};
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;

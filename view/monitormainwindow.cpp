@@ -158,18 +158,18 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
     auto* header_layout = new QHBoxLayout;
     header_layout->addWidget(new QLabel("通道", channel_panel));
     header_layout->addStretch();
+    // 创建计数标签
+    count = new QLabel(QStringLiteral("0/4在线"), channel_panel);
+    header_layout->addWidget(count);
     // 将 header 放入到 channel 布局中
     channel_layout->addLayout(header_layout);
     // 加入父布局
     monitor_row->addWidget(channel_panel);
-    int number = 0;
-    count = new QLabel(channel_panel);
     for(int index = 0; index < 4; ++index){
         // 获取 name 和对应通道
         const QString name = channel_devices[index].isNull() ? "未分配" : channel_devices[index].description();
         const QString channel = QStringLiteral("CH_0%1").arg(index + 1);
         // 填入
-        header_layout->addWidget(count);
         const bool has_camera = !channel_devices[index].isNull();
         auto* row = drawChannelRow(channel_panel, name, channel, has_camera, index == 0, quad_name_labels[index]);
         row->installEventFilter(this);
@@ -177,11 +177,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
             label->setAttribute(Qt::WA_TransparentForMouseEvents);
         }
         channel_layout->addWidget(row);
-        if(has_camera){
-            number++;
-        }
     }
-    count->setText(QStringLiteral("%1/4 已识别").arg(number));
     channel_layout->addStretch(1);
     // 刻画单通道和四通道
     auto* mode_layout = new QHBoxLayout;
@@ -205,6 +201,10 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
             selectChannel(index);
         });
         connect(preview, &CameraPreview::rawFrameCapture, this, [this, index](const cv::Mat& frame){
+            if(!channel_online[index]){
+                channel_online[index] = true;
+                updateQuadOnlineCount();
+            }
             if(bottom_stack->currentIndex() == 1 && index == select_channel){
                 emit singleFrameCapture(frame);
             }
@@ -345,6 +345,17 @@ void MonitorMainWindow::setFallbackVideoPath(const QString &path)
     }
 }
 
+void MonitorMainWindow::updateQuadOnlineCount()
+{
+    int online_count = 0;
+    for(bool online : channel_online){
+        if(online){
+            ++online_count;
+        }
+    }
+    count->setText(QStringLiteral("%1/4在线").arg(online_count));
+}
+
 bool MonitorMainWindow::eventFilter(QObject *watched, QEvent *event)
 {
     if(event->type() == QEvent::MouseButtonPress){
@@ -367,6 +378,7 @@ void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &
     for(int index = 0; index < 4; ++index){
         changed[index] = current_devices[index].id() != devices[index].id();
         if(changed[index]){
+            channel_online[index] = false;
             // 先暂停
             channel_previews[index]->stopCamera();
         }
@@ -385,6 +397,7 @@ void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &
             channel_previews[index]->startCamera(devices[index]);
         }
     }
+    updateQuadOnlineCount();
     current_devices = devices;
 }
 

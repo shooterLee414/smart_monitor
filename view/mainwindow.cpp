@@ -307,7 +307,8 @@ std::array<QCameraDevice, 4> MainWindow::assignChannelDevices(const QList<QCamer
         if(user_ids.contains(camera.id())){ // 检测是否使用过
             continue;
         }
-        while(next_slot < 4 && !assigned[next_slot].isNull()){  // 如果当前通道已经被占用了，就一直往下走
+        // 两个数据：这个通道此刻使用了什么摄像头；用户给这个通道指定了谁
+        while(next_slot < 4 && (!assigned[next_slot].isNull() || !bindings[next_slot].isEmpty())){  // 如果当前通道已经被占用了，就一直往下走
             ++next_slot;
         }
         if(next_slot == 4){
