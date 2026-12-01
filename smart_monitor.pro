@@ -14,12 +14,14 @@ LIBS += -L$$OPENCV_ROOT/lib -lopencv_dnn -lopencv_core -lopencv_imgcodecs -lopen
 SOURCES += \
     controller/cameracontroller.cpp \
     controller/logincontroller.cpp \
+    controller/recordingcontroller.cpp \
     controller/videocontroller.cpp \
     main.cpp \
     model/cameradevicemodel.cpp \
     model/cameraworker.cpp \
     model/dbconn.cpp \
     model/detectionworker.cpp \
+    model/recordingmodel.cpp \
     model/usermodel.cpp \
     model/videomodel.cpp \
     view/camerapreview.cpp \
@@ -40,11 +42,13 @@ SOURCES += \
 HEADERS += \
     controller/cameracontroller.h \
     controller/logincontroller.h \
+    controller/recordingcontroller.h \
     controller/videocontroller.h \
     model/cameradevicemodel.h \
     model/cameraworker.h \
     model/dbconn.h \
     model/detectionworker.h \
+    model/recordingmodel.h \
     model/usermodel.h \
     model/videomodel.h \
     view/camerapreview.h \

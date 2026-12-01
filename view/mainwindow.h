@@ -4,16 +4,18 @@
 #include <QWidget>
 #include <QButtonGroup>
 #include <QStackedWidget>
+#include "model/detectionworker.h"
 #include "monitormainwindow.h"
 #include "normalvideoreviewwindow.h"
 #include "controller/logincontroller.h"
-#include "model/detectionworker.h"
 #include <array>
 #include <QSet>
 #include <QCameraDevice>
 #include <QStringList>
 #include <QThread>
 #include <QMetaObject>
+#include <QCloseEvent>
+#include <QTimer>
 
 
 class MainWindow : public QWidget
@@ -40,7 +42,11 @@ private:
     QPushButton* out_button;
     QThread detection_thread;
     DetectionWorker* detection_worker = nullptr;
+    bool closing_recordings = false;
+    QSet<CameraWorker*> pending_recorders;
 
+protected:
+    void closeEvent(QCloseEvent* event) override;
 
 signals:
     void pageRequested(int page_id);

@@ -11,6 +11,13 @@
 #include <QVideoSink>
 #include <QMediaCaptureSession>
 #include <QVideoFrame>
+#include <QMediaCaptureSession>
+#include <QMediaRecorder>
+#include <QMediaFormat>
+#include <QMessageBox>
+#include <QUrl>
+#include <QDateTime>
+#include <QFileInfo>
 
 // https://doc.qt.io/qt-6.11/qcamera.html#cameraDevice-prop
 class CameraWorker : public QObject
@@ -19,21 +26,30 @@ class CameraWorker : public QObject
 public:
     explicit CameraWorker(QObject *parent = nullptr);
     ~CameraWorker();
-
     void openCamera(const QCameraDevice& device);
     void closeCamera();
     bool isOpen() const;
+    void startRecording(const QString& path);
+    void finishRecordingForExit();
 
 signals:
     void opened(bool ok);
     void errorOccurred(const QString& message);
     void frameReady(const QImage& image);      // 转换好的 QImage，供纯预览组件显示
     void rawFrameReady(const cv::Mat& frame); // 原始 cv::Mat，供 YOLO / AI 算法处理
+    void segmentFinished();
+    void recordingSaved(const QString& path, const QDateTime& started_at, const QDateTime& ended_at, qint64 size);
+    void recordingStopped();
 
 private:
     QCamera camera;
     QVideoSink video_sink;
     QMediaCaptureSession capture_session;
+    QMediaRecorder recorder;
+    QTimer segment_timer;
+    bool split_request = false;
+    QDateTime segment_started_at;
+    bool recording_shutdown_requested = false;
 };
 
 #endif // CAMERAWORKER_H
