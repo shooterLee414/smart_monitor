@@ -34,12 +34,15 @@ signals:
     void errorOccurred(const QString& message);
     void frameReady(const QImage& image);      // 转换好的 QImage，供纯预览组件显示
     void rawFrameReady(const cv::Mat& frame); // 原始 cv::Mat，供 YOLO / AI 算法处理
+    void segmentFinished();
 
 private:
     QCamera camera;
     QVideoSink video_sink;
     QMediaCaptureSession capture_session;
     QMediaRecorder recorder;
+    QTimer segment_timer;
+    bool split_request = false;
 };
 
 #endif // CAMERAWORKER_H

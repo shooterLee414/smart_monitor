@@ -7,6 +7,34 @@
 CameraWorker::CameraWorker(QObject *parent)
     : QObject{parent}
 {
+    // 开始做信号准备，录视频
+    segment_timer.setSingleShot(true);
+    segment_timer.setInterval(60000);
+    // 满足时间流逝的需求就暂停，并且同意在此启动一个录制
+    connect(&segment_timer, &QTimer::timeout, this, [this]{
+        split_request = true;
+        recorder.stop();
+    });
+    connect(&recorder, &QMediaRecorder::recorderStateChanged, this, [this](QMediaRecorder::RecorderState state){
+        if(state == QMediaRecorder::RecordingState){
+            segment_timer.start();
+        }else if(state == QMediaRecorder::StoppedState){
+            // 已经是停止态了
+            segment_timer.stop();
+            const bool finished = split_request && recorder.error() == QMediaRecorder::NoError;
+            split_request = false;
+            if(finished){
+                // 如果摄像头还开着，就路下一段
+                // singleShot 把时间放到最后
+                QTimer::singleShot(0, this, [this] {
+                    if(isOpen()) {
+                        emit segmentFinished();
+                    }
+                });
+            }
+        }
+    });
+    // 摄像机工作
     capture_session.setCamera(&camera);
     capture_session.setVideoSink(&video_sink);
     // 设置记录
@@ -58,6 +86,8 @@ void CameraWorker::openCamera(const QCameraDevice& device)
 void CameraWorker::closeCamera()
 {
     // 补上录像的管不
+    segment_timer.stop();
+    split_request = false;
     recorder.stop();
     camera.stop();
 }
@@ -85,9 +115,5 @@ void CameraWorker::startRecording(const QString &path)
     recorder.setMediaFormat(format);
     recorder.setOutputLocation(QUrl::fromLocalFile(path));
     recorder.record();
-    // Test1
-    QTimer::singleShot(60000, this, [this] {
-        recorder.stop();
-    });
 }
 
