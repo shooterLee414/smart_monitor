@@ -25,4 +25,12 @@ void RecordingController::watchCamera(CameraWorker *camera, int channel_number)
         }
     });
     connect(camera, &CameraWorker::segmentFinished, this, start_segment);
+    // 连接
+    connect(camera, &CameraWorker::recordingSaved, this, [this, channel_number](const QString& path, const QDateTime& started_at, const QDateTime& ended_at, qint64 size){
+        if(recording_model.insertCompletedVideo(channel_number, path, started_at, ended_at, size)){
+            qDebug() << "录像已入库，通道：" << channel_number << path;
+        }else{
+            qDebug() << "录像入库失败，通道：" << channel_number << path;
+        }
+    });
 }
