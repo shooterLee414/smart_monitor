@@ -237,7 +237,8 @@ void MainWindow::initRightWidget()
         }
     }
     // 得到之后获取 name
-    auto* monitor = new MonitorMainWindow(channel_device, right_stack, detection_worker);
+    auto* recording_control = new RecordingController(this);
+    auto* monitor = new MonitorMainWindow(channel_device, recording_control, right_stack, detection_worker);
     auto* setting_page = new SettingWindow(cameras, right_stack);
     setting_page->restoreChannelBindings(channel_bindings, display_names);
     setting_page->setFallbackVideoPath(fallback_video_path);
@@ -252,9 +253,7 @@ void MainWindow::initRightWidget()
     connect(monitor, &MonitorMainWindow::detectionRequested, camera_control, &CameraController::setDetectionEnabled);
     connect(monitor, &MonitorMainWindow::selectedCameraAboutToChange, camera_control, &CameraController::resetDetectionState);
     connect(monitor, &MonitorMainWindow::singleFrameCapture, camera_control, &CameraController::processFrame);
-    connect(camera_control, &CameraController::personEntered, this, [](int channel_number) {
-        qDebug() << "人体进入画面，通道：" << channel_number;
-    });
+    connect(camera_control, &CameraController::personEntered, recording_control, &RecordingController::requestEventRecording);
     connect(camera_control, &CameraController::previewFrameReady, monitor, &MonitorMainWindow::showSingleFrame);
     // 发送相关请求找到对应视频
     connect(normal_video_review, &NormalVideoReviewWindow::requestReleventVideo, video_control, &videoController::sendRequestSearchDatabase);
