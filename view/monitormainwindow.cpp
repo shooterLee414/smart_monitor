@@ -203,6 +203,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
         // 找到窗口
         channel_previews[index] = preview;
         auto* quad_control = new CameraController(preview);
+        quad_control->setDetectionInterval(500);
         connect(quad_check_box, &QCheckBox::toggled, quad_control, &CameraController::setDetectionEnabled);
         connect(quad_control, &CameraController::previewFrameReady, preview, &CameraPreview::showFrame);
         connect(preview, &CameraPreview::rawFrameCapture, quad_control, [this, quad_check_box, quad_control](const cv::Mat frame){
@@ -222,18 +223,24 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
                 emit singleFrameCapture(frame);
             }
         });
-        connect(preview, &CameraPreview::localVideoFrameReady, this, [this, index](const QImage& image) {
-            if (bottom_stack->currentIndex() != 1 || index != select_channel) {
+        connect(preview, &CameraPreview::localVideoFrameReady, this, [this, index, quad_check_box, quad_control](const QImage& image) {
+            const int page = bottom_stack->currentIndex();
+            const bool quad_detection = page == 0 && quad_check_box->isChecked();
+            const bool selected_single = page == 1 && index == select_channel;
+            if (!quad_detection && !selected_single) {
                 return;
             }
-            if (!motion_check_box->isChecked()) {
+            if (selected_single && !motion_check_box->isChecked()) {
                 single_preview->showFrame(image);
                 return;
             }
             QImage bgr_image = image.convertToFormat(QImage::Format_BGR888);
             const cv::Mat frame(bgr_image.height(), bgr_image.width(), CV_8UC3, bgr_image.bits(), bgr_image.bytesPerLine());
-
-            emit singleFrameCapture(frame.clone());
+            if (quad_detection) {
+                quad_control->processFrame(frame);
+            } else {
+                emit singleFrameCapture(frame.clone());
+            }
         });
 
         const QCameraDevice& device = channel_devices[index];

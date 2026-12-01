@@ -18,6 +18,7 @@ public:
     explicit CameraController(QObject *parent = nullptr);
     QList<QCameraDevice> listCamera() const;
     static bool preloadDetectionModel();
+    void setDetectionInterval(int milliseconds);
 
 public slots:
     void setDetectionEnabled(bool enabled);
@@ -29,14 +30,13 @@ signals:
     void cameraInputsChanged();
 
 private:
-    // YoloDemo yolo;
-    // bool model_ready = false;
     static YoloDemo yolo;
     static bool model_ready;
     bool detection_enabled = false;
     // 测试用
     QElapsedTimer detection_timer;
     std::vector<cv::Rect> last_boxes;
+    int detection_interval_ms = 200;
 
 };
 

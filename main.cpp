@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QSqlDatabase>
 #include <QString>
+#include "controller/cameracontroller.h"
 
 int main(int argc, char *argv[])
 {
@@ -22,6 +23,7 @@ int main(int argc, char *argv[])
     }
 
     MainWindow window;
+    qDebug() << "[YOLO] 启动预加载成功："<< CameraController::preloadDetectionModel();
     window.setWindowFlag(Qt::WindowMaximizeButtonHint, false);
     window.setFixedSize(1469, 724);
     window.show();

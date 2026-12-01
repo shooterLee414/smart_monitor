@@ -24,6 +24,11 @@ bool CameraController::preloadDetectionModel()
     return model_ready;
 }
 
+void CameraController::setDetectionInterval(int milliseconds)
+{
+    detection_interval_ms = milliseconds;
+}
+
 void CameraController::setDetectionEnabled(bool enabled)
 {
     qDebug() << "人体检测开: " << enabled;
@@ -41,7 +46,7 @@ void CameraController::processFrame(const cv::Mat &frame)
     if (detection_enabled) {
         // 给他加上计时器
         // 从 100 加到 200 性能明显优化
-        if(!detection_timer.isValid() || detection_timer.elapsed() >= 200){
+        if(!detection_timer.isValid() || detection_timer.elapsed() >= detection_interval_ms){
             detection_timer.start();
             last_boxes = yolo.detectPersonBoxes(frame);
         }
