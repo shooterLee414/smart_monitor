@@ -15,6 +15,7 @@
 #include <QEvent>
 #include <QMouseEvent>
 #include <QFileInfo>
+#include "controller/cameracontroller.h"
 
 class MonitorMainWindow : public QWidget
 {
@@ -51,12 +52,14 @@ private:
     QLabel* single_channel_label = nullptr;
     std::array<bool, 4> channel_online{};
 
+
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 signals:
     void detectionRequested(bool enabled);
     void singleFrameCapture(const cv::Mat& frame);
+    void quadFrameCapture(const std::array<cv::Mat, 4> frame);
 
 public slots:
     void switch_to_channel1();

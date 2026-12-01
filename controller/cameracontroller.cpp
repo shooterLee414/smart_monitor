@@ -1,6 +1,9 @@
 #include "cameracontroller.h"
 #include "model/cameradevicemodel.h"
 
+YoloDemo CameraController::yolo;
+bool CameraController::model_ready = false;
+
 CameraController::CameraController(QObject *parent)
     : QObject{parent}
 {
@@ -13,13 +16,17 @@ QList<QCameraDevice> CameraController::listCamera() const
     return CameraDeviceModel::listCameras();
 }
 
+bool CameraController::preloadDetectionModel()
+{
+    if (!model_ready) {
+        model_ready = yolo.loadModel("models/yolo26n.onnx");
+    }
+    return model_ready;
+}
+
 void CameraController::setDetectionEnabled(bool enabled)
 {
     qDebug() << "人体检测开: " << enabled;
-    // 检测
-    if (enabled && !model_ready) {
-        model_ready = yolo.loadModel("models/yolo26n.onnx");
-    }
     detection_enabled = enabled && model_ready;
     if(!detection_enabled){
         detection_timer.invalidate();
@@ -30,11 +37,11 @@ void CameraController::setDetectionEnabled(bool enabled)
 void CameraController::processFrame(const cv::Mat &frame)
 {
     cv::Mat display = frame;
-
     // 若开启检测，通过 YOLO 获取检测框并绘制在画面上
     if (detection_enabled) {
         // 给他加上计时器
-        if(!detection_timer.isValid() || detection_timer.elapsed() >= 100){
+        // 从 100 加到 200 性能明显优化
+        if(!detection_timer.isValid() || detection_timer.elapsed() >= 200){
             detection_timer.start();
             last_boxes = yolo.detectPersonBoxes(frame);
         }
@@ -47,3 +54,4 @@ void CameraController::processFrame(const cv::Mat &frame)
     // 深拷贝发出
     emit previewFrameReady(image.copy());
 }
+

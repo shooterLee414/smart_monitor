@@ -16,6 +16,7 @@
 #include <QStyle>
 
 
+
 MonitorMainWindow::MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent)
     : QWidget{parent}, current_devices(channel_devices)
 {
@@ -190,13 +191,25 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
     mode_layout->addWidget(single_button);
     mode_layout->addWidget(quad_button);
     // 添加移动侦测
-    initButtonWidget(channel_layout);
+    // initButtonWidget(channel_layout);
+    auto* quad_check_box = new QCheckBox("移动侦测", channel_panel);
+    quad_check_box->setObjectName("motionCheck");
+    channel_layout->addWidget(quad_check_box);
     channel_layout->addLayout(mode_layout);
 
     // 接入信号
     for (int index = 0; index < 4; ++index) {
         auto* preview = addCameraPreview(grid_layout, index / 2, index % 2);
+        // 找到窗口
         channel_previews[index] = preview;
+        auto* quad_control = new CameraController(preview);
+        connect(quad_check_box, &QCheckBox::toggled, quad_control, &CameraController::setDetectionEnabled);
+        connect(quad_control, &CameraController::previewFrameReady, preview, &CameraPreview::showFrame);
+        connect(preview, &CameraPreview::rawFrameCapture, quad_control, [this, quad_check_box, quad_control](const cv::Mat frame){
+            if(bottom_stack->currentIndex() == 0 && quad_check_box->isChecked()){
+                quad_control->processFrame(frame);
+            }
+        });
         connect(preview, &CameraPreview::doubleClicked, this, [this, index]{
             selectChannel(index);
         });
