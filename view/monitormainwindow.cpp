@@ -14,6 +14,7 @@
 #include <QMessageBox>
 #include <array>
 #include <QStyle>
+#include "controller/recordingcontroller.h"
 
 
 
@@ -196,6 +197,8 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
     quad_check_box->setObjectName("motionCheck");
     channel_layout->addWidget(quad_check_box);
     channel_layout->addLayout(mode_layout);
+    // 创建一个录制对象
+    auto* recording_control = new RecordingController(this);
 
     // 接入信号
     for (int index = 0; index < 4; ++index) {
@@ -245,6 +248,10 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
         });
 
         const QCameraDevice& device = channel_devices[index];
+        // 连接上录制方式
+        connect(preview, &CameraPreview::cameraWorkerCreated, recording_control, [recording_control, index](CameraWorker* camera){
+            recording_control->watchCamera(camera, index+1);
+        });
         if (device.isNull()) {
             preview->showStatus(QStringLiteral("未分配"));
         } else {

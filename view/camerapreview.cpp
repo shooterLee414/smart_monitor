@@ -26,6 +26,7 @@ void CameraPreview::startCamera(const QCameraDevice& device)
         connect(worker, &CameraWorker::rawFrameReady, this, &CameraPreview::rawFrameCapture);
         // 错误或状态信息直接展示在屏幕上
         connect(worker, &CameraWorker::errorOccurred, this, &CameraPreview::showStatus);
+        emit cameraWorkerCreated(worker);
     }
 
     worker->openCamera(device);

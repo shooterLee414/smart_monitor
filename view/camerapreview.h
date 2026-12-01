@@ -41,6 +41,7 @@ signals:
     void rawFrameCapture(const cv::Mat& frame);
     void doubleClicked();
     void localVideoFrameReady(const QImage& image);
+    void cameraWorkerCreated(CameraWorker* camera);
 };
 
 #endif // CAMERAPREVIEW_H

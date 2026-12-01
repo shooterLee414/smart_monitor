@@ -9,6 +9,8 @@ CameraWorker::CameraWorker(QObject *parent)
 {
     capture_session.setCamera(&camera);
     capture_session.setVideoSink(&video_sink);
+    // 设置记录
+    capture_session.setRecorder(&recorder);
     //
     connect(&camera, &QCamera::activeChanged, this, &CameraWorker::opened);
     connect(&camera, &QCamera::errorOccurred, this, [this](QCamera::Error, const QString& message){
@@ -55,11 +57,37 @@ void CameraWorker::openCamera(const QCameraDevice& device)
 
 void CameraWorker::closeCamera()
 {
+    // 补上录像的管不
+    recorder.stop();
     camera.stop();
 }
 
 bool CameraWorker::isOpen() const
 {
     return camera.isActive();
+}
+
+void CameraWorker::startRecording(const QString &path)
+{
+    // 先判断路径是否可行以及摄像头如何
+    if(path.isEmpty() || !camera.isActive() || recorder.recorderState() != QMediaRecorder::StoppedState){
+        return;
+    }
+    // 转换视频与编码格式
+    QMediaFormat format(QMediaFormat::MPEG4);
+    format.setVideoCodec(QMediaFormat::VideoCodec::H264);
+    // 判断是否符合
+    if(!format.isSupported(QMediaFormat::Encode)){
+        QMessageBox::warning(nullptr, "警告", "当前 Qt 不满足其格式");
+        return;
+    }
+    // 设置相关内容
+    recorder.setMediaFormat(format);
+    recorder.setOutputLocation(QUrl::fromLocalFile(path));
+    recorder.record();
+    // Test1
+    QTimer::singleShot(60000, this, [this] {
+        recorder.stop();
+    });
 }
 

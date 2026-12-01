@@ -11,6 +11,11 @@
 #include <QVideoSink>
 #include <QMediaCaptureSession>
 #include <QVideoFrame>
+#include <QMediaCaptureSession>
+#include <QMediaRecorder>
+#include <QMediaFormat>
+#include <QMessageBox>
+#include <QUrl>
 
 // https://doc.qt.io/qt-6.11/qcamera.html#cameraDevice-prop
 class CameraWorker : public QObject
@@ -19,10 +24,10 @@ class CameraWorker : public QObject
 public:
     explicit CameraWorker(QObject *parent = nullptr);
     ~CameraWorker();
-
     void openCamera(const QCameraDevice& device);
     void closeCamera();
     bool isOpen() const;
+    void startRecording(const QString& path);
 
 signals:
     void opened(bool ok);
@@ -34,6 +39,7 @@ private:
     QCamera camera;
     QVideoSink video_sink;
     QMediaCaptureSession capture_session;
+    QMediaRecorder recorder;
 };
 
 #endif // CAMERAWORKER_H
