@@ -120,7 +120,7 @@ void MovingDetectVideoReviewWindow::showVideoList(const QVariantList &rows)
         const QVariantMap row = value.toMap();
         const QString start = row.value("start_time").toDateTime().toString("HH:mm");
         const QString end = row.value("end_time").toDateTime().toString("HH:mm");
-        const QString text = QString("%1 - %2\n通道 %3").arg(start, end).arg(row.value("channel_id").toInt());
+        const QString text = QString("%1 - %2\n通道 %3").arg(start, end).arg(row.value("channel_number").toInt());
         // 绘制
         auto* item = new QListWidgetItem(QIcon(":/video.png"), text, video_record_list);
         item->setSizeHint(QSize(0, 46));
