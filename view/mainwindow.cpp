@@ -22,6 +22,7 @@
 #include <QJsonObject>
 #include <QStandardPaths>
 
+
 MainWindow::MainWindow(QWidget *parent)
     : QWidget{parent}
 {
@@ -286,6 +287,9 @@ void MainWindow::initRightWidget()
     connect(normal_video_review, &NormalVideoReviewWindow::requestPictureList, video_control, &videoController::handPictureListRequest);
     // 刷新页面
     const auto refresh_monitor = [this, camera_control, monitor]{
+        if (closing_recordings) {
+            return;
+        }
         const auto cameras = camera_control->listCamera();
         QStringList display_names;
         QString fallback_video_path;
@@ -297,6 +301,40 @@ void MainWindow::initRightWidget()
     };
     connect(setting_page, &SettingWindow::refreshMonitorWindow, this, refresh_monitor);
     connect(camera_control, &CameraController::cameraInputsChanged, this, refresh_monitor);
+}
+
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    if(closing_recordings){
+        if(pending_recorders.isEmpty()){
+            QWidget::closeEvent(event);
+        }else{
+            event->ignore();
+        }
+        return;
+    }
+    // 确认状态
+    closing_recordings = true;
+    const auto workers = findChildren<CameraWorker*>();
+    if(workers.isEmpty()){
+        QWidget::closeEvent(event);
+        return;
+    }
+    // 忽略
+    event->ignore();
+    for(CameraWorker* worker : workers){
+        pending_recorders.insert(worker);
+        connect(worker, &CameraWorker::recordingStopped, this, [this, worker]{
+            if(pending_recorders.remove(worker) && pending_recorders.isEmpty()){
+                QTimer::singleShot(0, this, [this]{
+                    close();
+                });
+            }
+        });
+    }
+    for(CameraWorker* worker : workers){
+        worker->finishRecordingForExit();
+    }
 }
 
 std::array<QCameraDevice, 4> MainWindow::assignChannelDevices(const QList<QCameraDevice> &cameras, const std::array<QByteArray, 4> &bindings)

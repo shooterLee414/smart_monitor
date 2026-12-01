@@ -30,6 +30,7 @@ public:
     void closeCamera();
     bool isOpen() const;
     void startRecording(const QString& path);
+    void finishRecordingForExit();
 
 signals:
     void opened(bool ok);
@@ -38,6 +39,7 @@ signals:
     void rawFrameReady(const cv::Mat& frame); // 原始 cv::Mat，供 YOLO / AI 算法处理
     void segmentFinished();
     void recordingSaved(const QString& path, const QDateTime& started_at, const QDateTime& ended_at, qint64 size);
+    void recordingStopped();
 
 private:
     QCamera camera;
@@ -47,6 +49,7 @@ private:
     QTimer segment_timer;
     bool split_request = false;
     QDateTime segment_started_at;
+    bool recording_shutdown_requested = false;
 };
 
 #endif // CAMERAWORKER_H

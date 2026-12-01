@@ -33,6 +33,10 @@ CameraWorker::CameraWorker(QObject *parent)
             }
             segment_started_at = QDateTime();
             split_request = false;
+            if(recording_shutdown_requested){
+                emit recordingStopped();
+                return;
+            }
             if(finished){
                 // 如果摄像头还开着，就路下一段
                 // singleShot 把时间放到最后
@@ -110,7 +114,7 @@ bool CameraWorker::isOpen() const
 void CameraWorker::startRecording(const QString &path)
 {
     // 先判断路径是否可行以及摄像头如何
-    if(path.isEmpty() || !camera.isActive() || recorder.recorderState() != QMediaRecorder::StoppedState){
+    if(path.isEmpty() || !camera.isActive() || recorder.recorderState() != QMediaRecorder::StoppedState || recording_shutdown_requested){
         return;
     }
     // 转换视频与编码格式
@@ -125,5 +129,20 @@ void CameraWorker::startRecording(const QString &path)
     recorder.setMediaFormat(format);
     recorder.setOutputLocation(QUrl::fromLocalFile(path));
     recorder.record();
+}
+
+void CameraWorker::finishRecordingForExit()
+{
+    if(recording_shutdown_requested){
+        return;
+    }
+    recording_shutdown_requested = true;
+    segment_timer.stop();
+    split_request = false;
+    if(recorder.recorderState() == QMediaRecorder::StoppedState){
+        emit recordingStopped();
+        return;
+    }
+    recorder.stop();
 }
 
