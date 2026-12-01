@@ -17,8 +17,8 @@
 
 
 
-MonitorMainWindow::MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent)
-    : QWidget{parent}, current_devices(channel_devices)
+MonitorMainWindow::MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent, DetectionWorker* worker)
+    : QWidget{parent}, current_devices(channel_devices), detection_worker(worker)
 {
     bottom_stack = new QStackedLayout;
     bottom_stack->addWidget(initBottomQuadWidget(channel_devices));    // index: 0, 四通道
@@ -203,6 +203,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
         // 找到窗口
         channel_previews[index] = preview;
         auto* quad_control = new CameraController(preview);
+        quad_control->setDetectionWorker(detection_worker);
         quad_control->setDetectionInterval(500);
         connect(quad_check_box, &QCheckBox::toggled, quad_control, &CameraController::setDetectionEnabled);
         connect(quad_control, &CameraController::previewFrameReady, preview, &CameraPreview::showFrame);

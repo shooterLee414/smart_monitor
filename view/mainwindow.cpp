@@ -25,6 +25,20 @@
 MainWindow::MainWindow(QWidget *parent)
     : QWidget{parent}
 {
+    // 开始分线程，优化性能，让整个 worker 归后台管理
+    auto* worker = new DetectionWorker;
+    detection_worker = worker;
+    worker->moveToThread(&detection_thread);
+    // 把 YOLO 处理转移到后台线程
+    connect(&detection_thread, &QThread::finished, worker, &QObject::deleteLater);
+    detection_thread.start();
+    qDebug() << "[界面线程]" << QThread::currentThread();
+    QMetaObject::invokeMethod(worker, [worker] {
+        const bool ready = worker->loadModel("models/yolo26n.onnx");
+        qDebug() << "[后台加载 YOLO]" << QThread::currentThread()
+                 << "加载成功：" << ready;
+    }, Qt::QueuedConnection);
+
     setObjectName("applicationWindow");
     this->initLeftWidget();
 
@@ -82,6 +96,12 @@ MainWindow::MainWindow(QWidget *parent)
         right_stack->setCurrentIndex(0);
         out_button->hide();
     });
+}
+
+MainWindow::~MainWindow()
+{
+    detection_thread.quit();
+    detection_thread.wait();
 }
 
 void MainWindow::initLeftWidget()
@@ -192,6 +212,7 @@ void MainWindow::initRightWidget()
     // 把监控页单独放出来
     // 这里的话先去获取摄像头的队列
     auto* camera_control = new CameraController(this);
+    camera_control->setDetectionWorker(detection_worker);
     // 获取摄像头变化的设备，热拔通知
     connect(camera_control, &CameraController::cameraInputsChanged, this, [camera_control](){
         const auto devices = camera_control->listCamera();
@@ -215,7 +236,7 @@ void MainWindow::initRightWidget()
         }
     }
     // 得到之后获取 name
-    auto* monitor = new MonitorMainWindow(channel_device, right_stack);
+    auto* monitor = new MonitorMainWindow(channel_device, right_stack, detection_worker);
     auto* setting_page = new SettingWindow(cameras, right_stack);
     setting_page->restoreChannelBindings(channel_bindings, display_names);
     setting_page->setFallbackVideoPath(fallback_video_path);

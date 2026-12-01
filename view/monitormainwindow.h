@@ -16,12 +16,13 @@
 #include <QMouseEvent>
 #include <QFileInfo>
 #include "controller/cameracontroller.h"
+#include "model/detectionworker.h"
 
 class MonitorMainWindow : public QWidget
 {
     Q_OBJECT
 public:
-    explicit MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent = nullptr);
+    explicit MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent = nullptr, DetectionWorker* worker = nullptr);
     QWidget* initBottomQuadWidget(const std::array<QCameraDevice, 4>& channel_devicess);
     QWidget* initBottomSingleWidget(const std::array<QCameraDevice, 4>& channel_devices);
     void initButtonWidget(QVBoxLayout *channel_layout);
@@ -51,6 +52,7 @@ private:
     int select_channel = 0;
     QLabel* single_channel_label = nullptr;
     std::array<bool, 4> channel_online{};
+    DetectionWorker* detection_worker = nullptr;
 
 
 protected:

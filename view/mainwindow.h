@@ -7,16 +7,21 @@
 #include "monitormainwindow.h"
 #include "normalvideoreviewwindow.h"
 #include "controller/logincontroller.h"
+#include "model/detectionworker.h"
 #include <array>
 #include <QSet>
 #include <QCameraDevice>
 #include <QStringList>
+#include <QThread>
+#include <QMetaObject>
+
 
 class MainWindow : public QWidget
 {
     Q_OBJECT
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+    ~MainWindow();
     void initLeftWidget();
     void setActiveNavigate(int page_id);
     void initRightWidget();
@@ -33,6 +38,8 @@ private:
     bool whether_login = false;
     QHBoxLayout* login_layout;
     QPushButton* out_button;
+    QThread detection_thread;
+    DetectionWorker* detection_worker = nullptr;
 
 
 signals:

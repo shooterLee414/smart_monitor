@@ -1,8 +1,6 @@
 #include "cameracontroller.h"
 #include "model/cameradevicemodel.h"
-
-YoloDemo CameraController::yolo;
-bool CameraController::model_ready = false;
+#include "yolo_demo_test/yolodemo.h"
 
 CameraController::CameraController(QObject *parent)
     : QObject{parent}
@@ -16,24 +14,37 @@ QList<QCameraDevice> CameraController::listCamera() const
     return CameraDeviceModel::listCameras();
 }
 
-bool CameraController::preloadDetectionModel()
-{
-    if (!model_ready) {
-        model_ready = yolo.loadModel("models/yolo26n.onnx");
-    }
-    return model_ready;
-}
-
 void CameraController::setDetectionInterval(int milliseconds)
 {
     detection_interval_ms = milliseconds;
 }
 
+void CameraController::setDetectionWorker(DetectionWorker *worker)
+{
+    detection_worker = worker;
+}
+
+void CameraController::requestDetection(const cv::Mat &frame)
+{
+    auto* worker = detection_worker;
+    const quint64 generation = detection_generation;
+    detection_pending = QMetaObject::invokeMethod(worker, [this, worker, frame_copy = frame.clone(), generation] {
+        const auto boxes = worker->detectPersonBoxes(frame_copy);
+        QMetaObject::invokeMethod(this, [this, boxes, generation] {
+            detection_pending = false;
+            if (detection_enabled && generation == detection_generation) {
+                last_boxes = boxes;
+            }
+        }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+}
+
 void CameraController::setDetectionEnabled(bool enabled)
 {
     qDebug() << "人体检测开: " << enabled;
-    detection_enabled = enabled && model_ready;
+    detection_enabled = enabled && (detection_worker != nullptr);
     if(!detection_enabled){
+        ++detection_generation;
         detection_timer.invalidate();
         last_boxes.clear();
     }
@@ -46,11 +57,11 @@ void CameraController::processFrame(const cv::Mat &frame)
     if (detection_enabled) {
         // 给他加上计时器
         // 从 100 加到 200 性能明显优化
-        if(!detection_timer.isValid() || detection_timer.elapsed() >= detection_interval_ms){
+        if (!detection_pending && (!detection_timer.isValid() || detection_timer.elapsed() >= detection_interval_ms)) {
             detection_timer.start();
-            last_boxes = yolo.detectPersonBoxes(frame);
+            requestDetection(frame);
         }
-        display = yolo.drawDetection(frame, last_boxes);
+        display = YoloDemo::drawDetection(frame, last_boxes);
     }
 
     // 将 OpenCV 的 BGR 矩阵封装为 Qt 的 QImage
