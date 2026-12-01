@@ -19,6 +19,7 @@ SOURCES += \
     model/cameradevicemodel.cpp \
     model/cameraworker.cpp \
     model/dbconn.cpp \
+    model/detectionworker.cpp \
     model/usermodel.cpp \
     model/videomodel.cpp \
     view/camerapreview.cpp \
@@ -43,6 +44,7 @@ HEADERS += \
     model/cameradevicemodel.h \
     model/cameraworker.h \
     model/dbconn.h \
+    model/detectionworker.h \
     model/usermodel.h \
     model/videomodel.h \
     view/camerapreview.h \

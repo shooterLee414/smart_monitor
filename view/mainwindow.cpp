@@ -17,10 +17,28 @@
 #include "loginwindow.h"
 #include <QMessageBox>
 #include "controller/videocontroller.h"
+#include <QDir>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QStandardPaths>
 
 MainWindow::MainWindow(QWidget *parent)
     : QWidget{parent}
 {
+    // 开始分线程，优化性能，让整个 worker 归后台管理
+    auto* worker = new DetectionWorker;
+    detection_worker = worker;
+    worker->moveToThread(&detection_thread);
+    // 把 YOLO 处理转移到后台线程
+    connect(&detection_thread, &QThread::finished, worker, &QObject::deleteLater);
+    detection_thread.start();
+    qDebug() << "[界面线程]" << QThread::currentThread();
+    QMetaObject::invokeMethod(worker, [worker] {
+        const bool ready = worker->loadModel("models/yolo26n.onnx");
+        qDebug() << "[后台加载 YOLO]" << QThread::currentThread()
+                 << "加载成功：" << ready;
+    }, Qt::QueuedConnection);
+
     setObjectName("applicationWindow");
     this->initLeftWidget();
 
@@ -78,6 +96,12 @@ MainWindow::MainWindow(QWidget *parent)
         right_stack->setCurrentIndex(0);
         out_button->hide();
     });
+}
+
+MainWindow::~MainWindow()
+{
+    detection_thread.quit();
+    detection_thread.wait();
 }
 
 void MainWindow::initLeftWidget()
@@ -185,15 +209,44 @@ void MainWindow::initRightWidget()
     auto* video_control = new videoController(normal_video_review);
     auto* moving_video_review = new MovingDetectVideoReviewWindow(right_stack);
     auto* motion_control = new videoController(moving_video_review, true);
-
     // 把监控页单独放出来
-    auto* monitor = new MonitorMainWindow(right_stack);
+    // 这里的话先去获取摄像头的队列
     auto* camera_control = new CameraController(this);
+    camera_control->setDetectionWorker(detection_worker);
+    // 获取摄像头变化的设备，热拔通知
+    connect(camera_control, &CameraController::cameraInputsChanged, this, [camera_control](){
+        const auto devices = camera_control->listCamera();
+        qDebug() << "[摄像头变化] 设备数量：" << devices.size();
+        for (const QCameraDevice& device : devices) {
+            qDebug() << device.description() << device.id();
+        }
+     });
+    const auto cameras = camera_control->listCamera();
+    // 调用我的 json
+    QStringList display_names;
+    QString fallback_video_path;
+    const auto channel_bindings = loadChannelBindings(display_names, fallback_video_path);
+    const auto channel_device = assignChannelDevices(cameras, channel_bindings);
+    for(int index = 0; index < 4; ++index){
+        const QString key = QStringLiteral("CH_0%1").arg(index + 1);
+        if(channel_bindings[index].isEmpty()){
+            qDebug() << key << "自动分配";
+        }else{
+            qDebug() << key << "手动绑定设备 ID " << channel_bindings[index];
+        }
+    }
+    // 得到之后获取 name
+    auto* monitor = new MonitorMainWindow(channel_device, right_stack, detection_worker);
+    auto* setting_page = new SettingWindow(cameras, right_stack);
+    setting_page->restoreChannelBindings(channel_bindings, display_names);
+    setting_page->setFallbackVideoPath(fallback_video_path);
+    monitor->setFallbackVideoPath(fallback_video_path);
+    monitor->setChannelDisplayNames(display_names);
     right_stack->addWidget(monitor);    // 0
     right_stack->addWidget(normal_video_review);  // 1
     right_stack->addWidget(moving_video_review); //2
     right_stack->addWidget(new LogReviewWindow(right_stack)); //3
-    right_stack->addWidget(new SettingWindow(right_stack)); //4
+    right_stack->addWidget(setting_page); //4
 
     connect(monitor, &MonitorMainWindow::detectionRequested, camera_control, &CameraController::setDetectionEnabled);
     connect(monitor, &MonitorMainWindow::singleFrameCapture, camera_control, &CameraController::processFrame);
@@ -231,4 +284,99 @@ void MainWindow::initRightWidget()
     motion_control->loadChannels();
     // 图片筛选列表说心
     connect(normal_video_review, &NormalVideoReviewWindow::requestPictureList, video_control, &videoController::handPictureListRequest);
+    // 刷新页面
+    const auto refresh_monitor = [this, camera_control, monitor]{
+        const auto cameras = camera_control->listCamera();
+        QStringList display_names;
+        QString fallback_video_path;
+        const auto bindings = loadChannelBindings(display_names, fallback_video_path);
+        const auto devices = assignChannelDevices(cameras, bindings);
+        monitor->applyChannelDevices(devices);
+        monitor->setFallbackVideoPath(fallback_video_path);
+        monitor->setChannelDisplayNames(display_names);
+    };
+    connect(setting_page, &SettingWindow::refreshMonitorWindow, this, refresh_monitor);
+    connect(camera_control, &CameraController::cameraInputsChanged, this, refresh_monitor);
+}
+
+std::array<QCameraDevice, 4> MainWindow::assignChannelDevices(const QList<QCameraDevice> &cameras, const std::array<QByteArray, 4> &bindings)
+{
+    // 先作出分配的容量
+    std::array<QCameraDevice, 4> assigned{};
+    // 初始化，记录已经分配过的 id
+    QSet<QByteArray> user_ids;
+    // 先给已经手动绑定的设备占位
+    for(int index = 0; index < 4; ++index){
+        // 取出想要绑定的 ID
+        const QByteArray& wanted_id = bindings[index];
+        if(wanted_id.isEmpty() || user_ids.contains(wanted_id)){    // 如果空了，或者已经绑定过了，那么这一轮就直接跳过了
+            continue;
+        }
+        for(const QCameraDevice& camera : cameras){
+            if(camera.id() == wanted_id){   // 判断 id 是不是制定的设备
+                // 是的话，就丢入通道
+                assigned[index] = camera;
+                user_ids.insert(wanted_id);
+                break;
+            }
+        }
+    }
+    // 然后已经配完了，那么如果还有剩下没有手动指定的呢
+    // 检测空位自动放入
+    int next_slot = 0;
+    for(const QCameraDevice& camera : cameras){
+        if(user_ids.contains(camera.id())){ // 检测是否使用过
+            continue;
+        }
+        // 两个数据：这个通道此刻使用了什么摄像头；用户给这个通道指定了谁
+        while(next_slot < 4 && (!assigned[next_slot].isNull() || !bindings[next_slot].isEmpty())){  // 如果当前通道已经被占用了，就一直往下走
+            ++next_slot;
+        }
+        if(next_slot == 4){
+            break;
+        }
+        assigned[next_slot] = camera;
+        user_ids.insert(camera.id());
+        ++next_slot;
+    }
+    return assigned;
+}
+
+std::array<QByteArray, 4> MainWindow::loadChannelBindings(QStringList& display_names, QString& fallback_video_path)
+{
+    std::array<QByteArray, 4> bindings{};
+    fallback_video_path.clear();
+    display_names.clear();
+    // 先获取地址和 name
+    const QString config_dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
+    if(config_dir.isEmpty()){
+        return bindings;
+    }
+    const QString file_path = QDir(config_dir).filePath("channels.json");
+    // 进行绑定和查询
+    QFile file(file_path);
+    if(!file.exists()){
+        return{};
+    }
+    if(!file.open(QIODevice::ReadOnly)){
+        qDebug() << "无法读取通道配置" << file_path << file.errorString();
+        return{};
+    }
+    // 排错
+    QJsonParseError error;
+    const QJsonDocument document = QJsonDocument::fromJson(file.readAll(), &error);
+    if(error.error != QJsonParseError::NoError || !document.isObject()){
+        qDebug() << "通道配置不是有效的 JSON 对象" << file_path;
+        return {};
+    }
+    const QJsonObject channels =  document.object();
+    const QJsonObject names = channels.value("displayNames").toObject();
+    fallback_video_path = channels.value(QStringLiteral("fallbackVideoPath")).toString();
+    for(int index = 0; index < 4; ++index){
+        const QString key = QStringLiteral("CH_0%1").arg(index + 1);
+        const QString stored_id = channels.value(key).toString();
+        bindings[index] = QByteArray::fromBase64(stored_id.toLatin1());
+        display_names.append(names.value(key).toString());
+    }
+    return bindings;
 }

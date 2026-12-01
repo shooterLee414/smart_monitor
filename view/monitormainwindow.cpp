@@ -12,14 +12,17 @@
 #include <QStorageInfo>
 #include <QCheckBox>
 #include <QMessageBox>
+#include <array>
+#include <QStyle>
 
 
-MonitorMainWindow::MonitorMainWindow(QWidget *parent)
-    : QWidget{parent}
+
+MonitorMainWindow::MonitorMainWindow(const std::array<QCameraDevice, 4>& channel_devices, QWidget *parent, DetectionWorker* worker)
+    : QWidget{parent}, current_devices(channel_devices), detection_worker(worker)
 {
     bottom_stack = new QStackedLayout;
-    bottom_stack->addWidget(initBottomQuadWidget());    // index: 0, 四通道
-    bottom_stack->addWidget(initBottomSingleWidget());  // index: 1, 单通道
+    bottom_stack->addWidget(initBottomQuadWidget(channel_devices));    // index: 0, 四通道
+    bottom_stack->addWidget(initBottomSingleWidget(channel_devices));  // index: 1, 单通道
     bottom_stack->setCurrentIndex(0);
 
     QVBoxLayout* page_layout = new QVBoxLayout(this);
@@ -30,9 +33,10 @@ MonitorMainWindow::MonitorMainWindow(QWidget *parent)
 
     page_layout->addWidget(top_and_under.initUnderWidget());
     initFloatingCaptureButton();
+    selectChannel(0);
 }
 
-QWidget* MonitorMainWindow::initBottomSingleWidget()
+QWidget* MonitorMainWindow::initBottomSingleWidget(const std::array<QCameraDevice, 4>& channel_devices)
 {
     bottom_widget = new QWidget(this);
     QVBoxLayout* bottom_layout = new QVBoxLayout(bottom_widget);
@@ -58,15 +62,22 @@ QWidget* MonitorMainWindow::initBottomSingleWidget()
     channel_layout->setSpacing(6);
     // 设置 horizontal 标题栏
     // 通道 + 在线监控数
+    // mock 数据
     auto* header_layout = new QHBoxLayout;
     header_layout->addWidget(new QLabel("通道", channel_panel));
     header_layout->addStretch();
-    header_layout->addWidget(new QLabel("1/1 在线", channel_panel));
+    const QString name = channel_devices[0].isNull() ? "未分配" : channel_devices[0].description();
+    const QString channel = QStringLiteral("CH_01");
+    const bool has_camera = !channel_devices[0].isNull();
+    header_layout->addWidget(new QLabel(has_camera ? "1/1 在线" : "0/1在线", channel_panel));
     // 将 header 放入到 channel 布局中
     channel_layout->addLayout(header_layout);
     // 加入父布局
     monitor_row->addWidget(channel_panel);
-    channel_layout->addWidget(drawChannelRow(channel_panel, "iphone", "CH_01", true, true));
+    auto* single = drawChannelRow(channel_panel, name, channel, has_camera, true, single_name_label);
+    // 找到样式
+    single_channel_label = single->findChild<QLabel*>(QStringLiteral("secondaryText"));
+    channel_layout->addWidget(single);
     channel_layout->addStretch(1);
     // 刻画单通道和四通道
     auto* mode_layout = new QHBoxLayout;
@@ -118,7 +129,7 @@ void MonitorMainWindow::initFloatingCaptureButton()
     connect(bottom_stack, &QStackedLayout::currentChanged, capture_button, &QWidget::raise);
 }
 
-QWidget* MonitorMainWindow::initBottomQuadWidget()
+QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice, 4>& channel_devices)
 {
     bottom_widget = new QWidget(this);
     QVBoxLayout* bottom_layout = new QVBoxLayout(bottom_widget);
@@ -144,18 +155,30 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
     channel_layout->setSpacing(6);
     // 设置 horizontal 标题栏
     // 通道 + 在线监控数
+    // mock 数据
     auto* header_layout = new QHBoxLayout;
     header_layout->addWidget(new QLabel("通道", channel_panel));
     header_layout->addStretch();
-    header_layout->addWidget(new QLabel("2/4 在线", channel_panel));
+    // 创建计数标签
+    count = new QLabel(QStringLiteral("0/4在线"), channel_panel);
+    header_layout->addWidget(count);
     // 将 header 放入到 channel 布局中
     channel_layout->addLayout(header_layout);
     // 加入父布局
     monitor_row->addWidget(channel_panel);
-    channel_layout->addWidget(drawChannelRow(channel_panel, "iphone", "CH_01", true, true));
-    channel_layout->addWidget(drawChannelRow(channel_panel, "iphone", "CH_02", true, false));
-    channel_layout->addWidget(drawChannelRow(channel_panel, "NULL", "CH_03", false, false));
-    channel_layout->addWidget(drawChannelRow(channel_panel, "NULL", "CH_04", false, false));
+    for(int index = 0; index < 4; ++index){
+        // 获取 name 和对应通道
+        const QString name = channel_devices[index].isNull() ? "未分配" : channel_devices[index].description();
+        const QString channel = QStringLiteral("CH_0%1").arg(index + 1);
+        // 填入
+        const bool has_camera = !channel_devices[index].isNull();
+        auto* row = drawChannelRow(channel_panel, name, channel, has_camera, index == 0, quad_name_labels[index]);
+        row->installEventFilter(this);
+        for(QLabel* label : row->findChildren<QLabel*>()){
+            label->setAttribute(Qt::WA_TransparentForMouseEvents);
+        }
+        channel_layout->addWidget(row);
+    }
     channel_layout->addStretch(1);
     // 刻画单通道和四通道
     auto* mode_layout = new QHBoxLayout;
@@ -168,26 +191,67 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
     mode_layout->addWidget(single_button);
     mode_layout->addWidget(quad_button);
     // 添加移动侦测
-    initButtonWidget(channel_layout);
+    // initButtonWidget(channel_layout);
+    auto* quad_check_box = new QCheckBox("移动侦测", channel_panel);
+    quad_check_box->setObjectName("motionCheck");
+    channel_layout->addWidget(quad_check_box);
     channel_layout->addLayout(mode_layout);
 
-    // CH01：Mac 内置摄像头
-    auto* channel1 = addCameraPreview(grid_layout, 0, 0);
-    channel1->startCamera(0);
-    connect(channel1, &CameraPreview::rawFrameCapture, this, [this](const cv::Mat& frame){
-        if(bottom_stack->currentIndex() == 1){
-            emit singleFrameCapture(frame);
+    // 接入信号
+    for (int index = 0; index < 4; ++index) {
+        auto* preview = addCameraPreview(grid_layout, index / 2, index % 2);
+        // 找到窗口
+        channel_previews[index] = preview;
+        auto* quad_control = new CameraController(preview);
+        quad_control->setDetectionWorker(detection_worker);
+        quad_control->setDetectionInterval(500);
+        connect(quad_check_box, &QCheckBox::toggled, quad_control, &CameraController::setDetectionEnabled);
+        connect(quad_control, &CameraController::previewFrameReady, preview, &CameraPreview::showFrame);
+        connect(preview, &CameraPreview::rawFrameCapture, quad_control, [this, quad_check_box, quad_control](const cv::Mat frame){
+            if(bottom_stack->currentIndex() == 0 && quad_check_box->isChecked()){
+                quad_control->processFrame(frame);
+            }
+        });
+        connect(preview, &CameraPreview::doubleClicked, this, [this, index]{
+            selectChannel(index);
+        });
+        connect(preview, &CameraPreview::rawFrameCapture, this, [this, index](const cv::Mat& frame){
+            if(!channel_online[index]){
+                channel_online[index] = true;
+                updateQuadOnlineCount();
+            }
+            if(bottom_stack->currentIndex() == 1 && index == select_channel){
+                emit singleFrameCapture(frame);
+            }
+        });
+        connect(preview, &CameraPreview::localVideoFrameReady, this, [this, index, quad_check_box, quad_control](const QImage& image) {
+            const int page = bottom_stack->currentIndex();
+            const bool quad_detection = page == 0 && quad_check_box->isChecked();
+            const bool selected_single = page == 1 && index == select_channel;
+            if (!quad_detection && !selected_single) {
+                return;
+            }
+            if (selected_single && !motion_check_box->isChecked()) {
+                single_preview->showFrame(image);
+                return;
+            }
+            QImage bgr_image = image.convertToFormat(QImage::Format_BGR888);
+            const cv::Mat frame(bgr_image.height(), bgr_image.width(), CV_8UC3, bgr_image.bits(), bgr_image.bytesPerLine());
+            if (quad_detection) {
+                quad_control->processFrame(frame);
+            } else {
+                emit singleFrameCapture(frame.clone());
+            }
+        });
+
+        const QCameraDevice& device = channel_devices[index];
+        if (device.isNull()) {
+            preview->showStatus(QStringLiteral("未分配"));
+        } else {
+            preview->startCamera(device);
         }
-    });
-    // CH02：iPhone 连续互通相机
-    auto* channel2 = addCameraPreview(grid_layout, 0, 1);
-    channel2->startCamera(1);
-    // CH03：
-    auto* channel3 = addCameraPreview(grid_layout, 1, 0);
-    channel3->startCamera(2);
-    // CH04：
-    auto* channel4 = addCameraPreview(grid_layout, 1, 1);
-    channel4->startCamera(3);
+    }
+
     // 按照权重分配空间
     grid_layout->setRowStretch(0, 1);
     grid_layout->setRowStretch(1, 1);
@@ -198,7 +262,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget()
     return bottom_widget;
 }
 
-QFrame* MonitorMainWindow::drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected)
+QFrame* MonitorMainWindow::drawChannelRow(QWidget* channel_panel, const QString& name,const QString& channel_number, bool online, bool selected, QLabel*& name_label)
 {
     auto* channel_row = new QFrame(channel_panel);
 
@@ -215,7 +279,10 @@ QFrame* MonitorMainWindow::drawChannelRow(QWidget* channel_panel, const QString&
 
     auto* text_layout = new QVBoxLayout;
     text_layout->setSpacing(2);
-    text_layout->addWidget(new QLabel(name, channel_row));
+    // 会写
+    name_label = new QLabel(name, channel_row);
+    name_label->setTextFormat(Qt::PlainText);
+    text_layout->addWidget(name_label);
     auto* number_label = new QLabel(channel_number, channel_row);
     number_label->setObjectName("secondaryText");
     text_layout->addWidget(number_label);
@@ -241,11 +308,133 @@ void MonitorMainWindow::showSingleFrame(const QImage &image)
     single_preview->showFrame(image);
 }
 
+void MonitorMainWindow::setChannelDisplayNames(const QStringList &display_names)
+{
+    for(int index = 0; index < 4; ++index){
+        QString name = display_names.value(index);
+        if(name.isEmpty()){
+            if(current_devices[index].isNull()){
+                name = QStringLiteral("未分配");
+            }else{
+                name = current_devices[index].description();
+            }
+        }
+        quad_name_labels[index]->setText(name);
+    }
+    single_name_label->setText(quad_name_labels[select_channel]->text());
+}
+
+void MonitorMainWindow::selectChannel(int index)
+{
+    select_channel = index;
+    // 根据这个选中的内容更换样式
+    for(int i = 0; i < 4; ++i){
+        QWidget* row = quad_name_labels[i]->parentWidget();
+        if(i == select_channel){
+            row->setObjectName(QStringLiteral("selectedChannelRow"));
+        }else{
+            row->setObjectName(QString());
+        }
+        row->style()->unpolish(row);
+        row->style()->polish(row);
+        row->update();
+        channel_previews[i]->setSelected(i == select_channel);
+    }
+}
+
+void MonitorMainWindow::setFallbackVideoPath(const QString &path)
+{
+    const QFileInfo video_file(path);
+    for(int index = 0; index < 4; ++index){
+        if(!current_devices[index].isNull()){
+            continue;
+        }
+        CameraPreview* preview = channel_previews[index];
+        if(video_file.isFile()){
+            preview->playLocalVideo(QUrl::fromLocalFile(video_file.absoluteFilePath()));
+        }else{
+            preview->stopLocalVideo();
+            if(path.isEmpty()){
+                preview->showStatus(QStringLiteral("未分配"));
+            }else{
+                preview->showStatus(QStringLiteral("补位视频文件不存早"));
+            }
+        }
+    }
+    if (!video_file.isFile() && current_devices[select_channel].isNull()) {
+        single_preview->showStatus(QStringLiteral("未分配"));
+    }
+}
+
+void MonitorMainWindow::updateQuadOnlineCount()
+{
+    int online_count = 0;
+    for(bool online : channel_online){
+        if(online){
+            ++online_count;
+        }
+    }
+    count->setText(QStringLiteral("%1/4在线").arg(online_count));
+}
+
+bool MonitorMainWindow::eventFilter(QObject *watched, QEvent *event)
+{
+    if(event->type() == QEvent::MouseButtonPress){
+        auto* mouse_event = static_cast<QMouseEvent*>(event);
+        if(mouse_event->button() == Qt::LeftButton){
+            for(int index = 0; index < 4; ++index){
+                if(watched == quad_name_labels[index]->parentWidget()){
+                    selectChannel(index);
+                    return true;
+                }
+            }
+        }
+    }
+    return QWidget::eventFilter(watched, event);
+}
+
+void MonitorMainWindow::applyChannelDevices(const std::array<QCameraDevice, 4> &devices)
+{
+    std::array<bool, 4> changed{};
+    for(int index = 0; index < 4; ++index){
+        changed[index] = current_devices[index].id() != devices[index].id();
+        if(changed[index]){
+            channel_online[index] = false;
+            // 先暂停
+            channel_previews[index]->stopCamera();
+        }
+    }
+    if(changed[select_channel]){
+        single_preview->showStatus(devices[select_channel].isNull() ? QStringLiteral("未分配") : QStringLiteral("等待摄像头接入..."));
+    }
+    // 遍历
+    for(int index = 0; index < 4; ++index){
+        if(!changed[index]){
+            continue;
+        }
+        if(devices[index].isNull()){
+            channel_previews[index]->showStatus(QStringLiteral("未分配"));
+        }else{
+            channel_previews[index]->startCamera(devices[index]);
+        }
+    }
+    updateQuadOnlineCount();
+    current_devices = devices;
+}
+
 void MonitorMainWindow::switch_to_channel1()
 {
     bottom_stack->setCurrentIndex(1);
+    single_name_label->setText(quad_name_labels[select_channel]->text());
+    if(current_devices[select_channel].isNull()){
+        single_preview->showStatus(QStringLiteral("未分配"));
+    }else{
+        single_preview->showStatus(QStringLiteral("等待摄像头画面..."));
+    }
+    single_channel_label->setText(QStringLiteral("CH_0%1").arg(select_channel + 1));
     emit detectionRequested(false);
     motion_check_box->setChecked(false);
+    single_preview->setSelected(true);
 }
 
 void MonitorMainWindow::switch_to_channel4()

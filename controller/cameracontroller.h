@@ -5,13 +5,31 @@
 #include <QImage>
 #include <QDebug>
 #include <opencv2/core/mat.hpp>
-#include "yolo_demo_test/yolodemo.h"
+#include <QCameraDevice>
+#include <QList>
+#include <QElapsedTimer>
+#include <vector>
+#include "model/detectionworker.h"
 
 class CameraController : public QObject
 {
     Q_OBJECT
 public:
     explicit CameraController(QObject *parent = nullptr);
+    QList<QCameraDevice> listCamera() const;
+    void setDetectionInterval(int milliseconds);
+    void setDetectionWorker(DetectionWorker* worker);
+
+private:
+    bool detection_enabled = false;
+    // 测试用
+    QElapsedTimer detection_timer;
+    std::vector<cv::Rect> last_boxes;
+    int detection_interval_ms = 200;
+    DetectionWorker* detection_worker = nullptr;
+    bool detection_pending = false;
+    quint64 detection_generation = 0;
+    void requestDetection(const cv::Mat& frame);
 
 public slots:
     void setDetectionEnabled(bool enabled);
@@ -19,11 +37,8 @@ public slots:
 
 signals:
     void previewFrameReady(const QImage& image);
-
-private:
-    YoloDemo yolo;
-    bool model_ready = false;
-    bool detection_enabled = false;
+    void listCamera(QList<QCameraDevice> list_camera);
+    void cameraInputsChanged();
 };
 
 #endif // CAMERACONTROLLER_H

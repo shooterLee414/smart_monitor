@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QSqlDatabase>
 #include <QString>
+#include "controller/cameracontroller.h"
 
 int main(int argc, char *argv[])
 {

@@ -7,7 +7,23 @@
 CameraWorker::CameraWorker(QObject *parent)
     : QObject{parent}
 {
-    connect(&frame_timer, &QTimer::timeout, this, &CameraWorker::readOne);
+    capture_session.setCamera(&camera);
+    capture_session.setVideoSink(&video_sink);
+    //
+    connect(&camera, &QCamera::activeChanged, this, &CameraWorker::opened);
+    connect(&camera, &QCamera::errorOccurred, this, [this](QCamera::Error, const QString& message){
+       emit errorOccurred(message);
+    });
+    connect(&video_sink, &QVideoSink::videoFrameChanged, this, [this](const QVideoFrame& video_frame){
+        const QImage image = video_frame.toImage();
+        if(image.isNull()){
+            return;
+        }
+        emit frameReady(image);
+        QImage bgr_image = image.convertToFormat(QImage::Format_BGR888);
+        const cv::Mat bgr_frame(bgr_image.height(), bgr_image.width(), CV_8UC3, bgr_image.bits(), bgr_image.bytesPerLine());
+        emit rawFrameReady(bgr_frame.clone());
+    });
 }
 
 CameraWorker::~CameraWorker()
@@ -15,7 +31,7 @@ CameraWorker::~CameraWorker()
     closeCamera();
 }
 
-void CameraWorker::openCamera(int camera_id)
+void CameraWorker::openCamera(const QCameraDevice& device)
 {
     auto *app = QCoreApplication::instance();
     if (!app) {
@@ -25,55 +41,25 @@ void CameraWorker::openCamera(int camera_id)
     }
 
     // 申请摄像头使用权限
-    app->requestPermission(QCameraPermission{}, this, [this, camera_id](const QPermission &permission) {
+    app->requestPermission(QCameraPermission{}, this, [this, device](const QPermission &permission) {
         if (permission.status() != Qt::PermissionStatus::Granted) {
             emit errorOccurred(tr("摄像头权限未授权"));
             emit opened(false);
             return;
         }
-
         // 打开摄像头设备
-        if (!camera.open(camera_id, cv::CAP_AVFOUNDATION)) {
-            emit errorOccurred(tr("已授权，但摄像头打开失败"));
-            emit opened(false);
-            return;
-        }
-
-        emit opened(true);
-        // 每 50ms 采一帧
-        frame_timer.start(50);
+        camera.setCameraDevice(device);
+        camera.start();
     });
 }
 
 void CameraWorker::closeCamera()
 {
-    if (frame_timer.isActive()) {
-        frame_timer.stop();
-    }
-    if (camera.isOpened()) {
-        camera.release();
-    }
+    camera.stop();
 }
 
 bool CameraWorker::isOpen() const
 {
-    return camera.isOpened();
+    return camera.isActive();
 }
 
-void CameraWorker::readOne()
-{
-    cv::Mat frame;
-    if (!camera.read(frame) || frame.empty()) {
-        emit errorOccurred(tr("尚未读取到摄像头画面"));
-        return;
-    }
-
-    // 发射原始 cv::Mat
-    emit rawFrameReady(frame);
-
-    // 将 BGR 转换为 RGB
-    cv::Mat rgb;
-    cv::cvtColor(frame, rgb, cv::COLOR_BGR2RGB);
-    QImage image(rgb.data, rgb.cols, rgb.rows, rgb.step[0], QImage::Format_RGB888);
-    emit frameReady(image.copy());
-}

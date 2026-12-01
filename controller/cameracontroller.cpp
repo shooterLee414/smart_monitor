@@ -1,27 +1,67 @@
 #include "cameracontroller.h"
+#include "model/cameradevicemodel.h"
+#include "yolo_demo_test/yolodemo.h"
 
 CameraController::CameraController(QObject *parent)
     : QObject{parent}
-{}
+{
+    auto* device_model = new CameraDeviceModel(this);
+    connect(device_model, &CameraDeviceModel::cameraInputsChanged, this, &CameraController::cameraInputsChanged);
+}
+
+QList<QCameraDevice> CameraController::listCamera() const
+{
+    return CameraDeviceModel::listCameras();
+}
+
+void CameraController::setDetectionInterval(int milliseconds)
+{
+    detection_interval_ms = milliseconds;
+}
+
+void CameraController::setDetectionWorker(DetectionWorker *worker)
+{
+    detection_worker = worker;
+}
+
+void CameraController::requestDetection(const cv::Mat &frame)
+{
+    auto* worker = detection_worker;
+    const quint64 generation = detection_generation;
+    detection_pending = QMetaObject::invokeMethod(worker, [this, worker, frame_copy = frame.clone(), generation] {
+        const auto boxes = worker->detectPersonBoxes(frame_copy);
+        QMetaObject::invokeMethod(this, [this, boxes, generation] {
+            detection_pending = false;
+            if (detection_enabled && generation == detection_generation) {
+                last_boxes = boxes;
+            }
+        }, Qt::QueuedConnection);
+    }, Qt::QueuedConnection);
+}
 
 void CameraController::setDetectionEnabled(bool enabled)
 {
     qDebug() << "人体检测开: " << enabled;
-    // 检测
-    if (enabled && !model_ready) {
-        model_ready = yolo.loadModel("models/yolo26n.onnx");
+    detection_enabled = enabled && (detection_worker != nullptr);
+    if(!detection_enabled){
+        ++detection_generation;
+        detection_timer.invalidate();
+        last_boxes.clear();
     }
-    detection_enabled = enabled && model_ready;
 }
 
 void CameraController::processFrame(const cv::Mat &frame)
 {
     cv::Mat display = frame;
-
     // 若开启检测，通过 YOLO 获取检测框并绘制在画面上
     if (detection_enabled) {
-        auto boxes = yolo.detectPersonBoxes(frame);
-        display = yolo.drawDetection(frame, boxes);
+        // 给他加上计时器
+        // 从 100 加到 200 性能明显优化
+        if (!detection_pending && (!detection_timer.isValid() || detection_timer.elapsed() >= detection_interval_ms)) {
+            detection_timer.start();
+            requestDetection(frame);
+        }
+        display = YoloDemo::drawDetection(frame, last_boxes);
     }
 
     // 将 OpenCV 的 BGR 矩阵封装为 Qt 的 QImage
@@ -30,3 +70,4 @@ void CameraController::processFrame(const cv::Mat &frame)
     // 深拷贝发出
     emit previewFrameReady(image.copy());
 }
+
