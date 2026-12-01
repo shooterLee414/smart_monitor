@@ -250,6 +250,7 @@ void MainWindow::initRightWidget()
     right_stack->addWidget(setting_page); //4
 
     connect(monitor, &MonitorMainWindow::detectionRequested, camera_control, &CameraController::setDetectionEnabled);
+    connect(monitor, &MonitorMainWindow::selectedCameraAboutToChange, camera_control, &CameraController::resetDetectionState);
     connect(monitor, &MonitorMainWindow::singleFrameCapture, camera_control, &CameraController::processFrame);
     connect(camera_control, &CameraController::personEntered, this, [](int channel_number) {
         qDebug() << "人体进入画面，通道：" << channel_number;

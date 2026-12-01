@@ -34,6 +34,7 @@ private:
 public slots:
     void setDetectionEnabled(bool enabled);
     void processFrame(const cv::Mat& frame, int channel_number = 0);
+    void resetDetectionState();
 
 signals:
     void previewFrameReady(const QImage& image);

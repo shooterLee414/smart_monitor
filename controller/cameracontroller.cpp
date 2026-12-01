@@ -52,9 +52,7 @@ void CameraController::setDetectionEnabled(bool enabled)
     qDebug() << "人体检测开: " << enabled;
     detection_enabled = enabled && (detection_worker != nullptr);
     if(!detection_enabled){
-        ++detection_generation;
-        detection_timer.invalidate();
-        last_boxes.clear();
+        resetDetectionState();
     }
 }
 
@@ -77,5 +75,12 @@ void CameraController::processFrame(const cv::Mat &frame, int channel_number)
 
     // 深拷贝发出
     emit previewFrameReady(image.copy());
+}
+
+void CameraController::resetDetectionState()
+{
+    ++detection_generation;
+    detection_timer.invalidate();
+    last_boxes.clear();
 }
 
