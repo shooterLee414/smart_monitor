@@ -17,11 +17,21 @@ CameraWorker::CameraWorker(QObject *parent)
     });
     connect(&recorder, &QMediaRecorder::recorderStateChanged, this, [this](QMediaRecorder::RecorderState state){
         if(state == QMediaRecorder::RecordingState){
+            segment_started_at = QDateTime::currentDateTime();
             segment_timer.start();
         }else if(state == QMediaRecorder::StoppedState){
             // 已经是停止态了
             segment_timer.stop();
             const bool finished = split_request && recorder.error() == QMediaRecorder::NoError;
+            // 文件
+            const QFileInfo file(recorder.actualLocation().toLocalFile());
+            const qint64 duration = recorder.duration();
+            const QDateTime ended_at = segment_started_at.addMSecs(duration);
+            if(recorder.error() == QMediaRecorder::NoError && segment_started_at.isValid() && duration > 0 && file.isFile() && file.size() > 0){
+                qDebug() << "录像可用" << file.absoluteFilePath() << segment_started_at << ended_at << file.size();
+                emit recordingSaved(file.absoluteFilePath(), segment_started_at, ended_at, file.size());
+            }
+            segment_started_at = QDateTime();
             split_request = false;
             if(finished){
                 // 如果摄像头还开着，就路下一段

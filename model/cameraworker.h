@@ -16,6 +16,8 @@
 #include <QMediaFormat>
 #include <QMessageBox>
 #include <QUrl>
+#include <QDateTime>
+#include <QFileInfo>
 
 // https://doc.qt.io/qt-6.11/qcamera.html#cameraDevice-prop
 class CameraWorker : public QObject
@@ -35,6 +37,7 @@ signals:
     void frameReady(const QImage& image);      // 转换好的 QImage，供纯预览组件显示
     void rawFrameReady(const cv::Mat& frame); // 原始 cv::Mat，供 YOLO / AI 算法处理
     void segmentFinished();
+    void recordingSaved(const QString& path, const QDateTime& started_at, const QDateTime& ended_at, qint64 size);
 
 private:
     QCamera camera;
@@ -43,6 +46,7 @@ private:
     QMediaRecorder recorder;
     QTimer segment_timer;
     bool split_request = false;
+    QDateTime segment_started_at;
 };
 
 #endif // CAMERAWORKER_H
