@@ -224,7 +224,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
                 updateQuadOnlineCount();
             }
             if(bottom_stack->currentIndex() == 1 && index == select_channel){
-                emit singleFrameCapture(frame);
+                emit singleFrameCapture(frame, index+1);
             }
         });
         connect(preview, &CameraPreview::localVideoFrameReady, this, [this, index, quad_check_box, quad_control](const QImage& image) {
@@ -243,7 +243,7 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
             if (quad_detection) {
                 quad_control->processFrame(frame);
             } else {
-                emit singleFrameCapture(frame.clone());
+                emit singleFrameCapture(frame.clone(), 0);
             }
         });
 

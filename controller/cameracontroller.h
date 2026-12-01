@@ -29,16 +29,18 @@ private:
     DetectionWorker* detection_worker = nullptr;
     bool detection_pending = false;
     quint64 detection_generation = 0;
-    void requestDetection(const cv::Mat& frame);
+    void requestDetection(const cv::Mat& frame, int channel_number);
 
 public slots:
     void setDetectionEnabled(bool enabled);
-    void processFrame(const cv::Mat& frame);
+    void processFrame(const cv::Mat& frame, int channel_number = 0);
 
 signals:
     void previewFrameReady(const QImage& image);
     void listCamera(QList<QCameraDevice> list_camera);
     void cameraInputsChanged();
+    void personEntered(int channel_number);
+
 };
 
 #endif // CAMERACONTROLLER_H

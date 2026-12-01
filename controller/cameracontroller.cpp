@@ -24,16 +24,24 @@ void CameraController::setDetectionWorker(DetectionWorker *worker)
     detection_worker = worker;
 }
 
-void CameraController::requestDetection(const cv::Mat &frame)
+void CameraController::requestDetection(const cv::Mat &frame, int channel_number)
 {
     auto* worker = detection_worker;
     const quint64 generation = detection_generation;
-    detection_pending = QMetaObject::invokeMethod(worker, [this, worker, frame_copy = frame.clone(), generation] {
+    detection_pending = QMetaObject::invokeMethod(worker, [this, worker, frame_copy = frame.clone(), generation, channel_number] {
         const auto boxes = worker->detectPersonBoxes(frame_copy);
-        QMetaObject::invokeMethod(this, [this, boxes, generation] {
+        QMetaObject::invokeMethod(this, [this, boxes, generation, channel_number] {
             detection_pending = false;
             if (detection_enabled && generation == detection_generation) {
+                const bool entered = channel_number > 0 && last_boxes.empty() && !boxes.empty();
+                if (last_boxes.empty() != boxes.empty()) {
+                    qDebug() << "人体框数" << last_boxes.size() << "->" << boxes.size();
+                }
                 last_boxes = boxes;
+
+                if (entered) {
+                    emit personEntered(channel_number);
+                }
             }
         }, Qt::QueuedConnection);
     }, Qt::QueuedConnection);
@@ -50,7 +58,7 @@ void CameraController::setDetectionEnabled(bool enabled)
     }
 }
 
-void CameraController::processFrame(const cv::Mat &frame)
+void CameraController::processFrame(const cv::Mat &frame, int channel_number)
 {
     cv::Mat display = frame;
     // 若开启检测，通过 YOLO 获取检测框并绘制在画面上
@@ -59,7 +67,7 @@ void CameraController::processFrame(const cv::Mat &frame)
         // 从 100 加到 200 性能明显优化
         if (!detection_pending && (!detection_timer.isValid() || detection_timer.elapsed() >= detection_interval_ms)) {
             detection_timer.start();
-            requestDetection(frame);
+            requestDetection(frame, channel_number);
         }
         display = YoloDemo::drawDetection(frame, last_boxes);
     }
