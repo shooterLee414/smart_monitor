@@ -43,7 +43,6 @@ void LoginController::refreshCaptcha()
     emit captchaChanged(captcha_code);
 }
 
-
 void LoginController::checkAccount(const QString &user_name, const QString &password, const QString& captcha)
 {
     if(user_name.isEmpty() || password.isEmpty()){
