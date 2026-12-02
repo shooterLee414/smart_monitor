@@ -9,7 +9,7 @@ class LogController : public QObject
     Q_OBJECT
 public:
     explicit LogController(QObject *parent = nullptr);
-    void loadLogs();
+    void loadLogs(const QDate& date, int channel_number, const QTime& start, const QTime& end);
 
 private:
     LogModel log_model;

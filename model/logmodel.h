@@ -3,13 +3,14 @@
 
 #include <QObject>
 #include "dbconn.h"
+#include <QDateTime>
 
 class LogModel : public QObject
 {
     Q_OBJECT
 public:
     explicit LogModel(QObject *parent = nullptr);
-    void queryGetLog();
+    void queryGetLog(const QDateTime& start_at, const QDateTime& end_before, int channel_number);
 
 private:
     DbConn db;

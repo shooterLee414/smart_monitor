@@ -310,11 +310,10 @@ void MainWindow::initRightWidget()
     connect(camera_control, &CameraController::cameraInputsChanged, this, refresh_monitor);
     // 转发日志内容
     connect(log_control, &LogController::sendDetailLogs, log_page, &LogReviewWindow::receiveDetailLogs);
-    connect(right_stack, &QStackedWidget::currentChanged, log_page, [this, log_page, log_control](int index){
-        // 如果这里开始点击到这里的话
-        // 就开始预加载
-        if(right_stack->widget(index) == log_page){
-            log_control->loadLogs();
+    connect(log_page, &LogReviewWindow::requestLogs, log_control, &LogController::loadLogs);
+    connect(right_stack, &QStackedWidget::currentChanged, log_page, [this, log_page](int index) {
+        if (right_stack->widget(index) == log_page) {
+                log_page->requestCurrentLogs();
         }
     });
 }

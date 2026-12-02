@@ -63,23 +63,7 @@ QWidget *LogReviewWindow::initEventLogWidget()
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    // mock 数据
-    // table->setItem(0, 0, new QTableWidgetItem("E-2101"));
-    // table->setItem(0, 1, new QTableWidgetItem("2026-11-21 16:41:08"));
-    // table->setItem(0, 2, new QTableWidgetItem("大厅入口"));
-    // table->setItem(0, 3, new QTableWidgetItem("人体侦测"));
-    // table->setItem(0, 4, new QTableWidgetItem("1 张"));
-
-    auto* action_cell = new QWidget(table);
-    auto* action_layout = new QHBoxLayout(action_cell);
-    action_layout->setContentsMargins(4, 2, 4, 2);
-    auto* find_detail = new QPushButton("查看详情", action_cell);
-    action_layout->addWidget(find_detail , 0, Qt::AlignCenter);
-    table->setCellWidget(0, 5, action_cell);
-
     panel_layout->addWidget(table, 1);
-
-    connect(find_detail, &QPushButton::clicked, this, &LogReviewWindow::initDetail);
     return panel;
 }
 
@@ -92,21 +76,19 @@ QWidget *LogReviewWindow::initEventFilterWidget()
     grid->setHorizontalSpacing(10);
     grid->setVerticalSpacing(4);
     // 画日期
-    auto* date_edit = new QDateEdit(QDate::currentDate(), filter_widget);
+    date_edit = new QDateEdit(QDate::currentDate(), filter_widget);
     date_edit->setDisplayFormat("yyyy/MM/dd");
     date_edit->setCalendarPopup(true);
     // 画通道
-    auto* channel_box = new QComboBox(filter_widget);
-    channel_box->addItems({
-        "全部通道",
-        "CH01",
-        "CH02",
-        "CH03",
-        "CH04"
-    });
+    channel_box = new QComboBox(filter_widget);
+    channel_box->addItem("全部通道", 0);
+    channel_box->addItem("CH_01", 1);
+    channel_box->addItem("CH_02", 2);
+    channel_box->addItem("CH_03", 3);
+    channel_box->addItem("CH_04", 4);
     // 开始时间和结束
-    auto* start_time = new QTimeEdit(QTime(0, 0), filter_widget);
-    auto* end_time = new QTimeEdit(QTime(23, 59), filter_widget);
+    start_time = new QTimeEdit(QTime(0, 0), filter_widget);
+    end_time = new QTimeEdit(QTime(23, 59), filter_widget);
     start_time->setDisplayFormat("HH:mm");
     end_time->setDisplayFormat("HH:mm");
     // 用 Grid 去画布局
@@ -123,12 +105,17 @@ QWidget *LogReviewWindow::initEventFilterWidget()
     grid->addWidget(end_time, 1, 3);
 
     grid->setColumnStretch(4, 1);
-    grid->addWidget(new QLabel("1 条记录", filter_widget), 1, 5);
+    auto* search_button = new QPushButton("查询", filter_widget);
+    grid->addWidget(search_button, 1, 4, Qt::AlignLeft);
+    connect(search_button, &QPushButton::clicked, this, &LogReviewWindow::requestCurrentLogs);
+
+    record_count = new QLabel("0 条记录", filter_widget);
+    grid->addWidget(record_count, 1, 5);
 
     return filter_widget;
 }
 
-void LogReviewWindow::initDetail()
+void LogReviewWindow::initDetail(const QVariantMap& row)
 {
     auto* detail = new QWidget(this, Qt::Window);
     detail->setWindowTitle("事件详情");
@@ -136,8 +123,12 @@ void LogReviewWindow::initDetail()
     detail->setAttribute(Qt::WA_DeleteOnClose);
     // 开始画
     auto* layout = new QVBoxLayout(detail);
-    // 把数据库接入到这个
-    layout->addWidget(new QLabel("E-2101  人体侦测", detail));
+    const QString event_text = QString("事件 %1  %2")
+        .arg(row.value("log_id").toString(), row.value("log_text").toString());
+    auto* event_label = new QLabel(event_text, detail);
+    event_label->setTextFormat(Qt::PlainText);
+    event_label->setWordWrap(true);
+    layout->addWidget(event_label);
     // 按钮
     auto* back = new QPushButton("返回", detail);
     layout->addWidget(back);
@@ -146,14 +137,35 @@ void LogReviewWindow::initDetail()
     detail->show();
 }
 
+void LogReviewWindow::requestCurrentLogs()
+{
+    const QTime start = start_time->time();
+    const QTime end = end_time->time();
+    if(start > end){
+        QMessageBox::information(this, "提示", "开始时间不能晚于结束时间");
+        return;
+    }
+    emit requestLogs(date_edit->date(), channel_box->currentData().toInt(), start, end);
+}
+
 void LogReviewWindow::receiveDetailLogs(QVariantList logs)
 {
     table->setRowCount(logs.size());
+    record_count->setText(QString("%1 条记录").arg(logs.size()));
     for(int i = 0; i < logs.size(); ++i){
         const QVariantMap row = logs.at(i).toMap();
         table->setItem(i, 0, new QTableWidgetItem(row.value("log_id").toString()));
         table->setItem(i, 1, new QTableWidgetItem(row.value("log_time").toString()));
         table->setItem(i, 2, new QTableWidgetItem(row.value("channel_number").toString()));
         table->setItem(i, 3, new QTableWidgetItem(row.value("log_text").toString()));
+        auto* action_cell = new QWidget(table);
+        auto* action_layout = new QHBoxLayout(action_cell);
+        action_layout->setContentsMargins(4, 2, 4, 2);
+        auto* find_detail = new QPushButton("查看详情", action_cell);
+        action_layout->addWidget(find_detail, 0, Qt::AlignCenter);
+        connect(find_detail, &QPushButton::clicked, this, [this, row] {
+            initDetail(row);
+        });
+        table->setCellWidget(i, 5, action_cell);
     }
 }

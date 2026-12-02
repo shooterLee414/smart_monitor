@@ -21,6 +21,7 @@
 #include <QTimeEdit>
 #include <QTableWidget>
 #include <QHeaderView>
+#include <QMessageBox>
 
 class LogReviewWindow : public QWidget
 {
@@ -30,13 +31,20 @@ public:
     QTabBar* initDoubleButton();
     QWidget* initEventLogWidget();
     QWidget* initEventFilterWidget();
-    void initDetail();
+    void initDetail(const QVariantMap& row);
+    void requestCurrentLogs();
 
 private:
     TopAndUnder top_and_under;
     QTableWidget* table = nullptr;
+    QDateEdit* date_edit = nullptr;
+    QComboBox* channel_box = nullptr;
+    QTimeEdit* start_time = nullptr;
+    QTimeEdit* end_time = nullptr;
+    QLabel* record_count = nullptr;
 
 signals:
+    void requestLogs(const QDate& date, int channel_number, const QTime& start, const QTime& end);
 
 public slots:
     void receiveDetailLogs(QVariantList logs);
