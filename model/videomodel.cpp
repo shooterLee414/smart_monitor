@@ -154,7 +154,10 @@ void videoModel::queryChannels()
 
 void videoModel::queryPictures()
 {
-    queryPictureList(QDateTime{}, QDateTime{}, 0);
+    const QDate today = QDate::currentDate();
+    const QDateTime start_at(today, QTime(0, 0));
+    const QDateTime end_before(today.addDays(1), QTime(0, 0));
+    queryPictureList(start_at, end_before, 0);
 }
 
 bool videoModel::saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at, const QString& path)
