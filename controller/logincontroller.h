@@ -9,7 +9,7 @@ class LoginController : public QObject
 {
     Q_OBJECT
 public:
-    explicit LoginController(UserModel& model, QObject *parent = nullptr);
+    explicit LoginController(UserModel& model, QObject* parent = nullptr);
     QString currentCaptcha() const;
     void refreshCaptcha();
 
@@ -23,10 +23,10 @@ signals:
     void loginFailed(const QString& message);
     void loginSucceed(int user_id);
     void captchaChanged(const QString& code);
-    void succeedLoginDetail(const QString& user_name);
     void registerFailed(const QString& message);
     void registerSucceed();
     void lockAccount(const QString& user_name);
+    void succeedLoginDetail(const QString& user_name, int user_id);
 
 public slots:
     void checkAccount(const QString& user_name, const QString& password, const QString& captcha);

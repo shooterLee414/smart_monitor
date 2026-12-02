@@ -40,3 +40,39 @@ void LogModel::queryGetLog(const QDateTime& start_at, const QDateTime& end_befor
     emit detailLogs(logs);
 }
 
+bool LogModel::insertOperationLog(int user_id, const QString &action)
+{
+    if(user_id <= 0 || action.isEmpty() || !db.beginTransaction()){
+        return false;
+    }
+    QString log_sql = "INSERT INTO log (log_type, log_time) "
+                      "VALUES (0, :log_time)";
+    QSqlQuery log_query;
+    const QVariantMap log_params{
+        {":log_time", QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss")}
+    };
+    if(!db.execPrepared(log_sql, log_params, log_query)){
+        db.rollback();
+        return false;
+    }
+    const int log_id = log_query.lastInsertId().toInt();
+    if(log_id <= 0){
+        db.rollback();
+        return false;
+    }
+    // 操作
+    QSqlQuery operation_query;
+    QString operation_sql = "INSERT INTO log_user(user_id, log_id, log_text) "
+                  "VALUES(:user_id, :log_id, :log_text)";
+    const QVariantMap operation_params{
+        {":user_id", user_id},
+        {":log_id", log_id},
+        {":log_text", action}
+    };
+    if (!db.execPrepared(operation_sql, operation_params, operation_query) || !db.commit()) {
+        db.rollback();
+        return false;
+    }
+    return true;
+}
+

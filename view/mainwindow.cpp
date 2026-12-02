@@ -79,10 +79,12 @@ MainWindow::MainWindow(QWidget *parent)
             left_widget->show();
             right_stack->show();
         });
-        connect(login_page, &LoginWindow::loginSucceed, this, [this](const QString& user_name){
+        connect(login_page, &LoginWindow::loginSucceed, this, [this](const QString& user_name, int user_id){
             login_name->setText(user_name);
             login_status->setText("已登录");
             login_head->setText("用户");
+            active_user_id = user_id;
+            log_control->recordOperation(active_user_id, "登录成功");
             whether_login = true;
             out_button->show();
         });
@@ -92,6 +94,10 @@ MainWindow::MainWindow(QWidget *parent)
         login_page->show();
     });
     connect(out_button, &QPushButton::clicked, this, [this]{
+        if (active_user_id > 0) {
+            log_control->recordOperation(active_user_id, "退出登录");
+        }
+        active_user_id = 0;
         login_name->setText("游客");
         login_status->setText("未登录");
         login_head->setText("访客");
@@ -242,7 +248,7 @@ void MainWindow::initRightWidget()
     auto* recording_control = new RecordingController(this);
     auto* monitor = new MonitorMainWindow(channel_device, recording_control, right_stack, detection_worker);
     auto* setting_page = new SettingWindow(cameras, right_stack);
-    auto* log_control = new LogController(this);
+    log_control = new LogController(this);
     auto* log_page = new LogReviewWindow(right_stack);
     setting_page->restoreChannelBindings(channel_bindings, display_names);
     setting_page->setFallbackVideoPath(fallback_video_path);

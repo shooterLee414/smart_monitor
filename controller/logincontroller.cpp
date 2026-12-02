@@ -43,6 +43,7 @@ void LoginController::refreshCaptcha()
     emit captchaChanged(captcha_code);
 }
 
+
 void LoginController::checkAccount(const QString &user_name, const QString &password, const QString& captcha)
 {
     if(user_name.isEmpty() || password.isEmpty()){
@@ -68,7 +69,7 @@ void LoginController::checkAccount(const QString &user_name, const QString &pass
         return;
     }
     emit loginSucceed(user_id);
-    emit succeedLoginDetail(user_name);
+    emit succeedLoginDetail(user_name, user_id);
 }
 
 void LoginController::checkRegister(const QString &user_name, const QString &password, const QString confirm_password)

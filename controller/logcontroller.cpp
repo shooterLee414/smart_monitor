@@ -13,3 +13,10 @@ void LogController::loadLogs(const QDate& date, int channel_number, const QTime&
     log_model.queryGetLog(start_at, end_before, channel_number);
 }
 
+void LogController::recordOperation(int user_id, const QString &action)
+{
+    if (!log_model.insertOperationLog(user_id, action)) {
+        qWarning() << "操作日志写入失败：" << user_id << action;
+    }
+}
+
