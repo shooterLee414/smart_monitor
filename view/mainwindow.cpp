@@ -319,6 +319,13 @@ void MainWindow::initRightWidget()
         }
     });
     connect(camera_control, &CameraController::cameraInputsChanged, this, refresh_monitor);
+    connect(log_page, &LogReviewWindow::requestPlayEventVideo, this, [this, moving_video_review](const QString& video_path) {
+        if (!whether_login) {
+            return;
+        }
+        right_stack->setCurrentWidget(moving_video_review);
+        moving_video_review->playRelatedVideo(video_path, QVariant(0));
+    });
     // 转发日志内容
     connect(log_control, &LogController::sendDetailLogs, log_page, &LogReviewWindow::receiveDetailLogs);
     connect(log_page, &LogReviewWindow::requestLogs, log_control, &LogController::loadLogs);

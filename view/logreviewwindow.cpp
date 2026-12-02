@@ -143,6 +143,21 @@ void LogReviewWindow::initDetail(const QVariantMap& row)
     event_label->setTextFormat(Qt::PlainText);
     event_label->setWordWrap(true);
     layout->addWidget(event_label);
+    // 播放录像
+    // 日志详情
+    const QString video_path = row.value("video_path").toString();
+    auto* play_button = new QPushButton("播放录像", detail);
+    play_button->setEnabled(!video_path.isEmpty());
+    layout->addWidget(play_button);
+
+    connect(play_button, &QPushButton::clicked, this, [this, detail, video_path] {
+        if (!QFileInfo(video_path).isFile()) {
+            QMessageBox::information(detail, "播放录像", "找不到关联的录像文件");
+            return;
+        }
+        emit requestPlayEventVideo(video_path);
+        detail->close();
+    });
     // 按钮
     auto* back = new QPushButton("返回", detail);
     layout->addWidget(back);

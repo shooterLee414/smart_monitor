@@ -22,6 +22,7 @@
 #include <QTableWidget>
 #include <QHeaderView>
 #include <QMessageBox>
+#include <QFileInfo>
 
 class LogReviewWindow : public QWidget
 {
@@ -48,6 +49,7 @@ private:
 signals:
     void requestLogs(const QDate& date, int channel_number, const QTime& start, const QTime& end);
     void requestOperationLogs();
+    void requestPlayEventVideo(const QString& video_path);
 
 public slots:
     void receiveDetailLogs(QVariantList logs);
