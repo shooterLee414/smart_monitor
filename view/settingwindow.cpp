@@ -181,6 +181,7 @@ QWidget *SettingWindow::initButtonWidget()
             if (!saveChannelConfig(channels)) {
                 return;
             }
+            emit channelConfigSaved();
             emit refreshMonitorWindow(true);
             QMessageBox::information(this, "保存设置", "通道配置已保存");
         }

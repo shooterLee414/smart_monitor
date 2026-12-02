@@ -313,6 +313,11 @@ void MainWindow::initRightWidget()
         monitor->setChannelDisplayNames(display_names);
     };
     connect(setting_page, &SettingWindow::refreshMonitorWindow, this, refresh_monitor);
+    connect(setting_page, &SettingWindow::channelConfigSaved, this, [this] {
+        if (active_user_id > 0) {
+            log_control->recordOperation(active_user_id, "保存通道配置");
+        }
+    });
     connect(camera_control, &CameraController::cameraInputsChanged, this, refresh_monitor);
     // 转发日志内容
     connect(log_control, &LogController::sendDetailLogs, log_page, &LogReviewWindow::receiveDetailLogs);
