@@ -48,6 +48,9 @@ void CameraController::requestDetection(const cv::Mat &frame, int channel_number
                     if (!person_present) {
                         person_present = true;
                         emit personEntered(channel_number);
+                        remaining_event_shots = 3;
+                        event_shot_channel = channel_number;
+                        event_shot_timer.invalidate();
                     }
                 } else if (person_present) {
                     ++empty_detection_count;
@@ -88,7 +91,14 @@ void CameraController::processFrame(const cv::Mat &frame, int channel_number)
     QImage image(display.data, display.cols, display.rows, display.step[0], QImage::Format_BGR888);
 
     // 深拷贝发出
-    emit previewFrameReady(image.copy());
+    const QImage preview_image = image.copy();
+    emit previewFrameReady(preview_image);
+    if(detection_enabled && remaining_event_shots > 0 && channel_number == event_shot_channel && (!event_shot_timer.isValid() || event_shot_timer.elapsed() >= 300)){
+        const int shot_index = 4 - remaining_event_shots;
+        --remaining_event_shots;
+        event_shot_timer.start();
+        emit eventSnapshotReady(channel_number, preview_image, shot_index);
+    }
 }
 
 void CameraController::resetDetectionState()
@@ -98,5 +108,8 @@ void CameraController::resetDetectionState()
     last_boxes.clear();
     person_present = false;
     empty_detection_count = 0;
+    remaining_event_shots = 0;
+    event_shot_timer.invalidate();
+    event_shot_channel = 0;
 }
 

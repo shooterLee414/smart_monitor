@@ -31,6 +31,9 @@ private:
     void requestDetection(const cv::Mat& frame, int channel_number);
     bool person_present = false;
     int empty_detection_count = 0;  // 判定锁定逻辑，只有连续 3 次没有检测到人的时候，才会判断离开，以防 YOLO 的判断漏检
+    int remaining_event_shots = 0;
+    int event_shot_channel = 0;
+    QElapsedTimer event_shot_timer;
 
 public slots:
     void setDetectionEnabled(bool enabled);
@@ -42,6 +45,7 @@ signals:
     void listCamera(QList<QCameraDevice> list_camera);
     void cameraInputsChanged();
     void personEntered(int channel_number);
+    void eventSnapshotReady(int channel_number, const QImage& image, int shot_index);
 
 };
 
