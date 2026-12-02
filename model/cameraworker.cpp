@@ -168,24 +168,25 @@ void CameraWorker::finishRecordingForExit()
     recorder.stop();
 }
 
-void CameraWorker::requestEventRecording(const QString &path)
+bool CameraWorker::requestEventRecording(const QString &path)
 {
     if (path.isEmpty() || !isOpen() || recording_shutdown_requested ||
         current_video_type == 1 || !pending_event_path.isEmpty()) {
-        return;
+        return false;
     }
 
     if (!split_request && recorder.recorderState() != QMediaRecorder::RecordingState) {
-        return;
+        return false;
     }
 
     pending_event_path = path;
     if (split_request) {
-        return;
+        return true;
     }
 
     segment_timer.stop();
     split_request = true;
     recorder.stop();
+    return true;
 }
 

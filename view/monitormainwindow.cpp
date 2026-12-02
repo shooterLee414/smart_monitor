@@ -128,6 +128,10 @@ void MonitorMainWindow::initFloatingCaptureButton()
     capture_button->move(16, 100);
     capture_button->raise();
     connect(bottom_stack, &QStackedLayout::currentChanged, capture_button, &QWidget::raise);
+    connect(capture_button, &QPushButton::clicked, this, [this]{
+        const CameraPreview* preview = bottom_stack->currentIndex() == 1 ? single_preview : channel_previews[select_channel];
+        emit snapshotRequested(preview->latestFrame(), select_channel + 1);
+    });
 }
 
 QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice, 4>& channel_devices, RecordingController* recording_control)

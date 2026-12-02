@@ -11,6 +11,10 @@ public:
     ~DbConn();
     bool open(const QString& user, const QString& password);
     bool execPrepared(const QString& sql, const QVariantMap& params, QSqlQuery& query);
+    // 连接事务窗口
+    bool beginTransaction();
+    bool commit();
+    bool rollback();
 
 private:
     QSqlDatabase db;

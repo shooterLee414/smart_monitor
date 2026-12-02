@@ -31,7 +31,7 @@ public:
     bool isOpen() const;
     void startRecording(const QString& path, int video_type = 0);
     void finishRecordingForExit();
-    void requestEventRecording(const QString& path);
+    bool requestEventRecording(const QString& path);
 
 signals:
     void opened(bool ok);

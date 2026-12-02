@@ -55,6 +55,7 @@ private:
 
 signals:
     void refreshMonitorWindow(bool refresh);
+    void channelConfigSaved();
 };
 
 #endif // SETTINGWINDOW_H

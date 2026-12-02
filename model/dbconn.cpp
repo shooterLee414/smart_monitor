@@ -58,3 +58,18 @@ bool DbConn::execPrepared(const QString &sql, const QVariantMap &params, QSqlQue
     return true;
 }
 
+bool DbConn::beginTransaction()
+{
+    return db.transaction();
+}
+
+bool DbConn::commit()
+{
+    return db.commit();
+}
+
+bool DbConn::rollback()
+{
+    return db.rollback();
+}
+

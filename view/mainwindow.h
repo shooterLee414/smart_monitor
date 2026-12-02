@@ -9,6 +9,7 @@
 #include "normalvideoreviewwindow.h"
 #include "controller/logincontroller.h"
 #include "controller/recordingcontroller.h"
+#include "controller/logcontroller.h"
 #include <array>
 #include <QSet>
 #include <QCameraDevice>
@@ -45,6 +46,8 @@ private:
     DetectionWorker* detection_worker = nullptr;
     bool closing_recordings = false;
     QSet<CameraWorker*> pending_recorders;
+    LogController* log_control = nullptr;
+    int active_user_id = 0;
 
 protected:
     void closeEvent(QCloseEvent* event) override;

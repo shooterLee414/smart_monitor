@@ -10,6 +10,7 @@ void RecordingController::watchCamera(CameraWorker *camera, int channel_number)
         return;
     }
     cameras[channel_number - 1] = camera;
+    event_ids[channel_number - 1] = 0;
     auto start_segment = [this, camera, channel_number]{
         if(!camera->isOpen()){
             return;
@@ -31,10 +32,27 @@ void RecordingController::watchCamera(CameraWorker *camera, int channel_number)
     connect(camera, &CameraWorker::segmentFinished, this, start_segment);
     // 连接
     connect(camera, &CameraWorker::recordingSaved, this, [this, channel_number](const QString& path, const QDateTime& started_at, const QDateTime& ended_at, qint64 size, int video_type){
-        if(recording_model.insertCompletedVideo(channel_number, path, started_at, ended_at, size, video_type)){
-            qDebug() << "录像已入库，通道：" << channel_number << "类型：" << video_type << path;
-        }else{
-            qDebug() << "录像入库失败，通道：" << channel_number << path;
+        int event_id = 0;
+        if(video_type == 1){
+            event_id = event_ids[channel_number - 1];
+            event_ids[channel_number - 1] = 0;
+        }
+
+        const int video_id = recording_model.insertCompletedVideo(
+            channel_number, path, started_at, ended_at, size, video_type);
+        if(video_id <= 0){
+            qWarning() << "录像入库失败，通道：" << channel_number << path;
+            return;
+        }
+        qDebug() << "录像已入库，通道：" << channel_number << "类型：" << video_type << path;
+
+        if(video_type == 1){
+            if(event_id <= 0 || !recording_model.attachVideoToEvent(event_id, video_id)){
+                qWarning() << "事件录像关联失败，通道：" << channel_number
+                           << "事件：" << event_id << "录像：" << video_id;
+                return;
+            }
+            qDebug() << "事件录像已关联，事件：" << event_id << "录像：" << video_id;
         }
     });
 }
@@ -56,5 +74,18 @@ void RecordingController::requestEventRecording(int channel_number)
         qWarning() << "无法生成事件录像路径，通道：" << channel_number;
         return;
     }
-    camera->requestEventRecording(path);
+    const QDateTime triggered_at = QDateTime::currentDateTime();
+    if (!camera->requestEventRecording(path)) {
+        return;
+    }
+
+    const int event_id = recording_model.createDetectionEvent(channel_number, triggered_at);
+    event_ids[channel_number - 1] = event_id;
+    if (event_id <= 0) {
+        qWarning() << "创建人体侦测事件失败，通道：" << channel_number;
+        return;
+    }
+
+    qDebug() << "人体侦测事件已入库，事件 ID：" << event_id
+             << "通道：" << channel_number;
 }

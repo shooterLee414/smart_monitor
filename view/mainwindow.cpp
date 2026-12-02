@@ -2,6 +2,7 @@
 
 #include <QDebug>
 #include <QFile>
+#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
@@ -11,16 +12,19 @@
 #include <QStyle>
 #include <QFrame>
 #include "controller/cameracontroller.h"
+#include "controller/logcontroller.h"
 #include "movingdetectvideoreviewwindow.h"
 #include "logreviewwindow.h"
 #include "settingwindow.h"
 #include "loginwindow.h"
 #include <QMessageBox>
 #include "controller/videocontroller.h"
+#include "logreviewwindow.h"
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
+#include <QDateTime>
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -77,10 +81,12 @@ MainWindow::MainWindow(QWidget *parent)
             left_widget->show();
             right_stack->show();
         });
-        connect(login_page, &LoginWindow::loginSucceed, this, [this](const QString& user_name){
+        connect(login_page, &LoginWindow::loginSucceed, this, [this](const QString& user_name, int user_id){
             login_name->setText(user_name);
             login_status->setText("已登录");
             login_head->setText("用户");
+            active_user_id = user_id;
+            log_control->recordOperation(active_user_id, "登录成功");
             whether_login = true;
             out_button->show();
         });
@@ -90,6 +96,10 @@ MainWindow::MainWindow(QWidget *parent)
         login_page->show();
     });
     connect(out_button, &QPushButton::clicked, this, [this]{
+        if (active_user_id > 0) {
+            log_control->recordOperation(active_user_id, "退出登录");
+        }
+        active_user_id = 0;
         login_name->setText("游客");
         login_status->setText("未登录");
         login_head->setText("访客");
@@ -240,6 +250,8 @@ void MainWindow::initRightWidget()
     auto* recording_control = new RecordingController(this);
     auto* monitor = new MonitorMainWindow(channel_device, recording_control, right_stack, detection_worker);
     auto* setting_page = new SettingWindow(cameras, right_stack);
+    log_control = new LogController(this);
+    auto* log_page = new LogReviewWindow(right_stack);
     setting_page->restoreChannelBindings(channel_bindings, display_names);
     setting_page->setFallbackVideoPath(fallback_video_path);
     monitor->setFallbackVideoPath(fallback_video_path);
@@ -247,7 +259,7 @@ void MainWindow::initRightWidget()
     right_stack->addWidget(monitor);    // 0
     right_stack->addWidget(normal_video_review);  // 1
     right_stack->addWidget(moving_video_review); //2
-    right_stack->addWidget(new LogReviewWindow(right_stack)); //3
+    right_stack->addWidget(log_page); //3
     right_stack->addWidget(setting_page); //4
 
     connect(monitor, &MonitorMainWindow::detectionRequested, camera_control, &CameraController::setDetectionEnabled);
@@ -303,7 +315,62 @@ void MainWindow::initRightWidget()
         monitor->setChannelDisplayNames(display_names);
     };
     connect(setting_page, &SettingWindow::refreshMonitorWindow, this, refresh_monitor);
+    connect(setting_page, &SettingWindow::channelConfigSaved, this, [this] {
+        if (active_user_id > 0) {
+            log_control->recordOperation(active_user_id, "保存通道配置");
+        }
+    });
     connect(camera_control, &CameraController::cameraInputsChanged, this, refresh_monitor);
+    connect(log_page, &LogReviewWindow::requestPlayEventVideo, this, [this, moving_video_review](const QString& video_path) {
+        if (!whether_login) {
+            return;
+        }
+        right_stack->setCurrentWidget(moving_video_review);
+        moving_video_review->playRelatedVideo(video_path, QVariant(0));
+    });
+    // 转发日志内容
+    connect(log_control, &LogController::sendDetailLogs, log_page, &LogReviewWindow::receiveDetailLogs);
+    connect(log_page, &LogReviewWindow::requestLogs, log_control, &LogController::loadLogs);
+    connect(right_stack, &QStackedWidget::currentChanged, log_page, [this, log_page](int index) {
+        if (right_stack->widget(index) == log_page) {
+                log_page->requestCurrentLogs();
+        }
+    });
+    connect(log_page, &LogReviewWindow::requestOperationLogs, log_control, &LogController::loadOperationLogs);
+    connect(log_control, &LogController::sendOperationLogs, log_page, &LogReviewWindow::receiveOperationLogs);
+    // 截取照片
+    connect(monitor, &MonitorMainWindow::snapshotRequested, this, [this, video_control](const QImage& image, int channel_number){
+        if (!whether_login) {
+            QMessageBox::information(this, "提示", "请先登录");
+            return;
+        }
+
+        if (image.isNull()) {
+            QMessageBox::information(this, "提示", "当前通道还没有画面");
+            return;
+        }
+        const QDateTime captured_at = QDateTime::currentDateTime();
+        const QString name = QStringLiteral("手动_通道%1_%2.jpg")
+                                 .arg(channel_number).arg(captured_at.toString("yyyyMMddHHmmss"));
+        const QDir pictures_dir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
+        const QString default_dir = pictures_dir.filePath(QStringLiteral("特征图片/手动"));
+        const QString initial_dir = QDir().mkpath(default_dir) ? default_dir : pictures_dir.absolutePath();
+        QFileDialog dialog(this, "保存抓拍", initial_dir, "JPEG 图片 (*.jpg *.jpeg)");
+        dialog.setAcceptMode(QFileDialog::AcceptSave);
+        dialog.setDefaultSuffix("jpg");
+        dialog.setOption(QFileDialog::DontConfirmOverwrite);
+        dialog.selectFile(name);
+        if (dialog.exec() != QDialog::Accepted) {
+            return;
+        }
+
+        const QString path = dialog.selectedFiles().value(0);
+        if (!video_control->saveManualPicture(image, channel_number, captured_at, path)) {
+            QMessageBox::warning(this, "抓拍失败", "无法保存并登记图片。请检查文件名、保存位置或数据库连接。");
+            return;
+        }
+        QMessageBox::information(this, "保存抓拍", "抓拍已保存，可在照片预览中按日期和通道查询。");
+    });
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

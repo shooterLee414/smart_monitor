@@ -30,7 +30,7 @@ private:
 signals:
     void backRequested();
     void loginRequested(const QString& user_name, const QString& password, const QString& e);
-    void loginSucceed(const QString& user_name);
+    void loginSucceed(const QString& user_name, int user_id);
     void registerRequested(const QString& user_name, const QString& password, const QString& confirm_password);
 };
 

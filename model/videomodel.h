@@ -4,6 +4,7 @@
 #include <QObject>
 #include "dbconn.h"
 #include <QDateTime>
+#include <QImage>
 
 class videoModel : public QObject
 {
@@ -16,6 +17,7 @@ public:
     void queryPictureList(const QDateTime start_at, const QDateTime end_before, int channel_id);
     void queryChannels();
     void queryPictures();
+    bool saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at, const QString& path);
 private:
     DbConn db;
 

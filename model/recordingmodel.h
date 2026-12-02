@@ -18,10 +18,13 @@ public:
     explicit RecordingModel(QObject *parent = nullptr);
     QString createOutputPath(int channel_number) const;
     void watchCamera(CameraWorker* camera, int channel_number, int channel_id);
-    bool insertCompletedVideo(int channel_number, const QString& path, const QDateTime& started_at, const QDateTime& ended_at, qint64 size, int video_type);
+    int insertCompletedVideo(int channel_number, const QString& path, const QDateTime& started_at, const QDateTime& ended_at, qint64 size, int video_type);
+    int createDetectionEvent(int channel_number, const QDateTime& triggered_at);
+    bool attachVideoToEvent(int event_id, int video_id);
 
 private:
     DbConn db;
+    int findChannelId(int channel_number);
 
 signals:
 };
