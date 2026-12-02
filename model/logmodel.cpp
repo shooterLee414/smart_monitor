@@ -1,33 +1,54 @@
 #include "logmodel.h"
 #include <QtCore/qdatetime.h>
+#include <QSqlError>
 
 LogModel::LogModel(QObject *parent)
     : QObject{parent}
 {}
 
-void LogModel::queryGetLog(const QDateTime& start_at, const QDateTime& end_before, int channel_number)
+void LogModel::queryGetLog(const QDateTime& start_at, const QDateTime& end_before, int channel_number, int page)
 {
-    QString sql = "SELECT l.log_id, l.log_time, c.channel_number, e.log_text, "
-                  "v.video_save_path "
-                  "FROM log AS l "
-                  "JOIN log_thing AS e ON e.log_id = l.log_id "
-                  "JOIN channel AS c ON c.channel_id = e.channel_id "
-                  "LEFT JOIN video AS v ON v.video_id = e.video_id "
-                  "AND v.video_status = 1 AND v.video_type = 1 "
-                  "WHERE l.log_type = 2 "
-                  "AND l.log_time >= :start_at AND l.log_time < :end_before";
+    constexpr int page_size = 20;
+    const QString event_tables = " FROM log AS l "
+                                 "JOIN log_thing AS e ON e.log_id = l.log_id "
+                                 "JOIN channel AS c ON c.channel_id = e.channel_id";
+    QString conditions = " WHERE l.log_type = 2 "
+                         "AND l.log_time >= :start_at AND l.log_time < :end_before";
     const QString time_format = "yyyy-MM-dd HH:mm:ss";
     QVariantMap params{
         {":start_at", start_at.toString(time_format)},
         {":end_before", end_before.toString(time_format)}
     };
     if (channel_number != 0) {
-        sql += " AND c.channel_number = :channel_number";
+        conditions += " AND c.channel_number = :channel_number";
         params.insert(":channel_number", channel_number);
     }
-    sql += " ORDER BY l.log_time DESC, l.log_id DESC";
+
+    // 总数和本页数据使用同一个事务中的查询结果。
+    if (!db.beginTransaction()) {
+        return;
+    }
+    QSqlQuery count_query;
+    const QString count_sql = "SELECT COUNT(*)" + event_tables + conditions;
+    if (!db.execPrepared(count_sql, params, count_query) || !count_query.next()) {
+        db.rollback();
+        return;
+    }
+    const int total_count = count_query.value(0).toInt();
+    count_query.finish();
+    const int page_count = total_count > 0 ? 1 + (total_count - 1) / page_size : 0;
+    page = qBound(1, page, qMax(1, page_count));
+
+    const QString video_join = " LEFT JOIN video AS v ON v.video_id = e.video_id "
+                               "AND v.video_status = 1 AND v.video_type = 1";
+    const QString sql = "SELECT l.log_id, l.log_time, c.channel_number, e.log_text, v.video_save_path"
+                        + event_tables + video_join + conditions
+                        + " ORDER BY l.log_time DESC, l.log_id DESC LIMIT :page_size OFFSET :offset";
+    params.insert(":page_size", page_size);
+    params.insert(":offset", (page - 1) * page_size);
     QSqlQuery query;
     if(!db.execPrepared(sql, params, query)){
+        db.rollback();
         return;
     }
     // 获取
@@ -41,7 +62,13 @@ void LogModel::queryGetLog(const QDateTime& start_at, const QDateTime& end_befor
         row["video_path"] = query.value(4).toString();
         logs.append(row);
     }
-    emit detailLogs(logs);
+    const bool read_failed = query.lastError().isValid();
+    query.finish();
+    if (read_failed || !db.commit()) {
+        db.rollback();
+        return;
+    }
+    emit detailLogs(logs, page, page_count, total_count);
 }
 
 bool LogModel::insertOperationLog(int user_id, const QString &action)

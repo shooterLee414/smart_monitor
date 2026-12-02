@@ -36,6 +36,8 @@ public:
     void requestCurrentLogs();
 
 private:
+    void requestEventLogPage(int page);
+
     TopAndUnder top_and_under;
     QTableWidget* table = nullptr;
     QDateEdit* date_edit = nullptr;
@@ -43,16 +45,20 @@ private:
     QTimeEdit* start_time = nullptr;
     QTimeEdit* end_time = nullptr;
     QLabel* record_count = nullptr;
+    QLabel* event_page_label = nullptr;
+    QPushButton* previous_event_page_button = nullptr;
+    QPushButton* next_event_page_button = nullptr;
+    int current_event_page = 1;
     QTabBar* log_tabs = nullptr;
     QTableWidget* operation_table = nullptr;
 
 signals:
-    void requestLogs(const QDate& date, int channel_number, const QTime& start, const QTime& end);
+    void requestLogs(const QDate& date, int channel_number, const QTime& start, const QTime& end, int page);
     void requestOperationLogs();
     void requestPlayEventVideo(const QString& video_path);
 
 public slots:
-    void receiveDetailLogs(QVariantList logs);
+    void receiveDetailLogs(QVariantList logs, int page, int page_count, int total_count);
     void receiveOperationLogs(QVariantList logs);
 
 };

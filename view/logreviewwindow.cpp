@@ -78,6 +78,31 @@ QWidget *LogReviewWindow::initEventLogWidget()
     table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     panel_layout->addWidget(table, 1);
+
+    auto* page_layout = new QHBoxLayout;
+    previous_event_page_button = new QPushButton("上一页", panel);
+    event_page_label = new QLabel("0 / 0", panel);
+    next_event_page_button = new QPushButton("下一页", panel);
+    page_layout->addWidget(previous_event_page_button);
+    page_layout->addWidget(event_page_label, 1, Qt::AlignCenter);
+    page_layout->addWidget(next_event_page_button);
+    panel_layout->addLayout(page_layout);
+    connect(previous_event_page_button, &QPushButton::clicked, this, [this] {
+        requestEventLogPage(current_event_page - 1);
+    });
+    connect(next_event_page_button, &QPushButton::clicked, this, [this] {
+        requestEventLogPage(current_event_page + 1);
+    });
+
+    const auto disable_paging = [this] {
+        previous_event_page_button->setEnabled(false);
+        next_event_page_button->setEnabled(false);
+    };
+    disable_paging();
+    connect(date_edit, &QDateEdit::dateChanged, this, disable_paging);
+    connect(channel_box, &QComboBox::currentIndexChanged, this, disable_paging);
+    connect(start_time, &QTimeEdit::timeChanged, this, disable_paging);
+    connect(end_time, &QTimeEdit::timeChanged, this, disable_paging);
     return panel;
 }
 
@@ -172,19 +197,28 @@ void LogReviewWindow::requestCurrentLogs()
         emit requestOperationLogs();
         return;
     }
+    requestEventLogPage(1);
+}
+
+void LogReviewWindow::requestEventLogPage(int page)
+{
     const QTime start = start_time->time();
     const QTime end = end_time->time();
     if(start > end){
         QMessageBox::information(this, "提示", "开始时间不能晚于结束时间");
         return;
     }
-    emit requestLogs(date_edit->date(), channel_box->currentData().toInt(), start, end);
+    emit requestLogs(date_edit->date(), channel_box->currentData().toInt(), start, end, page);
 }
 
-void LogReviewWindow::receiveDetailLogs(QVariantList logs)
+void LogReviewWindow::receiveDetailLogs(QVariantList logs, int page, int page_count, int total_count)
 {
+    current_event_page = page;
+    event_page_label->setText(QString("%1 / %2").arg(page_count > 0 ? page : 0).arg(page_count));
+    previous_event_page_button->setEnabled(page > 1);
+    next_event_page_button->setEnabled(page < page_count);
     table->setRowCount(logs.size());
-    record_count->setText(QString("%1 条记录").arg(logs.size()));
+    record_count->setText(QString("%1 条记录").arg(total_count));
     for(int i = 0; i < logs.size(); ++i){
         const QVariantMap row = logs.at(i).toMap();
         table->setItem(i, 0, new QTableWidgetItem(row.value("log_id").toString()));

@@ -7,11 +7,11 @@ LogController::LogController(QObject *parent)
     connect(&log_model, &LogModel::operationLogsReady, this, &LogController::sendOperationLogs);
 }
 
-void LogController::loadLogs(const QDate& date, int channel_number, const QTime& start, const QTime& end)
+void LogController::loadLogs(const QDate& date, int channel_number, const QTime& start, const QTime& end, int page)
 {
     const QDateTime start_at(date, start);
     const QDateTime end_before = QDateTime(date, end).addSecs(60);
-    log_model.queryGetLog(start_at, end_before, channel_number);
+    log_model.queryGetLog(start_at, end_before, channel_number, page);
 }
 
 void LogController::recordOperation(int user_id, const QString &action)
