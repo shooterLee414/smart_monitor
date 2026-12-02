@@ -1,4 +1,5 @@
 #include "logreviewwindow.h"
+#include <QStackedLayout>
 
 LogReviewWindow::LogReviewWindow(QWidget *parent)
     : QWidget{parent}
@@ -7,10 +8,23 @@ LogReviewWindow::LogReviewWindow(QWidget *parent)
     log_page->setContentsMargins(12, 12, 12, 12);
     log_page->setSpacing(8);
     log_page->addWidget(top_and_under.initTopWidget("日志查看"));
-    auto* tabs = initDoubleButton();
-    tabs->setCurrentIndex(1);
-    log_page->addWidget(tabs, 0, Qt::AlignHCenter);
-    log_page->addWidget(initEventLogWidget(), 1);
+    log_tabs = initDoubleButton();
+    log_tabs->setCurrentIndex(1);
+    log_page->addWidget(log_tabs, 0, Qt::AlignHCenter);
+    // 日志
+    operation_table = new QTableWidget(0, 4, this);
+    operation_table->setHorizontalHeaderLabels({"编号", "操作者", "时间", "动作"});
+    operation_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    operation_table->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
+    // 接入切换
+    auto* body_stack = new QStackedLayout;
+    body_stack->addWidget(operation_table);      // 0 对应操作日志
+    body_stack->addWidget(initEventLogWidget()); // 1 对应异常日志
+    log_page->addLayout(body_stack, 1);
+    body_stack->setCurrentIndex(log_tabs->currentIndex());
+    // connect
+    connect(log_tabs, &QTabBar::currentChanged, body_stack, &QStackedLayout::setCurrentIndex);
+    connect(log_tabs, &QTabBar::currentChanged, this, &LogReviewWindow::requestCurrentLogs);
     log_page->addWidget(top_and_under.initUnderWidget());
 }
 
@@ -139,6 +153,10 @@ void LogReviewWindow::initDetail(const QVariantMap& row)
 
 void LogReviewWindow::requestCurrentLogs()
 {
+    if (log_tabs->currentIndex() == 0) {
+        emit requestOperationLogs();
+        return;
+    }
     const QTime start = start_time->time();
     const QTime end = end_time->time();
     if(start > end){
@@ -167,5 +185,17 @@ void LogReviewWindow::receiveDetailLogs(QVariantList logs)
             initDetail(row);
         });
         table->setCellWidget(i, 5, action_cell);
+    }
+}
+
+void LogReviewWindow::receiveOperationLogs(QVariantList logs)
+{
+    operation_table->setRowCount(logs.size());
+    for (int i = 0; i < logs.size(); ++i) {
+        const QVariantMap row = logs.at(i).toMap();
+        operation_table->setItem(i, 0, new QTableWidgetItem(row.value("log_id").toString()));
+        operation_table->setItem(i, 1, new QTableWidgetItem(row.value("user_name").toString()));
+        operation_table->setItem(i, 2, new QTableWidgetItem(row.value("log_time").toString()));
+        operation_table->setItem(i, 3, new QTableWidgetItem(row.value("log_text").toString()));
     }
 }

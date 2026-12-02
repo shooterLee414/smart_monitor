@@ -322,6 +322,8 @@ void MainWindow::initRightWidget()
                 log_page->requestCurrentLogs();
         }
     });
+    connect(log_page, &LogReviewWindow::requestOperationLogs, log_control, &LogController::loadOperationLogs);
+    connect(log_control, &LogController::sendOperationLogs, log_page, &LogReviewWindow::receiveOperationLogs);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

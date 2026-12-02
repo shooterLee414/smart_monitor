@@ -42,12 +42,16 @@ private:
     QTimeEdit* start_time = nullptr;
     QTimeEdit* end_time = nullptr;
     QLabel* record_count = nullptr;
+    QTabBar* log_tabs = nullptr;
+    QTableWidget* operation_table = nullptr;
 
 signals:
     void requestLogs(const QDate& date, int channel_number, const QTime& start, const QTime& end);
+    void requestOperationLogs();
 
 public slots:
     void receiveDetailLogs(QVariantList logs);
+    void receiveOperationLogs(QVariantList logs);
 
 };
 

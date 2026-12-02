@@ -4,6 +4,7 @@ LogController::LogController(QObject *parent)
     : QObject{parent}
 {
     connect(&log_model, &LogModel::detailLogs, this, &LogController::sendDetailLogs);
+    connect(&log_model, &LogModel::operationLogsReady, this, &LogController::sendOperationLogs);
 }
 
 void LogController::loadLogs(const QDate& date, int channel_number, const QTime& start, const QTime& end)
@@ -18,5 +19,10 @@ void LogController::recordOperation(int user_id, const QString &action)
     if (!log_model.insertOperationLog(user_id, action)) {
         qWarning() << "操作日志写入失败：" << user_id << action;
     }
+}
+
+void LogController::loadOperationLogs()
+{
+    log_model.queryOperationLogs();
 }
 

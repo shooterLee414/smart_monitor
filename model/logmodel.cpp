@@ -76,3 +76,27 @@ bool LogModel::insertOperationLog(int user_id, const QString &action)
     return true;
 }
 
+void LogModel::queryOperationLogs()
+{
+    const QString sql = "SELECT l.log_id, u.user_name, l.log_time, lu.log_text "
+                        "FROM log AS l "
+                        "JOIN log_user AS lu ON lu.log_id = l.log_id "
+                        "JOIN `user` AS u ON u.user_id = lu.user_id "
+                        "WHERE l.log_type = 0 "
+                        "ORDER BY l.log_time DESC, l.log_id DESC";
+    QSqlQuery query;
+    if(!db.execPrepared(sql, QVariantMap{}, query)){
+        return;
+    }
+    QVariantList logs;
+    while(query.next()){
+        QVariantMap row;
+        row["log_id"] = query.value(0).toInt();
+        row["user_name"] = query.value(1).toString();
+        row["log_time"] = query.value(2).toDateTime().toString("yyyy-MM-dd HH:mm:ss");
+        row["log_text"] = query.value(3).toString();
+        logs.append(row);
+    }
+    emit operationLogsReady(logs);
+}
+
