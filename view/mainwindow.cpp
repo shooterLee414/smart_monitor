@@ -11,12 +11,14 @@
 #include <QStyle>
 #include <QFrame>
 #include "controller/cameracontroller.h"
+#include "controller/logcontroller.h"
 #include "movingdetectvideoreviewwindow.h"
 #include "logreviewwindow.h"
 #include "settingwindow.h"
 #include "loginwindow.h"
 #include <QMessageBox>
 #include "controller/videocontroller.h"
+#include "logreviewwindow.h"
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -240,6 +242,8 @@ void MainWindow::initRightWidget()
     auto* recording_control = new RecordingController(this);
     auto* monitor = new MonitorMainWindow(channel_device, recording_control, right_stack, detection_worker);
     auto* setting_page = new SettingWindow(cameras, right_stack);
+    auto* log_control = new LogController(this);
+    auto* log_page = new LogReviewWindow(right_stack);
     setting_page->restoreChannelBindings(channel_bindings, display_names);
     setting_page->setFallbackVideoPath(fallback_video_path);
     monitor->setFallbackVideoPath(fallback_video_path);
@@ -247,7 +251,7 @@ void MainWindow::initRightWidget()
     right_stack->addWidget(monitor);    // 0
     right_stack->addWidget(normal_video_review);  // 1
     right_stack->addWidget(moving_video_review); //2
-    right_stack->addWidget(new LogReviewWindow(right_stack)); //3
+    right_stack->addWidget(log_page); //3
     right_stack->addWidget(setting_page); //4
 
     connect(monitor, &MonitorMainWindow::detectionRequested, camera_control, &CameraController::setDetectionEnabled);
@@ -304,6 +308,15 @@ void MainWindow::initRightWidget()
     };
     connect(setting_page, &SettingWindow::refreshMonitorWindow, this, refresh_monitor);
     connect(camera_control, &CameraController::cameraInputsChanged, this, refresh_monitor);
+    // 转发日志内容
+    connect(log_control, &LogController::sendDetailLogs, log_page, &LogReviewWindow::receiveDetailLogs);
+    connect(right_stack, &QStackedWidget::currentChanged, log_page, [this, log_page, log_control](int index){
+        // 如果这里开始点击到这里的话
+        // 就开始预加载
+        if(right_stack->widget(index) == log_page){
+            log_control->loadLogs();
+        }
+    });
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

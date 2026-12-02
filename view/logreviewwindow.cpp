@@ -1,22 +1,4 @@
 #include "logreviewwindow.h"
-#include <QGridLayout>
-#include <QHBoxLayout>
-#include <QIcon>
-#include <QVBoxLayout>
-#include <QDateTime>
-#include <QTimer>
-#include <QLocale>
-#include <QFrame>
-#include <QPushButton>
-#include <QApplication>
-#include <QStorageInfo>
-#include <QLabel>
-#include <QDateEdit>
-#include <QComboBox>
-#include <QTimeEdit>
-#include <QTableWidget>
-#include <QHeaderView>
-
 
 LogReviewWindow::LogReviewWindow(QWidget *parent)
     : QWidget{parent}
@@ -66,7 +48,7 @@ QWidget *LogReviewWindow::initEventLogWidget()
     QWidget* filter_widget = initEventFilterWidget();
     panel_layout->addWidget(filter_widget);
     // 开始画表格
-    auto* table = new QTableWidget(1, 6, panel);
+    table = new QTableWidget(0, 6, panel);
     table->setHorizontalHeaderLabels({
         "事件编号",
         "触发时间",
@@ -82,11 +64,12 @@ QWidget *LogReviewWindow::initEventLogWidget()
     table->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     // mock 数据
-    table->setItem(0, 0, new QTableWidgetItem("E-2101"));
-    table->setItem(0, 1, new QTableWidgetItem("2026-11-21 16:41:08"));
-    table->setItem(0, 2, new QTableWidgetItem("大厅入口"));
-    table->setItem(0, 3, new QTableWidgetItem("人体侦测"));
-    table->setItem(0, 4, new QTableWidgetItem("1 张"));
+    // table->setItem(0, 0, new QTableWidgetItem("E-2101"));
+    // table->setItem(0, 1, new QTableWidgetItem("2026-11-21 16:41:08"));
+    // table->setItem(0, 2, new QTableWidgetItem("大厅入口"));
+    // table->setItem(0, 3, new QTableWidgetItem("人体侦测"));
+    // table->setItem(0, 4, new QTableWidgetItem("1 张"));
+
     auto* action_cell = new QWidget(table);
     auto* action_layout = new QHBoxLayout(action_cell);
     action_layout->setContentsMargins(4, 2, 4, 2);
@@ -153,6 +136,7 @@ void LogReviewWindow::initDetail()
     detail->setAttribute(Qt::WA_DeleteOnClose);
     // 开始画
     auto* layout = new QVBoxLayout(detail);
+    // 把数据库接入到这个
     layout->addWidget(new QLabel("E-2101  人体侦测", detail));
     // 按钮
     auto* back = new QPushButton("返回", detail);
@@ -160,4 +144,16 @@ void LogReviewWindow::initDetail()
     // connect
     connect(back, &QPushButton::clicked, detail, &QWidget::close);
     detail->show();
+}
+
+void LogReviewWindow::receiveDetailLogs(QVariantList logs)
+{
+    table->setRowCount(logs.size());
+    for(int i = 0; i < logs.size(); ++i){
+        const QVariantMap row = logs.at(i).toMap();
+        table->setItem(i, 0, new QTableWidgetItem(row.value("log_id").toString()));
+        table->setItem(i, 1, new QTableWidgetItem(row.value("log_time").toString()));
+        table->setItem(i, 2, new QTableWidgetItem(row.value("channel_number").toString()));
+        table->setItem(i, 3, new QTableWidgetItem(row.value("log_text").toString()));
+    }
 }
