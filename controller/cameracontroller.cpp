@@ -28,9 +28,14 @@ void CameraController::requestDetection(const cv::Mat &frame, int channel_number
 {
     auto* worker = detection_worker;
     const quint64 generation = detection_generation;
+    // 去程：主线程丢到后台线程
+    // 往后台线程传入一帧深拷贝的照片，然后马上返回，用 QueuedConnection 的形式
     detection_pending = QMetaObject::invokeMethod(worker, [this, worker, frame_copy = frame.clone(), generation, channel_number] {
+        // 进入后台线程
         const auto boxes = worker->detectPersonBoxes(frame_copy);
+        // 回程：后台线程回到主线程，把结果带回去
         QMetaObject::invokeMethod(this, [this, boxes, generation, channel_number] {
+            // 告知后台空出
             detection_pending = false;
             if (detection_enabled && generation == detection_generation) {
                 last_boxes = boxes;

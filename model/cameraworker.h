@@ -47,8 +47,8 @@ private:
     QVideoSink video_sink;
     QMediaCaptureSession capture_session;
     QMediaRecorder recorder;
-    QTimer segment_timer;
-    bool split_request = false;
+    QTimer segment_timer;   // 用于录制视频，判断是否超时
+    bool split_request = false; // 分段录制的需求
     QDateTime segment_started_at;
     bool recording_shutdown_requested = false;
     QString pending_event_path;
