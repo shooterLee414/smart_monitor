@@ -1,7 +1,9 @@
 #include "videomodel.h"
 #include <QDebug>
 #include <QDateTime>
+#include <QDir>
 #include <QFileInfo>
+#include <QTemporaryFile>
 
 videoModel::videoModel(QObject *parent)
     : QObject{parent}
@@ -153,4 +155,47 @@ void videoModel::queryChannels()
 void videoModel::queryPictures()
 {
     queryPictureList(QDateTime{}, QDateTime{}, 0);
+}
+
+bool videoModel::saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at, const QString& path)
+{
+    const QFileInfo destination(path);
+    const QString suffix = destination.suffix().toLower();
+    if (image.isNull() || channel_number <= 0 || !captured_at.isValid() ||
+        (suffix != "jpg" && suffix != "jpeg")) {
+        return false;
+    }
+
+    // 在目标目录写临时文件，完整编码后再改名。改名不会覆盖已有文件。
+    QTemporaryFile file(destination.dir().filePath(".smart-monitor-capture-XXXXXX"));
+    if (!file.open() || !image.save(&file, "JPEG") || !file.flush()) {
+        return false;
+    }
+    const qint64 size = file.size();
+    file.close();
+    const QString absolute_path = destination.absoluteFilePath();
+    if (!file.rename(absolute_path)) {
+        return false;
+    }
+
+    const QString sql = "INSERT INTO picture (channel_id, picture_type, picture_name, picture_save_path, "
+                        "picture_save_time, picture_capture_time, picture_size) "
+                        "SELECT channel_id, 0, :name, :path, :saved_at, :captured_at, :size "
+                        "FROM channel WHERE channel_number = :channel_number";
+    const QString time_format = "yyyy-MM-dd HH:mm:ss";
+    const QVariantMap params{
+        {":name", destination.fileName()},
+        {":path", absolute_path},
+        {":saved_at", QDateTime::currentDateTime().toString(time_format)},
+        {":captured_at", captured_at.toString(time_format)},
+        {":size", size},
+        {":channel_number", channel_number}
+    };
+    QSqlQuery query;
+    if (!db.execPrepared(sql, params, query) || query.numRowsAffected() != 1) {
+        return false;
+    }
+    // 登记成功后保留文件。失败时只清理本次抓拍生成的文件。
+    file.setAutoRemove(false);
+    return true;
 }

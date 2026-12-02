@@ -18,6 +18,7 @@ public:
     void handPictureListRequest(const QDate& date, int channel_id, const QTime& start, const QTime& end);
     void loadChannels();
     void loadPictures();
+    bool saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at, const QString& path);
 
 private:
     videoModel video_model;

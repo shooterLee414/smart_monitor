@@ -2,6 +2,7 @@
 
 #include <QDebug>
 #include <QFile>
+#include <QFileDialog>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
@@ -338,7 +339,7 @@ void MainWindow::initRightWidget()
     connect(log_page, &LogReviewWindow::requestOperationLogs, log_control, &LogController::loadOperationLogs);
     connect(log_control, &LogController::sendOperationLogs, log_page, &LogReviewWindow::receiveOperationLogs);
     // 截取照片
-    connect(monitor, &MonitorMainWindow::snapshotRequested, this, [this](const QImage& image, int channel_number){
+    connect(monitor, &MonitorMainWindow::snapshotRequested, this, [this, video_control](const QImage& image, int channel_number){
         if (!whether_login) {
             QMessageBox::information(this, "提示", "请先登录");
             return;
@@ -348,14 +349,27 @@ void MainWindow::initRightWidget()
             QMessageBox::information(this, "提示", "当前通道还没有画面");
             return;
         }
-        const QString time = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss_zzz");
-        const QString name = QStringLiteral("抓拍_CH%1_%2.png").arg(channel_number).arg(time);
-        const QString path = QDir(QDir::tempPath()).filePath(name);
-        if (!image.save(path)) {
-            QMessageBox::warning(this, "抓拍失败", path);
+        const QDateTime captured_at = QDateTime::currentDateTime();
+        const QString name = QStringLiteral("手动_通道%1_%2.jpg")
+                                 .arg(channel_number).arg(captured_at.toString("yyyyMMddHHmmss"));
+        const QDir pictures_dir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
+        const QString default_dir = pictures_dir.filePath(QStringLiteral("特征图片/手动"));
+        const QString initial_dir = QDir().mkpath(default_dir) ? default_dir : pictures_dir.absolutePath();
+        QFileDialog dialog(this, "保存抓拍", initial_dir, "JPEG 图片 (*.jpg *.jpeg)");
+        dialog.setAcceptMode(QFileDialog::AcceptSave);
+        dialog.setDefaultSuffix("jpg");
+        dialog.setOption(QFileDialog::DontConfirmOverwrite);
+        dialog.selectFile(name);
+        if (dialog.exec() != QDialog::Accepted) {
             return;
         }
-        QMessageBox::information(this, "提示", "抓拍已保存");
+
+        const QString path = dialog.selectedFiles().value(0);
+        if (!video_control->saveManualPicture(image, channel_number, captured_at, path)) {
+            QMessageBox::warning(this, "抓拍失败", "无法保存并登记图片。请检查文件名、保存位置或数据库连接。");
+            return;
+        }
+        QMessageBox::information(this, "保存抓拍", "抓拍已保存，可在照片预览中按日期和通道查询。");
     });
 }
 
