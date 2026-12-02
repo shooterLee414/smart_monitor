@@ -12,6 +12,7 @@
 #include <array>
 #include "model/cameraworker.h"
 #include "model/recordingmodel.h"
+#include <QImage>
 
 class RecordingController : public QObject
 {
@@ -26,8 +27,13 @@ private:
     RecordingModel recording_model;
     std::array<QPointer<CameraWorker>, 4> cameras{};
     std::array<int, 4> event_ids{};
+    std::array<QDateTime, 4> event_triggered_at{};
+    std::array<int, 4> event_shot_count{};
 
 signals:
+
+public slots:
+    void saveEventSnapshot(int channel_number, const QImage& image, int shot_index);
 };
 
 #endif // RECORDINGCONTROLLER_H

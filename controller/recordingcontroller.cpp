@@ -10,7 +10,9 @@ void RecordingController::watchCamera(CameraWorker *camera, int channel_number)
         return;
     }
     cameras[channel_number - 1] = camera;
+    event_triggered_at[channel_number - 1] = QDateTime();
     event_ids[channel_number - 1] = 0;
+    event_shot_count[channel_number - 1] = 0;
     auto start_segment = [this, camera, channel_number]{
         if(!camera->isOpen()){
             return;
@@ -35,7 +37,9 @@ void RecordingController::watchCamera(CameraWorker *camera, int channel_number)
         int event_id = 0;
         if(video_type == 1){
             event_id = event_ids[channel_number - 1];
+            event_triggered_at[channel_number - 1] = QDateTime();
             event_ids[channel_number - 1] = 0;
+            event_shot_count[channel_number - 1] = 0;
         }
 
         const int video_id = recording_model.insertCompletedVideo(
@@ -78,8 +82,9 @@ void RecordingController::requestEventRecording(int channel_number)
     if (!camera->requestEventRecording(path)) {
         return;
     }
-
     const int event_id = recording_model.createDetectionEvent(channel_number, triggered_at);
+    event_triggered_at[channel_number - 1] = triggered_at;
+    event_shot_count[channel_number - 1] = 0;
     event_ids[channel_number - 1] = event_id;
     if (event_id <= 0) {
         qWarning() << "创建人体侦测事件失败，通道：" << channel_number;
@@ -88,4 +93,22 @@ void RecordingController::requestEventRecording(int channel_number)
 
     qDebug() << "人体侦测事件已入库，事件 ID：" << event_id
              << "通道：" << channel_number;
+}
+
+void RecordingController::saveEventSnapshot(int channel_number, const QImage &image, int shot_index)
+{
+    if(channel_number < 1 || channel_number > 4){
+        return;
+    }
+    int event_id = event_ids[channel_number - 1];
+    QDateTime triggered_at = event_triggered_at[channel_number - 1];
+    if(event_id <= 0 || event_shot_count[channel_number - 1] >= 3){
+        return;
+    }
+    if(recording_model.saveEventPicture(event_id, channel_number, image, triggered_at, shot_index)){
+        qDebug() << "成功";
+        ++event_shot_count[channel_number - 1];
+    }else{
+        qWarning() << "失败";
+    }
 }

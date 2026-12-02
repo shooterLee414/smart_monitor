@@ -106,6 +106,9 @@ int RecordingModel::createDetectionEvent(int channel_number, const QDateTime &tr
 
 bool RecordingModel::attachVideoToEvent(int event_id, int video_id)
 {
+    if(!db.beginTransaction()){
+        return false;
+    }
     const QString sql = "UPDATE log_thing "
                         "SET video_id = :video_id "
                         "WHERE log_id = :event_id AND video_id IS NULL";
@@ -114,7 +117,19 @@ bool RecordingModel::attachVideoToEvent(int event_id, int video_id)
         {":event_id", event_id}
     };
     QSqlQuery query;
-    return db.execPrepared(sql, params, query) && query.numRowsAffected() == 1;
+    if (!db.execPrepared(sql, params, query) || query.numRowsAffected() != 1){
+        db.rollback();
+        return false;
+    }
+    const QString pic_sql = "UPDATE picture "
+                            "SET video_id = :video_id "
+                            "WHERE event_id = :event_id AND video_id IS NULL";
+    QSqlQuery pic_query;
+    if (!db.execPrepared(pic_sql, params, pic_query) || !db.commit()) {
+        db.rollback();
+        return false;
+    }
+    return true;
 }
 
 bool RecordingModel::saveEventPicture(int event_id, int channel_number, const QImage &image, const QDateTime &triggered_at, int shot_index)
@@ -124,6 +139,9 @@ bool RecordingModel::saveEventPicture(int event_id, int channel_number, const QI
         return false;
     }
     int channel_id = findChannelId(channel_number);
+    if(channel_id <= 0){
+        return false;
+    }
     // 准备文件夹
     const QString pictures_dir = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
     if(pictures_dir.isEmpty()){
@@ -147,8 +165,8 @@ bool RecordingModel::saveEventPicture(int event_id, int channel_number, const QI
         return false;
     }
     // SQL + params + execPrepared
-    QString save_sql = "INSERT INTO picture(event_id, channel_id, picture_type, picture_name, picture_save_path, picture_save_time, picture_capture_time, picture_size) "
-                       "VALUES(:event_id, :channel_id, :picture_type, :picture_name, :picture_save_path, :picture_save_time, :picture_capture_time, :picture_size)";
+    QString save_sql = "INSERT INTO picture(event_id, channel_id, picture_type, picture_name, picture_save_path, picture_save_time, picture_capture_time, picture_size, picture_from_video_position) "
+                       "VALUES(:event_id, :channel_id, :picture_type, :picture_name, :picture_save_path, :picture_save_time, :picture_capture_time, :picture_size, :picture_from_video_position)";
     QVariantMap save_params{
         {":event_id", event_id},
         {":channel_id", channel_id},
@@ -157,7 +175,8 @@ bool RecordingModel::saveEventPicture(int event_id, int channel_number, const QI
         {":picture_save_path", full_path},
         {":picture_save_time", QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss")},
         {":picture_capture_time", triggered_at.toString("yyyy-MM-dd HH:mm:ss")},
-        {":picture_size", size}
+        {":picture_size", size},
+        {":picture_from_video_position", static_cast<qint64>((shot_index - 1) * 300)}
     };
     QSqlQuery save_query;
     if(!db.execPrepared(save_sql, save_params, save_query) || save_query.numRowsAffected() != 1){
