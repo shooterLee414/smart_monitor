@@ -23,6 +23,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QStandardPaths>
+#include <QDateTime>
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -336,6 +337,26 @@ void MainWindow::initRightWidget()
     });
     connect(log_page, &LogReviewWindow::requestOperationLogs, log_control, &LogController::loadOperationLogs);
     connect(log_control, &LogController::sendOperationLogs, log_page, &LogReviewWindow::receiveOperationLogs);
+    // 截取照片
+    connect(monitor, &MonitorMainWindow::snapshotRequested, this, [this](const QImage& image, int channel_number){
+        if (!whether_login) {
+            QMessageBox::information(this, "提示", "请先登录");
+            return;
+        }
+
+        if (image.isNull()) {
+            QMessageBox::information(this, "提示", "当前通道还没有画面");
+            return;
+        }
+        const QString time = QDateTime::currentDateTime().toString("yyyyMMdd_HHmmss_zzz");
+        const QString name = QStringLiteral("抓拍_CH%1_%2.png").arg(channel_number).arg(time);
+        const QString path = QDir(QDir::tempPath()).filePath(name);
+        if (!image.save(path)) {
+            QMessageBox::warning(this, "抓拍失败", path);
+            return;
+        }
+        QMessageBox::information(this, "提示", "抓拍已保存");
+    });
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

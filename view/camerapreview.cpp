@@ -126,3 +126,8 @@ void CameraPreview::stopLocalVideo()
         local_player->stop();
     }
 }
+
+QImage CameraPreview::latestFrame() const
+{
+    return latest_frame;
+}

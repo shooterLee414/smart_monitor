@@ -23,6 +23,7 @@ public:
     void setSelected(bool selected);
     void playLocalVideo(const QUrl& source);
     void stopLocalVideo();
+    QImage latestFrame() const;
 
 protected:
     void resizeEvent(QResizeEvent* event) override;
