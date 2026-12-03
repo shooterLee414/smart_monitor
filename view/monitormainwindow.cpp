@@ -455,3 +455,8 @@ void MonitorMainWindow::switch_to_channel4()
     emit detectionRequested(false);
     motion_check_box->setChecked(false);
 }
+
+void MonitorMainWindow::updateDiskStatus(double percent, bool is_low)
+{
+    top_and_under.updateDiskStatus(percent, is_low);
+}

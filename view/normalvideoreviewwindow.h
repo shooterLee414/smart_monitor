@@ -92,6 +92,11 @@ signals:
     void requestReleventVideo(int picture_id);
     void requestVideoList(const QDate& date, int channel_id, const QTime& start, const QTime& end);
     void requestPictureList(const QDate& date, int channel_id, const QTime& start, const QTime& end);
+
+public slots:
+    void updateDiskStatus(double percent, bool is_low){
+        top_and_under.updateDiskStatus(percent, is_low);
+    }
 };
 
 #endif // NORMALVIDEOREVIEWWINDOW_H

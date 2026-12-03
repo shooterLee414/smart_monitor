@@ -56,6 +56,11 @@ private:
 signals:
     void refreshMonitorWindow(bool refresh);
     void channelConfigSaved();
+
+public slots:
+    void updateDiskStatus(double percent, bool is_low){
+        top_and_under.updateDiskStatus(percent, is_low);
+    };
 };
 
 #endif // SETTINGWINDOW_H

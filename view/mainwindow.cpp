@@ -372,6 +372,15 @@ void MainWindow::initRightWidget()
         }
         QMessageBox::information(this, "保存抓拍", "抓拍已保存，可在照片预览中按日期和通道查询。");
     });
+    // 磁盘
+    auto* storage_control = new StorageController(this);
+    connect(storage_control, &StorageController::diskSpaceUpdated, monitor, &MonitorMainWindow::updateDiskStatus);
+    connect(storage_control, &StorageController::lowDiskAlert, log_control, &LogController::recordSystemLog);
+    connect(storage_control, &StorageController::diskSpaceUpdated, normal_video_review, &NormalVideoReviewWindow::updateDiskStatus);
+    connect(storage_control, &StorageController::diskSpaceUpdated, moving_video_review, &MovingDetectVideoReviewWindow::updateDiskStatus);
+    connect(storage_control, &StorageController::diskSpaceUpdated, log_page, &LogReviewWindow::updateDiskStatus);
+    connect(storage_control, &StorageController::diskSpaceUpdated, setting_page, &SettingWindow::updateDiskStatus);
+    storage_control->startMonitor(QStandardPaths::writableLocation(QStandardPaths::MoviesLocation), 10.0);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)

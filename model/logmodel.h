@@ -12,6 +12,7 @@ public:
     explicit LogModel(QObject *parent = nullptr);
     void queryGetLog(const QDateTime& start_at, const QDateTime& end_before, int channel_number, int page);
     bool insertOperationLog(int user_id, const QString& action);
+    bool insertSystemLog(const QString& message);
     void queryOperationLogs();
 
 private:

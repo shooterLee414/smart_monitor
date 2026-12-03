@@ -60,6 +60,9 @@ signals:
 public slots:
     void receiveDetailLogs(QVariantList logs, int page, int page_count, int total_count);
     void receiveOperationLogs(QVariantList logs);
+    void updateDiskStatus(double percent, bool is_low){
+        top_and_under.updateDiskStatus(percent, is_low);
+    }
 
 };
 

@@ -56,22 +56,25 @@ QWidget* TopAndUnder::initUnderWidget()
     // 画出磁盘相关信息
     auto* io_icon = new QLabel(under_widget);
     io_icon->setPixmap(QIcon(":/hard-drive.png").pixmap(16, 16));
-    auto* io_label = new QLabel(under_widget);
-    // 文档：https://doc.qt.io/qt-6/qstorageinfo.html
-    // 找到程序所在的磁盘卷
-    QStorageInfo storage(qApp->applicationDirPath());
-    // 读取总容量
-    const qint64 total_bytes = storage.bytesTotal();
-    if (storage.isValid() && storage.isReady() && total_bytes > 0) {    // 如果可以计算
-        // 计算剩余的百分比
-        const double percent = 100.0 * storage.bytesAvailable() / total_bytes;
-        // 把结果放进 QLabel
-        io_label->setText(tr("本地磁盘剩余 %1%").arg(percent, 0, 'f', 2));
-    }
+    io_label = new QLabel(under_widget);
 
     // 布局
     under_layout->addWidget(io_icon);
     under_layout->addWidget(io_label);
     under_layout->addStretch(1);
     return under_widget;
+}
+
+void TopAndUnder::updateDiskStatus(double percent, bool is_low)
+{
+    if(!io_label){
+        return;
+    }
+    if(is_low){
+        io_label->setText(QStringLiteral("硬盘空间低（剩余%1%）").arg(percent, 0, 'f', 1));
+        io_label->setStyleSheet("color: #F87171; font-weight: bold;");
+    }else{
+        io_label->setText(QStringLiteral("本地磁盘剩余%1%").arg(percent, 0, 'f', 2));
+        io_label->setStyleSheet(QString());
+    }
 }

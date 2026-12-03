@@ -107,14 +107,56 @@ bool LogModel::insertOperationLog(int user_id, const QString &action)
     return true;
 }
 
+bool LogModel::insertSystemLog(const QString &message)
+{
+    if(message.trimmed().isEmpty() || !db.beginTransaction()){
+        return false;
+    }
+    QString log_sql = "INSERT INTO log(log_type, log_time) "
+                         "VALUES(1, :log_time)";
+    const QVariantMap log_params{
+        {":log_time", QDateTime::currentDateTime().toString("yyyy-MM-dd HH:mm:ss")}
+    };
+    QSqlQuery log_query;
+    if(!db.execPrepared(log_sql, log_params, log_query)){
+        db.rollback();
+        return false;
+    }
+    const int log_id = log_query.lastInsertId().toInt();
+    if(log_id <= 0){
+        db.rollback();
+        return false;
+    }
+    // 插子表
+    QString system_sql = "INSERT INTO log_system(log_id, log_text) "
+                             "VALUES(:log_id, :log_text)";
+    const QVariantMap system_params{
+        {":log_id", log_id},
+        {":log_text", message.trimmed()}
+    };
+    QSqlQuery system_query;
+    if(!db.execPrepared(system_sql, system_params, system_query) || !db.commit()){
+        db.rollback();
+        return false;
+    }
+    return true;
+}
+
 void LogModel::queryOperationLogs()
 {
-    const QString sql = "SELECT l.log_id, u.user_name, l.log_time, lu.log_text "
-                        "FROM log AS l "
-                        "JOIN log_user AS lu ON lu.log_id = l.log_id "
-                        "JOIN `user` AS u ON u.user_id = lu.user_id "
-                        "WHERE l.log_type = 0 "
-                        "ORDER BY l.log_time DESC, l.log_id DESC";
+    const QString sql = "SELECT log_id, user_name, log_time, log_text FROM ("
+                        "  SELECT l.log_id, u.user_name, l.log_time, lu.log_text "
+                        "  FROM log AS l "
+                        "  JOIN log_user AS lu ON lu.log_id = l.log_id "
+                        "  JOIN `user` AS u ON u.user_id = lu.user_id "
+                        "  WHERE l.log_type = 0 "
+                        "  UNION ALL "
+                        "  SELECT l.log_id, '系统' AS user_name, l.log_time, ls.log_text "
+                        "  FROM log AS l "
+                        "  JOIN log_system AS ls ON ls.log_id = l.log_id "
+                        "  WHERE l.log_type = 1"
+                        ") AS t "
+                        "ORDER BY t.log_time DESC, t.log_id DESC";
     QSqlQuery query;
     if(!db.execPrepared(sql, QVariantMap{}, query)){
         return;

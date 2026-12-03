@@ -69,6 +69,8 @@ signals:
 public slots:
     void switch_to_channel1();
     void switch_to_channel4();
+    void updateDiskStatus(double percent, bool is_low);
+
 };
 
 #endif // MONITORMAINWINDOW_H
