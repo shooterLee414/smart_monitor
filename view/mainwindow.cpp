@@ -238,8 +238,9 @@ void MainWindow::initRightWidget()
     QStringList display_names;
     QString fallback_video_path;
     QString video_save_dir;
+    int detection_interval_ms = 0;
     const auto channel_bindings = loadChannelBindings(display_names, fallback_video_path, video_save_dir,
-                                                      picture_save_directory);
+                                                      picture_save_directory, detection_interval_ms);
     const auto channel_device = assignChannelDevices(cameras, channel_bindings);
     for(int index = 0; index < 4; ++index){
         const QString key = QStringLiteral("CH_0%1").arg(index + 1);
@@ -259,8 +260,9 @@ void MainWindow::initRightWidget()
     auto* log_page = new LogReviewWindow(right_stack);
     setting_page->restoreChannelBindings(channel_bindings, display_names);
     setting_page->setFallbackVideoPath(fallback_video_path);
-    setting_page->setVideoSaveDirectory(video_save_dir);
-    setting_page->setPictureSaveDirectory(picture_save_directory);
+    setting_page->restoreStorageSettings(video_save_dir, picture_save_directory, detection_interval_ms);
+    camera_control->setDetectionInterval(detection_interval_ms);
+    monitor->setDetectionInterval(detection_interval_ms);
     monitor->setFallbackVideoPath(fallback_video_path);
     monitor->setChannelDisplayNames(display_names);
     right_stack->addWidget(monitor);    // 0
@@ -320,8 +322,11 @@ void MainWindow::initRightWidget()
         QStringList display_names;
         QString fallback_video_path;
         QString video_save_dir;
+        int detection_interval_ms = 0;
         const auto bindings = loadChannelBindings(display_names, fallback_video_path, video_save_dir,
-                                                  picture_save_directory);
+                                                  picture_save_directory, detection_interval_ms);
+        camera_control->setDetectionInterval(detection_interval_ms);
+        monitor->setDetectionInterval(detection_interval_ms);
         storage_control->startMonitor(recording_control->setVideoSaveDirectory(video_save_dir));
         const auto devices = assignChannelDevices(cameras, bindings);
         monitor->applyChannelDevices(devices);
@@ -514,13 +519,15 @@ std::array<QCameraDevice, 4> MainWindow::assignChannelDevices(const QList<QCamer
 }
 
 std::array<QByteArray, 4> MainWindow::loadChannelBindings(QStringList& display_names, QString& fallback_video_path,
-                                                       QString& video_save_dir, QString& picture_save_dir)
+                                                       QString& video_save_dir, QString& picture_save_dir,
+                                                       int& detection_interval_ms)
 {
     std::array<QByteArray, 4> bindings{};
     fallback_video_path.clear();
     video_save_dir.clear();
     picture_save_dir.clear();
     display_names.clear();
+    detection_interval_ms = SettingWindow::default_detection_interval_ms;
     // 先获取地址和 name
     const QString config_dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
     if(config_dir.isEmpty()){
@@ -548,6 +555,11 @@ std::array<QByteArray, 4> MainWindow::loadChannelBindings(QStringList& display_n
     fallback_video_path = channels.value(QStringLiteral("fallbackVideoPath")).toString();
     video_save_dir = channels.value(QStringLiteral("videoSaveDir")).toString();
     picture_save_dir = channels.value(QStringLiteral("pictureSaveDir")).toString();
+    const int saved_interval_ms = channels.value(QStringLiteral("detectionIntervalMs")).toInt();
+    if (saved_interval_ms >= SettingWindow::min_detection_interval_ms &&
+        saved_interval_ms <= SettingWindow::max_detection_interval_ms) {
+        detection_interval_ms = saved_interval_ms;
+    }
     for(int index = 0; index < 4; ++index){
         const QString key = QStringLiteral("CH_0%1").arg(index + 1);
         const QString stored_id = channels.value(key).toString();

@@ -208,8 +208,8 @@ QWidget* MonitorMainWindow::initBottomQuadWidget(const std::array<QCameraDevice,
         // 找到窗口
         channel_previews[index] = preview;
         auto* quad_control = new CameraController(preview);
+        quad_controllers[index] = quad_control;
         quad_control->setDetectionWorker(detection_worker);
-        quad_control->setDetectionInterval(500);
         connect(quad_check_box, &QCheckBox::toggled, quad_control, &CameraController::setDetectionEnabled);
         connect(quad_control, &CameraController::previewFrameReady, preview, &CameraPreview::showFrame);
         connect(preview, &CameraPreview::rawFrameCapture, quad_control, [this, quad_check_box, quad_control](const cv::Mat frame){
@@ -348,6 +348,13 @@ void MonitorMainWindow::selectChannel(int index)
         row->style()->polish(row);
         row->update();
         channel_previews[i]->setSelected(i == select_channel);
+    }
+}
+
+void MonitorMainWindow::setDetectionInterval(int milliseconds)
+{
+    for (auto* controller : quad_controllers) {
+        controller->setDetectionInterval(milliseconds);
     }
 }
 

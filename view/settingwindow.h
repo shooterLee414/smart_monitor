@@ -20,7 +20,7 @@
 #include <QApplication>
 #include <QStorageInfo>
 #include <QLineEdit>
-#include <QSpinBox>
+#include <QDoubleSpinBox>
 #include <QMessageBox>
 #include <QJsonObject>
 #include <QJsonDocument>
@@ -37,6 +37,10 @@ class SettingWindow : public QWidget
 {
     Q_OBJECT
 public:
+    static constexpr int default_detection_interval_ms = 500;
+    static constexpr int min_detection_interval_ms = 1;
+    static constexpr int max_detection_interval_ms = 3600000;
+
     explicit SettingWindow(const QList<QCameraDevice>& cameras, QWidget *parent = nullptr);
     QWidget* initStorageWidget();
     QWidget* CreateDirectoryRow(const QString& title, const QString& example_path, QLineEdit*& out_edit);
@@ -48,7 +52,7 @@ public:
     void setFallbackVideoPath(const QString& path);
     void setVideoSaveDirectory(const QString& directory);
     void setPictureSaveDirectory(const QString& directory);
-    void restoreStorageSettings(const QString& video_dir, const QString& picture_dir, int interval_sec);
+    void restoreStorageSettings(const QString& video_dir, const QString& picture_dir, int detection_interval_ms);
 
 private:
     TopAndUnder top_and_under;
@@ -57,7 +61,7 @@ private:
     QLineEdit* fallback_video_edit = nullptr;
     QLineEdit* video_dir_path = nullptr;
     QLineEdit* picture_dir_path = nullptr;
-    QSpinBox* interval_spin = nullptr;
+    QDoubleSpinBox* interval_spin = nullptr;
 
 signals:
     void refreshMonitorWindow(bool refresh);

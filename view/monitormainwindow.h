@@ -32,6 +32,7 @@ public:
     CameraPreview* addCameraPreview(QGridLayout* grid_layout, int row, int column);
     void showSingleFrame(const QImage& image);
     void applyChannelDevices(const std::array<QCameraDevice, 4>& devices);
+    void setDetectionInterval(int milliseconds);
     void setChannelDisplayNames(const QStringList& display_names);
     void selectChannel(int index);
     void setFallbackVideoPath(const QString& path);
@@ -47,6 +48,7 @@ private:
     TopAndUnder top_and_under;
     QLabel* count = nullptr;
     std::array<CameraPreview*, 4> channel_previews{};
+    std::array<CameraController*, 4> quad_controllers{};
     std::array<QCameraDevice, 4> current_devices{};
     std::array<QLabel*, 4> quad_name_labels{};
     QLabel* single_name_label = nullptr;

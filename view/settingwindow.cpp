@@ -29,11 +29,15 @@ QWidget *SettingWindow::initStorageWidget()
 
     storage_layout->addWidget(CreateDirectoryRow("视频保存目录",  "/smart_monitor/record", video_dir_path));
     storage_layout->addWidget(CreateDirectoryRow("图片保存目录", "/smart_monitor/record", picture_dir_path));
-    storage_layout->addWidget(new QLabel("采集时间间隔（秒）", panel));
-    interval_spin = new QSpinBox(panel);
-    interval_spin->setRange(5, 3600);
-    interval_spin->setValue(60);
+    auto* interval_label = new QLabel("人体检测采样间隔（秒）", panel);
+    interval_spin = new QDoubleSpinBox(panel);
+    interval_spin->setDecimals(3);
+    interval_spin->setRange(min_detection_interval_ms / 1000.0, max_detection_interval_ms / 1000.0);
+    interval_spin->setSingleStep(0.1);
+    interval_spin->setValue(default_detection_interval_ms / 1000.0);
     interval_spin->setFixedWidth(120);
+    interval_label->setBuddy(interval_spin);
+    storage_layout->addWidget(interval_label);
     storage_layout->addWidget(interval_spin, 0, Qt::AlignLeft);
     // 空位通道补充视频
     storage_layout->addWidget(new QLabel("空通道补位视频", panel));
@@ -195,7 +199,7 @@ QWidget *SettingWindow::initButtonWidget()
             }
             channels.insert(QStringLiteral("videoSaveDir"), video_dir);
             channels.insert(QStringLiteral("pictureSaveDir"), picture_dir);
-            channels.insert(QStringLiteral("segmentIntervalSec"), interval_spin->value());
+            channels.insert(QStringLiteral("detectionIntervalMs"), qRound(interval_spin->value() * 1000));
             // 重写保存配置函数，换一个位置
             if (!saveChannelConfig(channels)) {
                 return;
@@ -218,7 +222,7 @@ QWidget *SettingWindow::initButtonWidget()
             restoreChannelBindings(empty_bindings, empty_names);
             // 刷新
             emit refreshMonitorWindow(true);
-            restoreStorageSettings(QString(), QString(), 60);
+            restoreStorageSettings(QString(), QString(), default_detection_interval_ms);
             QMessageBox::information(this, "清空设置", "通道配置已清空");
         }
     });
@@ -240,11 +244,11 @@ void SettingWindow::setPictureSaveDirectory(const QString &directory)
     picture_dir_path->setText(directory);
 }
 
-void SettingWindow::restoreStorageSettings(const QString &video_dir, const QString &picture_dir, int interval_sec)
+void SettingWindow::restoreStorageSettings(const QString &video_dir, const QString &picture_dir, int detection_interval_ms)
 {
     setVideoSaveDirectory(video_dir);
     setPictureSaveDirectory(picture_dir);
-    interval_spin->setValue(qBound(5, interval_sec, 3600));
+    interval_spin->setValue(detection_interval_ms / 1000.0);
 }
 
 bool SettingWindow::saveChannelConfig(const QJsonObject &channels)
