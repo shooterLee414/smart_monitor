@@ -45,8 +45,7 @@ QLabel#sectionTitle {
     font-weight: bold;
 }
 
-QLabel#ReviewScreen, QLabel#imagePreviewScreen, QLabel#cameraPreviewScreen,
-QLabel#thumbnailPreview {
+QLabel#ReviewScreen, QLabel#imagePreviewScreen, QLabel#cameraPreviewScreen {
     background-color: #111923;
     border: 1px solid #2A3747;
     border-radius: 6px;
@@ -90,7 +89,7 @@ QPushButton#primaryButton:pressed {
     background-color: #75BCE9;
 }
 
-QPushButton#previewToolButton {
+QPushButton#previewToolButton, QPushButton#thumbnailPreview {
     padding: 0;
 }
 

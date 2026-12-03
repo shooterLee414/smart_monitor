@@ -1,4 +1,38 @@
 #include "normalvideoreviewwindow.h"
+#include <QStyleOptionButton>
+
+namespace {
+class ThumbnailPreviewButton : public QPushButton
+{
+public:
+    ThumbnailPreviewButton(const QString& image_path, QWidget* parent)
+        : QPushButton(parent)
+    {
+        setObjectName("thumbnailPreview");
+        setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
+        setMinimumHeight(56);
+
+        const QPixmap photo(image_path);
+        has_photo = !photo.isNull();
+        setIcon(has_photo ? QIcon(photo) : QIcon(":/image.png"));
+        setIconSize(QSize(28, 28));
+    }
+
+protected:
+    void resizeEvent(QResizeEvent* event) override
+    {
+        QPushButton::resizeEvent(event);
+        if (has_photo) {
+            QStyleOptionButton option;
+            initStyleOption(&option);
+            setIconSize(style()->subElementRect(QStyle::SE_PushButtonContents, &option, this).size());
+        }
+    }
+
+private:
+    bool has_photo = false;
+};
+}
 
 NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     : QWidget{parent}
@@ -148,9 +182,13 @@ QWidget *NormalVideoReviewWindow::initPreviewImageWidget()
     auto* image_panel = new QFrame(this);
     auto* panel_layout = new QVBoxLayout(image_panel);
     auto* grid_panel = new QWidget(image_panel);
-    thumb_nail_grid = new QGridLayout(grid_panel);
-    thumb_nail_grid->setContentsMargins(0, 0, 0, 0);
-    thumb_nail_grid->setSpacing(10);
+    thumbnail_grid = new QGridLayout(grid_panel);
+    thumbnail_grid->setContentsMargins(0, 0, 0, 0);
+    thumbnail_grid->setSpacing(10);
+    for (int index = 0; index < picture_grid_size; ++index) {
+        thumbnail_grid->setRowStretch(index, 1);
+        thumbnail_grid->setColumnStretch(index, 1);
+    }
     panel_layout->addWidget(grid_panel, 1);
     // 建立页面的一些布局
     auto* page_layout = new QHBoxLayout;
@@ -207,7 +245,7 @@ QWidget *NormalVideoReviewWindow::initSelectImageListWidget()
     select_layout->setContentsMargins(12, 12, 12, 12);
     select_layout->setSpacing(8);
     // 设置装饰，并且把它添加到布局中
-    auto* select_label = new QLabel("录像查询", select_video);
+    auto* select_label = new QLabel("图片查询", select_video);
     select_label->setStyleSheet("font-weight: bold;");
     select_layout->addWidget(select_label);
     // 刻画日期
@@ -266,37 +304,23 @@ QWidget *NormalVideoReviewWindow::initPlayerWidget()
     return player_widget;
 }
 
-QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, int picture_id, const QString &channel_name, const QString &capture_time, const QString& image_path)
+QWidget *NormalVideoReviewWindow::createThumbnailCard(QWidget *parent, int picture_index)
 {
+    const QVariantMap row = picture_rows.at(picture_index).toMap();
+    const QString channel_name = row.value("channel_name").toString();
+    const QString capture_time = row.value("capture_time").toDateTime().toString("yyyy-MM-dd HH:mm:ss");
+    const QString image_path = row.value("image_path").toString();
+
     auto* card = new QFrame(parent);
     card->setObjectName("ThumbnailCard");
-    // 进行布局
     auto* card_layout = new QVBoxLayout(card);
     card_layout->setContentsMargins(8, 8, 8, 8);
     card_layout->setSpacing(4);
-    // 作出预览
-    auto* preview = new QPushButton(card);
-    preview->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-    preview->setObjectName("thumbnailPreview");
-    preview->setMinimumHeight(56);
-    const QPixmap thumb_nail(image_path);
-    if(thumb_nail.isNull()){
-        preview->setIcon(QIcon(":/image.png"));
-        preview->setIconSize(QSize(28, 28));
-    }else{
-        preview->setIcon(QIcon(thumb_nail));
-        preview->setIconSize(QSize(240, 144));
-    }
-    connect(preview, &QPushButton::clicked, this, [this, picture_id]{
-        for(int index = 0; index < picture_rows.size(); ++index){
-            const QVariantMap row = picture_rows.at(index).toMap();
-            if(row.value("picture_id").toInt() == picture_id){
-                showPictureAt(index);
-                return;
-            }
-        }
+    auto* preview = new ThumbnailPreviewButton(image_path, card);
+    preview->setAccessibleName(tr("查看照片 %1 %2").arg(channel_name, capture_time));
+    connect(preview, &QPushButton::clicked, this, [this, picture_index]{
+        showPictureAt(picture_index);
     });
-    // 放入布局
     card_layout->addWidget(preview, 1);
     card_layout->addWidget(new QLabel(channel_name, card));
     auto* time = new QLabel(capture_time, card);
@@ -362,25 +386,19 @@ void NormalVideoReviewWindow::showPictures(const QVariantList &rows)
 void NormalVideoReviewWindow::renderPicturePage()
 {
     // 刷新时先删除旧卡片
-    while(QLayoutItem* item = thumb_nail_grid->takeAt(0)){
+    while(QLayoutItem* item = thumbnail_grid->takeAt(0)){
         delete item->widget();
         delete item;
     }
-    // 刻画页面
+
     const int first = current_picture_page * pictures_per_page;
     const int end = qMin(first + pictures_per_page, picture_rows.size());
-    // 更新新卡片
-    QWidget* image_panel = thumb_nail_grid->parentWidget();
-    for(int i = first; i < end; ++i){
-        const QVariantMap row = picture_rows.at(i).toMap();
-        const int picture_id = row.value("picture_id").toInt();
-        const QString channel_name = row.value("channel_name").toString();
-        const QString capture_time = row.value("capture_time").toDateTime().toString("yyyy-MM-dd HH:mm:ss");
-        const QString image_path = row.value("image_path").toString();
-        // 卡片
-        auto* card = createThumbnailCard(image_panel, picture_id, channel_name, capture_time, image_path);
-        const int cell = i - first;
-        thumb_nail_grid->addWidget(card, int(cell/3), int(cell%3));
+    QWidget* grid_panel = thumbnail_grid->parentWidget();
+    // 每格都有布局项，末页也会保留完整的行列间距。
+    for (int cell = 0; cell < pictures_per_page; ++cell) {
+        const int index = first + cell;
+        QWidget* slot = index < end ? createThumbnailCard(grid_panel, index) : new QWidget(grid_panel);
+        thumbnail_grid->addWidget(slot, cell / picture_grid_size, cell % picture_grid_size);
     }
     const int page_count = (picture_rows.size() + pictures_per_page - 1) / pictures_per_page;
     previous_picture_page_button->setEnabled(current_picture_page > 0);

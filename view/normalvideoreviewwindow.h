@@ -55,7 +55,6 @@ public:
     QTabBar* initDoubleButton();
     QWidget* initSelectImageListWidget();
     QWidget* initPlayerWidget();
-    QWidget* createThumbnailCard(QWidget* parent, int picture_id, const QString& channel_name, const QString& capture_time, const QString& image_path);
     void playRelatedVideo(const QString& video_path, const QVariant& position);
     void showVideoList(const QVariantList& rows);
     void showChannels(const QVariantList& rows);
@@ -64,6 +63,8 @@ public:
     void showPictureAt(int index);
 
 private:
+    QWidget* createThumbnailCard(QWidget* parent, int picture_index);
+
     FloatingCaptureButton* capture_button;
     ImageDetailWidget* image_detail;
     QTabBar* tabs;
@@ -75,9 +76,10 @@ private:
     QComboBox* video_channel_box = nullptr;
     VideoPlayerWidget* player_widget = nullptr;
     QStackedLayout* body_stack = nullptr;
-    QGridLayout* thumb_nail_grid = nullptr;
+    QGridLayout* thumbnail_grid = nullptr;
     QComboBox* picture_channel_box = nullptr;
-    const int pictures_per_page = 9;
+    static constexpr int picture_grid_size = 3;
+    static constexpr int pictures_per_page = picture_grid_size * picture_grid_size;
     QVariantList picture_rows;
     int current_picture_page = 0;
     QPushButton* previous_picture_page_button = nullptr;
