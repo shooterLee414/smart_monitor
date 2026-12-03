@@ -29,7 +29,8 @@ public:
     void initLeftWidget();
     void setActiveNavigate(int page_id);
     void initRightWidget();
-    std::array<QByteArray, 4> loadChannelBindings(QStringList& display_names, QString& fallback_video_path, QString& video_save_dir);
+    std::array<QByteArray, 4> loadChannelBindings(QStringList& display_names, QString& fallback_video_path,
+                                                 QString& video_save_dir, QString& picture_save_dir);
     std::array<QCameraDevice, 4> assignChannelDevices(const QList<QCameraDevice>& cameras, const std::array<QByteArray, 4>& bindings);
 
 private:
@@ -48,6 +49,7 @@ private:
     QSet<CameraWorker*> pending_recorders;
     LogController* log_control = nullptr;
     int active_user_id = 0;
+    QString picture_save_directory;
 
 protected:
     void closeEvent(QCloseEvent* event) override;

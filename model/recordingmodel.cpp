@@ -76,7 +76,26 @@ int RecordingModel::insertCompletedVideo(int channel_number, const QString &path
     if(!db.execPrepared(sql, params, query)){
         return 0;
     }
-    return query.lastInsertId().toInt();
+    const int video_id = query.lastInsertId().toInt();
+    if (video_id > 0 && video_type == 0) {
+        const QString bind_sql = "UPDATE picture "
+                                 "SET video_id = :video_id, "
+                                 "    picture_from_video_position = TIMESTAMPDIFF(SECOND, :started_at, picture_capture_time) * 1000 "
+                                 "WHERE channel_id = :channel_id "
+                                 "  AND video_id IS NULL "
+                                 "  AND picture_type = 0 "
+                                 "  AND picture_capture_time >= :started_at "
+                                 "  AND picture_capture_time <= :ended_at";
+        const QVariantMap bind_params{
+            {":video_id", video_id},
+            {":channel_id", channel_id},
+            {":started_at", started_at.toString(time_format)},
+            {":ended_at", ended_at.toString(time_format)}
+        };
+        QSqlQuery bind_query;
+        db.execPrepared(bind_sql, bind_params, bind_query);
+    }
+    return video_id;
 }
 
 int RecordingModel::createDetectionEvent(int channel_number, const QDateTime &triggered_at)

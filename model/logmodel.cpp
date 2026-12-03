@@ -42,6 +42,7 @@ void LogModel::queryGetLog(const QDateTime& start_at, const QDateTime& end_befor
     const QString video_join = " LEFT JOIN video AS v ON v.video_id = e.video_id "
                                "AND v.video_status = 1 AND v.video_type = 1";
     const QString sql = "SELECT l.log_id, l.log_time, c.channel_number, e.log_text, v.video_save_path"
+                        ", (SELECT COUNT(*) FROM picture AS p WHERE p.event_id = e.log_id) AS picture_count"
                         + event_tables + video_join + conditions
                         + " ORDER BY l.log_time DESC, l.log_id DESC LIMIT :page_size OFFSET :offset";
     params.insert(":page_size", page_size);
@@ -60,6 +61,7 @@ void LogModel::queryGetLog(const QDateTime& start_at, const QDateTime& end_befor
         row["channel_number"] = query.value(2).toInt();
         row["log_text"] = query.value(3).toString();
         row["video_path"] = query.value(4).toString();
+        row["picture_count"] = query.value(5).toInt();
         logs.append(row);
     }
     const bool read_failed = query.lastError().isValid();

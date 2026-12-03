@@ -225,6 +225,7 @@ void LogReviewWindow::receiveDetailLogs(QVariantList logs, int page, int page_co
         table->setItem(i, 1, new QTableWidgetItem(row.value("log_time").toString()));
         table->setItem(i, 2, new QTableWidgetItem(row.value("channel_number").toString()));
         table->setItem(i, 3, new QTableWidgetItem(row.value("log_text").toString()));
+        table->setItem(i, 4, new QTableWidgetItem(QStringLiteral("%1 张").arg(row.value("picture_count").toInt())));
         auto* action_cell = new QWidget(table);
         auto* action_layout = new QHBoxLayout(action_cell);
         action_layout->setContentsMargins(4, 2, 4, 2);
