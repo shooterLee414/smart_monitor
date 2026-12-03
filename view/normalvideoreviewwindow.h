@@ -95,6 +95,7 @@ signals:
     void requestReleventVideo(int picture_id);
     void requestVideoList(const QDate& date, int channel_id, const QTime& start, const QTime& end);
     void requestPictureList(const QDate& date, int channel_id, const QTime& start, const QTime& end);
+    void playbackSnapshotRequested(const QImage& image, const QString& video_path, qint64 position_ms);
 
 public slots:
     void updateDiskStatus(double percent, bool is_low){

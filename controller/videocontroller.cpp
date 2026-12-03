@@ -60,7 +60,13 @@ bool videoController::loadEventPictures(int event_id)
     return event_id > 0 && video_model.queryPictureList(QDateTime{}, QDateTime{}, 0, event_id);
 }
 
-bool videoController::saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at, const QString& path)
+QVariantMap videoController::findPlaybackSnapshotSource(const QString& video_path)
 {
-    return video_model.saveManualPicture(image, channel_number, captured_at, path);
+    return video_model.findPlaybackSnapshotSource(video_path);
+}
+
+bool videoController::saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at,
+                                        const QString& path, int video_id, qint64 position_ms)
+{
+    return video_model.saveManualPicture(image, channel_number, captured_at, path, video_id, position_ms);
 }

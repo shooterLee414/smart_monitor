@@ -69,6 +69,7 @@ NormalVideoReviewWindow::NormalVideoReviewWindow(QWidget *parent)
     page_layout->addWidget(top_and_under.initUnderWidget());
     initFloatingCaptureButton();
     connect(body_stack, &QStackedLayout::currentChanged, this, [this](int index){
+        capture_button->setVisible(index == 0);
         if(index == 0){
             capture_button->raise();
         }
@@ -104,6 +105,8 @@ void NormalVideoReviewWindow::initFloatingCaptureButton()
 
     capture_button->move(320, 150);
     capture_button->raise();
+    connect(capture_button, &QPushButton::clicked, player_widget, &VideoPlayerWidget::captureSnapshot);
+    connect(player_widget, &VideoPlayerWidget::snapshotReady, this, &NormalVideoReviewWindow::playbackSnapshotRequested);
 }
 
 QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
@@ -166,12 +169,7 @@ QWidget *NormalVideoReviewWindow::initSelectVideoListWidget()
     select_layout->addLayout(list_header);
     select_layout->addWidget(video_record_list, 1);
     connect(video_record_list, &QListWidget::itemClicked, this, [this](QListWidgetItem* item){
-        const QString video_path = item->data(Qt::UserRole).toString();
-        if(video_path.isEmpty()){
-            player_widget->setSource(QUrl{});
-            return;
-        }
-        player_widget->setSource(QUrl::fromLocalFile(QFileInfo(video_path).absoluteFilePath()));
+        player_widget->setSource(item->data(Qt::UserRole).toString());
     });
 
     return select_video;

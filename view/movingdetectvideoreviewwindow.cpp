@@ -32,6 +32,8 @@ void MovingDetectVideoReviewWindow::initFloatingCaptureButton()
 
     capture_button->move(256, 82);
     capture_button->raise();
+    connect(capture_button, &QPushButton::clicked, player_widget, &VideoPlayerWidget::captureSnapshot);
+    connect(player_widget, &VideoPlayerWidget::snapshotReady, this, &MovingDetectVideoReviewWindow::playbackSnapshotRequested);
 }
 
 QWidget *MovingDetectVideoReviewWindow::initSelectVideoListWidget()
@@ -95,12 +97,7 @@ QWidget *MovingDetectVideoReviewWindow::initSelectVideoListWidget()
     select_layout->addWidget(video_record_list, 1);
     // 单击会提前加载视频，等待用户点击播放
     connect(video_record_list, &QListWidget::itemClicked, this, [this](QListWidgetItem* item){
-        const QString video_path = item->data(Qt::UserRole).toString();
-        if(video_path.isEmpty()){
-            player_widget->setSource(QUrl{});
-            return;
-        }
-        player_widget->setSource(QUrl::fromLocalFile(QFileInfo(video_path).absoluteFilePath()));
+        player_widget->setSource(item->data(Qt::UserRole).toString());
     });
     return select_video;
 }

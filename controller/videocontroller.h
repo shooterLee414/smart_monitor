@@ -19,7 +19,9 @@ public:
     void loadChannels();
     void loadPictures();
     bool loadEventPictures(int event_id);
-    bool saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at, const QString& path);
+    QVariantMap findPlaybackSnapshotSource(const QString& video_path);
+    bool saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at,
+                           const QString& path, int video_id = 0, qint64 position_ms = -1);
 
 private:
     videoModel video_model;

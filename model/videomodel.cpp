@@ -169,12 +169,27 @@ void videoModel::queryPictures()
     queryPictureList(start_at, end_before, 0);
 }
 
-bool videoModel::saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at, const QString& path)
+QVariantMap videoModel::findPlaybackSnapshotSource(const QString& video_path)
+{
+    const QString sql = "SELECT v.video_id, c.channel_number, v.video_start_time "
+                        "FROM video AS v JOIN channel AS c ON v.channel_id = c.channel_id "
+                        "WHERE v.video_save_path = :video_path AND v.video_status = 1 "
+                        "ORDER BY v.video_id DESC LIMIT 1";
+    QSqlQuery query;
+    if (!db.execPrepared(sql, {{":video_path", video_path}}, query) || !query.next()) {
+        return {};
+    }
+    return {{"video_id", query.value(0)}, {"channel_number", query.value(1)}, {"start_time", query.value(2)}};
+}
+
+bool videoModel::saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at,
+                                   const QString& path, int video_id, qint64 position_ms)
 {
     const QFileInfo destination(path);
     const QString suffix = destination.suffix().toLower();
     if (image.isNull() || channel_number <= 0 || !captured_at.isValid() ||
-        (suffix != "jpg" && suffix != "jpeg")) {
+        (suffix != "jpg" && suffix != "jpeg") || video_id < 0 || position_ms < -1 ||
+        ((video_id > 0) != (position_ms >= 0))) {
         return false;
     }
 
@@ -191,9 +206,12 @@ bool videoModel::saveManualPicture(const QImage& image, int channel_number, cons
     }
 
     const QString sql = "INSERT INTO picture (channel_id, picture_type, picture_name, picture_save_path, "
-                        "picture_save_time, picture_capture_time, picture_size) "
-                        "SELECT channel_id, 0, :name, :path, :saved_at, :captured_at, :size "
-                        "FROM channel WHERE channel_number = :channel_number";
+                        "picture_save_time, picture_capture_time, picture_size, video_id, picture_from_video_position) "
+                        "SELECT c.channel_id, 0, :name, :path, :saved_at, :captured_at, :size, v.video_id, "
+                        "NULLIF(:position_ms, -1) "
+                        "FROM channel AS c LEFT JOIN video AS v ON v.video_id = :video_id "
+                        "AND v.channel_id = c.channel_id AND v.video_status = 1 "
+                        "WHERE c.channel_number = :channel_number AND (:video_id = 0 OR v.video_id IS NOT NULL)";
     const QString time_format = "yyyy-MM-dd HH:mm:ss";
     const QVariantMap params{
         {":name", destination.fileName()},
@@ -201,7 +219,9 @@ bool videoModel::saveManualPicture(const QImage& image, int channel_number, cons
         {":saved_at", QDateTime::currentDateTime().toString(time_format)},
         {":captured_at", captured_at.toString(time_format)},
         {":size", size},
-        {":channel_number", channel_number}
+        {":channel_number", channel_number},
+        {":video_id", video_id},
+        {":position_ms", position_ms}
     };
     QSqlQuery query;
     if (!db.execPrepared(sql, params, query) || query.numRowsAffected() != 1) {

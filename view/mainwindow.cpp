@@ -364,19 +364,11 @@ void MainWindow::initRightWidget()
     connect(log_page, &LogReviewWindow::requestOperationLogs, log_control, &LogController::loadOperationLogs);
     connect(log_control, &LogController::sendOperationLogs, log_page, &LogReviewWindow::receiveOperationLogs);
     // 截取照片
-    connect(monitor, &MonitorMainWindow::snapshotRequested, this, [this, video_control](const QImage& image, int channel_number){
-        if (!whether_login) {
-            QMessageBox::information(this, "提示", "请先登录");
-            return;
-        }
-
-        if (image.isNull()) {
-            QMessageBox::information(this, "提示", "当前通道还没有画面");
-            return;
-        }
-        const QDateTime captured_at = QDateTime::currentDateTime();
-        const QString name = QStringLiteral("手动_通道%1_%2.jpg")
-                                 .arg(channel_number).arg(captured_at.toString("yyyyMMddHHmmss"));
+    const auto save_snapshot = [this, video_control](const QImage& image, int channel_number,
+                                                     const QDateTime& captured_at, int video_id, qint64 position_ms) {
+        const QString name = video_id > 0
+            ? QStringLiteral("回放_通道%1_%2.jpg").arg(channel_number).arg(captured_at.toString("yyyyMMddHHmmsszzz"))
+            : QStringLiteral("手动_通道%1_%2.jpg").arg(channel_number).arg(captured_at.toString("yyyyMMddHHmmss"));
         QString initial_dir = picture_save_directory;
         if (initial_dir.isEmpty()) {
             const QDir pictures_dir(QStandardPaths::writableLocation(QStandardPaths::PicturesLocation));
@@ -400,12 +392,40 @@ void MainWindow::initRightWidget()
         }
 
         const QString path = dialog.selectedFiles().value(0);
-        if (!video_control->saveManualPicture(image, channel_number, captured_at, path)) {
+        if (!video_control->saveManualPicture(image, channel_number, captured_at, path, video_id, position_ms)) {
             QMessageBox::warning(this, "抓拍失败", "无法保存并登记图片。请检查文件名、保存位置或数据库连接。");
             return;
         }
         QMessageBox::information(this, "保存抓拍", "抓拍已保存，可在照片预览中按日期和通道查询。");
+    };
+    connect(monitor, &MonitorMainWindow::snapshotRequested, this, [this, save_snapshot](const QImage& image, int channel_number) {
+        if (!whether_login) {
+            QMessageBox::information(this, "提示", "请先登录");
+            return;
+        }
+        if (image.isNull()) {
+            QMessageBox::information(this, "提示", "当前通道还没有画面");
+            return;
+        }
+        save_snapshot(image, channel_number, QDateTime::currentDateTime(), 0, -1);
     });
+    const auto capture_playback = [this, video_control, save_snapshot](const QImage& image, const QString& video_path, qint64 position_ms) {
+        if (!whether_login) {
+            QMessageBox::information(this, "提示", "请先登录");
+            return;
+        }
+        const QVariantMap source = video_control->findPlaybackSnapshotSource(video_path);
+        const int video_id = source.value("video_id").toInt();
+        const int channel_number = source.value("channel_number").toInt();
+        const QDateTime start_at = source.value("start_time").toDateTime();
+        if (video_id <= 0 || channel_number <= 0 || !start_at.isValid()) {
+            QMessageBox::warning(this, "回放抓拍", "无法读取原录像信息，抓拍未保存。");
+            return;
+        }
+        save_snapshot(image, channel_number, start_at.addMSecs(position_ms), video_id, position_ms);
+    };
+    connect(normal_video_review, &NormalVideoReviewWindow::playbackSnapshotRequested, this, capture_playback);
+    connect(moving_video_review, &MovingDetectVideoReviewWindow::playbackSnapshotRequested, this, capture_playback);
     // 磁盘
     connect(storage_control, &StorageController::diskSpaceUpdated, monitor, &MonitorMainWindow::updateDiskStatus);
     connect(storage_control, &StorageController::lowDiskAlert, log_control, &LogController::recordSystemLog);

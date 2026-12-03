@@ -1,4 +1,7 @@
 #include "videoplayerwidget.h"
+#include <QMessageBox>
+#include <QVideoFrame>
+#include <QVideoSink>
 
 
 VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : QFrame(parent) {
@@ -13,6 +16,7 @@ VideoPlayerWidget::VideoPlayerWidget(QWidget* parent) : QFrame(parent) {
     connect(player, &QMediaPlayer::seekableChanged, this, &VideoPlayerWidget::playWhenSeekable, Qt::QueuedConnection);
     connect(player, &QMediaPlayer::mediaStatusChanged, this, &VideoPlayerWidget::playWhenSeekable, Qt::QueuedConnection);
     auto* video_widget = new QVideoWidget(this);
+    video_sink = video_widget->videoSink();
     video_widget->setObjectName("ReviewScreen");
     player_layout->addWidget(video_widget, 1);
     player->setVideoOutput(video_widget);
@@ -113,43 +117,67 @@ void VideoPlayerWidget::playFile(const QString &video_path, const QVariant &posi
         return;
     }
     pending_position_ms = position_ms;
+    recording_path = video_path;
     // 检查录像文件是否存在
     const QUrl source = QUrl::fromLocalFile(file.absoluteFilePath());
     if(player->source() == source){
         playWhenSeekable();
     }else{
         play_back_status->hide();
+        video_sink->setVideoFrame(QVideoFrame{});
         // 如果换了新录像，就重新开始设置并加载
         player->setSource(source);
     }
 }
 
-void VideoPlayerWidget::setSource(const QUrl &source)
+void VideoPlayerWidget::setSource(const QString &video_path)
 {
     // 通过路径去本地磁盘查找到底存不存在
-    const QFileInfo file(source.toLocalFile());
-    if(!file.isFile() || source.isEmpty()){
+    const QFileInfo file(video_path);
+    if(!file.isFile() || video_path.isEmpty()){
         // 先暂停
         stopPlayBack();
+        recording_path.clear();
         // 将路径设为空并且展示 Label 错误
         player->setSource(QUrl{});
-        play_back_status->setText(source.isEmpty() ? "录像路径为空" : "录像路径或文件不存在");
+        play_back_status->setText(video_path.isEmpty() ? "录像路径为空" : "录像路径或文件不存在");
         play_back_status->show();
         return;
     }
+    recording_path = video_path;
+    const QUrl source = QUrl::fromLocalFile(file.absoluteFilePath());
     // 如果通过就先隐藏
     if(player->source() == source){
         return;
     }
     play_back_status->hide();
     pending_position_ms = -1;
+    video_sink->setVideoFrame(QVideoFrame{});
     player->setSource(source);
+}
+
+void VideoPlayerWidget::captureSnapshot()
+{
+    const QVideoFrame frame = video_sink->videoFrame();
+    if (recording_path.isEmpty() || !frame.isValid() || pending_position_ms >= 0
+        || player->playbackState() == QMediaPlayer::StoppedState || player->error() != QMediaPlayer::NoError) {
+        QMessageBox::information(this, "回放抓拍", "请先播放录像，等待画面显示后再抓拍。");
+        return;
+    }
+    const QImage image = frame.toImage();
+    if (image.isNull()) {
+        QMessageBox::warning(this, "回放抓拍", "无法截取当前画面。");
+        return;
+    }
+    const qint64 position_ms = frame.startTime() < 0 ? player->position() : frame.startTime() / 1000;
+    emit snapshotReady(image, recording_path, position_ms);
 }
 
 void VideoPlayerWidget::stopPlayBack()
 {
     pending_position_ms = -1;
     player->stop();
+    video_sink->setVideoFrame(QVideoFrame{});
 }
 
 void VideoPlayerWidget::hideEvent(QHideEvent *event)
