@@ -13,13 +13,13 @@
 #include <QFrame>
 #include "controller/cameracontroller.h"
 #include "controller/logcontroller.h"
+#include "controller/storagecontroller.h"
 #include "movingdetectvideoreviewwindow.h"
 #include "logreviewwindow.h"
 #include "settingwindow.h"
 #include "loginwindow.h"
 #include <QMessageBox>
 #include "controller/videocontroller.h"
-#include "logreviewwindow.h"
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>

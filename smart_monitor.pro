@@ -61,7 +61,6 @@ HEADERS += \
     view/floatingcapturebutton.h \
     view/imagedetailwidget.h \
     view/loginwindow.h \
-    view/logreview.h \
     view/logreviewwindow.h \
     view/mainwindow.h \
     view/monitormainwindow.h \
