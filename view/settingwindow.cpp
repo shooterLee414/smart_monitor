@@ -26,14 +26,15 @@ QWidget *SettingWindow::initStorageWidget()
     auto* title = new QLabel("存储和采集", panel);
     title->setObjectName("sectionTitle");
     storage_layout->addWidget(title);
-    storage_layout->addWidget(CreateDirectoryRow("视频保存目录",  "/smart_monitor/record"));
-    storage_layout->addWidget(CreateDirectoryRow("图片保存目录", "/smart_monitor/record"));
+
+    storage_layout->addWidget(CreateDirectoryRow("视频保存目录",  "/smart_monitor/record", video_dir_path));
+    storage_layout->addWidget(CreateDirectoryRow("图片保存目录", "/smart_monitor/record", picture_dir_path));
     storage_layout->addWidget(new QLabel("采集时间间隔（秒）", panel));
-    auto* interval = new QSpinBox(panel);
-    interval->setRange(1, 3600);
-    interval->setValue(30);
-    interval->setFixedWidth(120);
-    storage_layout->addWidget(interval, 0, Qt::AlignLeft);
+    interval_spin = new QSpinBox(panel);
+    interval_spin->setRange(5, 3600);
+    interval_spin->setValue(60);
+    interval_spin->setFixedWidth(120);
+    storage_layout->addWidget(interval_spin, 0, Qt::AlignLeft);
     // 空位通道补充视频
     storage_layout->addWidget(new QLabel("空通道补位视频", panel));
     auto* video_layout = new QHBoxLayout;
@@ -62,7 +63,7 @@ QWidget *SettingWindow::initStorageWidget()
     return panel;
 }
 
-QWidget *SettingWindow::CreateDirectoryRow(const QString &title, const QString &example_path)
+QWidget *SettingWindow::CreateDirectoryRow(const QString &title, const QString &example_path, QLineEdit*& out_edit)
 {
     auto* row = new QWidget;
     // 标题和输入框分开
@@ -75,9 +76,17 @@ QWidget *SettingWindow::CreateDirectoryRow(const QString &title, const QString &
     auto* path_edit = new QLineEdit(row);
     // 输出为空的时候使用演示路径
     path_edit->setPlaceholderText(example_path);
+    out_edit = path_edit;
     input_layout->addWidget(path_edit, 1);
-    input_layout->addWidget(new QPushButton("浏览", row));
+    auto* seen = new QPushButton("浏览", row);
+    input_layout->addWidget(seen);
     row_layout->addLayout(input_layout);
+    connect(seen, &QPushButton::clicked, this, [this, title, path_edit]{
+        const QString dir = QFileDialog::getExistingDirectory(this, QStringLiteral("选择%1").arg(title), path_edit->text());
+        if(!dir.isEmpty()){
+            path_edit->setText(dir);
+        }
+    });
     return row;
 }
 
@@ -177,6 +186,16 @@ QWidget *SettingWindow::initButtonWidget()
             // 开始进行保存
             channels.insert(QStringLiteral("displayNames"), display_names);
             channels.insert(QStringLiteral("fallbackVideoPath"), fallback_video_edit->text());
+            const QString video_dir = video_dir_path->text().trimmed();
+            const QString picture_dir = picture_dir_path->text().trimmed();
+            if ((!video_dir.isEmpty() && !QDir().mkpath(video_dir)) ||
+                (!picture_dir.isEmpty() && !QDir().mkpath(picture_dir))) {
+                QMessageBox::warning(this, "目录无效", "无法创建所选保存目录，请重新选择");
+                return;
+            }
+            channels.insert(QStringLiteral("videoSaveDir"), video_dir);
+            channels.insert(QStringLiteral("pictureSaveDir"), picture_dir);
+            channels.insert(QStringLiteral("segmentIntervalSec"), interval_spin->value());
             // 重写保存配置函数，换一个位置
             if (!saveChannelConfig(channels)) {
                 return;
@@ -199,6 +218,7 @@ QWidget *SettingWindow::initButtonWidget()
             restoreChannelBindings(empty_bindings, empty_names);
             // 刷新
             emit refreshMonitorWindow(true);
+            restoreStorageSettings(QString(), QString(), 60);
             QMessageBox::information(this, "清空设置", "通道配置已清空");
         }
     });
@@ -208,6 +228,13 @@ QWidget *SettingWindow::initButtonWidget()
 void SettingWindow::setFallbackVideoPath(const QString &path)
 {
     fallback_video_edit->setText(path);
+}
+
+void SettingWindow::restoreStorageSettings(const QString &video_dir, const QString &picture_dir, int interval_sec)
+{
+    video_dir_path->setText(video_dir);
+    picture_dir_path->setText(picture_dir);
+    interval_spin->setValue(qBound(5, interval_sec, 3600));
 }
 
 bool SettingWindow::saveChannelConfig(const QJsonObject &channels)

@@ -39,19 +39,23 @@ class SettingWindow : public QWidget
 public:
     explicit SettingWindow(const QList<QCameraDevice>& cameras, QWidget *parent = nullptr);
     QWidget* initStorageWidget();
-    QWidget* CreateDirectoryRow(const QString& title, const QString& example_path);
+    QWidget* CreateDirectoryRow(const QString& title, const QString& example_path, QLineEdit*& out_edit);
     QWidget* initChannelWidget(const QList<QCameraDevice>& cameras);
     QWidget* createChannelRow(int channel_index, const QString& channel_id, const QString& display_name, const QList<QCameraDevice>& camera);
     QWidget* initButtonWidget();
     void restoreChannelBindings(const std::array<QByteArray, 4>& bindings, const QStringList& display_names);
     std::array<QLineEdit*, 4> channel_name_edits{};
     void setFallbackVideoPath(const QString& path);
+    void restoreStorageSettings(const QString& video_dir, const QString& picture_dir, int interval_sec);
 
 private:
     TopAndUnder top_and_under;
     std::array<QComboBox*, 4> channel_boxs{};
     bool saveChannelConfig(const QJsonObject& channels);
     QLineEdit* fallback_video_edit = nullptr;
+    QLineEdit* video_dir_path = nullptr;
+    QLineEdit* picture_dir_path = nullptr;
+    QSpinBox* interval_spin = nullptr;
 
 signals:
     void refreshMonitorWindow(bool refresh);
