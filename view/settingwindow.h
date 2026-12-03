@@ -46,6 +46,7 @@ public:
     void restoreChannelBindings(const std::array<QByteArray, 4>& bindings, const QStringList& display_names);
     std::array<QLineEdit*, 4> channel_name_edits{};
     void setFallbackVideoPath(const QString& path);
+    void setVideoSaveDirectory(const QString& directory);
     void restoreStorageSettings(const QString& video_dir, const QString& picture_dir, int interval_sec);
 
 private:

@@ -236,7 +236,8 @@ void MainWindow::initRightWidget()
     // 调用我的 json
     QStringList display_names;
     QString fallback_video_path;
-    const auto channel_bindings = loadChannelBindings(display_names, fallback_video_path);
+    QString video_save_dir;
+    const auto channel_bindings = loadChannelBindings(display_names, fallback_video_path, video_save_dir);
     const auto channel_device = assignChannelDevices(cameras, channel_bindings);
     for(int index = 0; index < 4; ++index){
         const QString key = QStringLiteral("CH_0%1").arg(index + 1);
@@ -248,12 +249,15 @@ void MainWindow::initRightWidget()
     }
     // 得到之后获取 name
     auto* recording_control = new RecordingController(this);
+    const QString recording_dir = recording_control->setVideoSaveDirectory(video_save_dir);
+    auto* storage_control = new StorageController(this);
     auto* monitor = new MonitorMainWindow(channel_device, recording_control, right_stack, detection_worker);
     auto* setting_page = new SettingWindow(cameras, right_stack);
     log_control = new LogController(this);
     auto* log_page = new LogReviewWindow(right_stack);
     setting_page->restoreChannelBindings(channel_bindings, display_names);
     setting_page->setFallbackVideoPath(fallback_video_path);
+    setting_page->setVideoSaveDirectory(video_save_dir);
     monitor->setFallbackVideoPath(fallback_video_path);
     monitor->setChannelDisplayNames(display_names);
     right_stack->addWidget(monitor);    // 0
@@ -302,14 +306,16 @@ void MainWindow::initRightWidget()
     // 图片筛选列表说心
     connect(normal_video_review, &NormalVideoReviewWindow::requestPictureList, video_control, &videoController::handPictureListRequest);
     // 刷新页面
-    const auto refresh_monitor = [this, camera_control, monitor]{
+    const auto refresh_monitor = [this, camera_control, monitor, recording_control, storage_control]{
         if (closing_recordings) {
             return;
         }
         const auto cameras = camera_control->listCamera();
         QStringList display_names;
         QString fallback_video_path;
-        const auto bindings = loadChannelBindings(display_names, fallback_video_path);
+        QString video_save_dir;
+        const auto bindings = loadChannelBindings(display_names, fallback_video_path, video_save_dir);
+        storage_control->startMonitor(recording_control->setVideoSaveDirectory(video_save_dir));
         const auto devices = assignChannelDevices(cameras, bindings);
         monitor->applyChannelDevices(devices);
         monitor->setFallbackVideoPath(fallback_video_path);
@@ -373,14 +379,13 @@ void MainWindow::initRightWidget()
         QMessageBox::information(this, "保存抓拍", "抓拍已保存，可在照片预览中按日期和通道查询。");
     });
     // 磁盘
-    auto* storage_control = new StorageController(this);
     connect(storage_control, &StorageController::diskSpaceUpdated, monitor, &MonitorMainWindow::updateDiskStatus);
     connect(storage_control, &StorageController::lowDiskAlert, log_control, &LogController::recordSystemLog);
     connect(storage_control, &StorageController::diskSpaceUpdated, normal_video_review, &NormalVideoReviewWindow::updateDiskStatus);
     connect(storage_control, &StorageController::diskSpaceUpdated, moving_video_review, &MovingDetectVideoReviewWindow::updateDiskStatus);
     connect(storage_control, &StorageController::diskSpaceUpdated, log_page, &LogReviewWindow::updateDiskStatus);
     connect(storage_control, &StorageController::diskSpaceUpdated, setting_page, &SettingWindow::updateDiskStatus);
-    storage_control->startMonitor(QStandardPaths::writableLocation(QStandardPaths::MoviesLocation), 10.0);
+    storage_control->startMonitor(recording_dir);
 }
 
 void MainWindow::closeEvent(QCloseEvent *event)
@@ -460,10 +465,11 @@ std::array<QCameraDevice, 4> MainWindow::assignChannelDevices(const QList<QCamer
     return assigned;
 }
 
-std::array<QByteArray, 4> MainWindow::loadChannelBindings(QStringList& display_names, QString& fallback_video_path)
+std::array<QByteArray, 4> MainWindow::loadChannelBindings(QStringList& display_names, QString& fallback_video_path, QString& video_save_dir)
 {
     std::array<QByteArray, 4> bindings{};
     fallback_video_path.clear();
+    video_save_dir.clear();
     display_names.clear();
     // 先获取地址和 name
     const QString config_dir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
@@ -490,6 +496,7 @@ std::array<QByteArray, 4> MainWindow::loadChannelBindings(QStringList& display_n
     const QJsonObject channels =  document.object();
     const QJsonObject names = channels.value("displayNames").toObject();
     fallback_video_path = channels.value(QStringLiteral("fallbackVideoPath")).toString();
+    video_save_dir = channels.value(QStringLiteral("videoSaveDir")).toString();
     for(int index = 0; index < 4; ++index){
         const QString key = QStringLiteral("CH_0%1").arg(index + 1);
         const QString stored_id = channels.value(key).toString();

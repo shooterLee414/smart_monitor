@@ -230,9 +230,14 @@ void SettingWindow::setFallbackVideoPath(const QString &path)
     fallback_video_edit->setText(path);
 }
 
+void SettingWindow::setVideoSaveDirectory(const QString &directory)
+{
+    video_dir_path->setText(directory);
+}
+
 void SettingWindow::restoreStorageSettings(const QString &video_dir, const QString &picture_dir, int interval_sec)
 {
-    video_dir_path->setText(video_dir);
+    setVideoSaveDirectory(video_dir);
     picture_dir_path->setText(picture_dir);
     interval_spin->setValue(qBound(5, interval_sec, 3600));
 }

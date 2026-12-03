@@ -4,6 +4,11 @@ RecordingController::RecordingController(QObject *parent)
     : QObject{parent}
 {}
 
+QString RecordingController::setVideoSaveDirectory(const QString &directory)
+{
+    return recording_model.setVideoSaveDirectory(directory);
+}
+
 void RecordingController::watchCamera(CameraWorker *camera, int channel_number)
 {
     if (!camera || channel_number < 1 || channel_number > 4) {

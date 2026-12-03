@@ -19,6 +19,7 @@ class RecordingController : public QObject
     Q_OBJECT
 public:
     explicit RecordingController(QObject *parent = nullptr);
+    QString setVideoSaveDirectory(const QString& directory);
     QString createOutputPath(int channel_number) const;
     void watchCamera(CameraWorker *camera, int channel_number);
     void requestEventRecording(int channel_number);
