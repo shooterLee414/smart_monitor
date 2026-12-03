@@ -342,6 +342,17 @@ void MainWindow::initRightWidget()
         right_stack->setCurrentWidget(moving_video_review);
         moving_video_review->playRelatedVideo(video_path, QVariant(0));
     });
+    connect(log_page, &LogReviewWindow::requestViewEventPictures, this, [this, video_control, normal_video_review](int event_id) {
+        if (!whether_login) {
+            return;
+        }
+        if (!video_control->loadEventPictures(event_id)) {
+            QMessageBox::warning(this, "查看关联照片", "无法查询关联照片，请稍后重试。");
+            return;
+        }
+        normal_video_review->openEventPictures(event_id);
+        right_stack->setCurrentWidget(normal_video_review);
+    });
     // 转发日志内容
     connect(log_control, &LogController::sendDetailLogs, log_page, &LogReviewWindow::receiveDetailLogs);
     connect(log_page, &LogReviewWindow::requestLogs, log_control, &LogController::loadLogs);

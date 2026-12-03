@@ -14,7 +14,7 @@ public:
     // 函数确认数据库是否正确
     void checkDatabase(int current_picture_id);
     void queryVideoList(const QDateTime start_at, const QDateTime end_before, int channel_id, bool motion_only = false);
-    void queryPictureList(const QDateTime start_at, const QDateTime end_before, int channel_id);
+    bool queryPictureList(const QDateTime start_at, const QDateTime end_before, int channel_id, int event_id = 0);
     void queryChannels();
     void queryPictures();
     bool saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at, const QString& path);

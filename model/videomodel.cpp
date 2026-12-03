@@ -3,6 +3,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
+#include <QSqlError>
 #include <QTemporaryFile>
 
 videoModel::videoModel(QObject *parent)
@@ -90,7 +91,7 @@ void videoModel::queryVideoList(const QDateTime start_at, const QDateTime end_be
     emit videoListReady(rows);
 }
 
-void videoModel::queryPictureList(const QDateTime start_at, const QDateTime end_before, int channel_id)
+bool videoModel::queryPictureList(const QDateTime start_at, const QDateTime end_before, int channel_id, int event_id)
 {
     QString sql = "SELECT p.picture_id, c.channel_name, p.picture_capture_time, p.picture_save_path, COALESCE(v.video_type, -1) AS video_type, p.picture_from_video_position "
                   "FROM picture AS p "
@@ -109,11 +110,15 @@ void videoModel::queryPictureList(const QDateTime start_at, const QDateTime end_
         sql += " AND p.channel_id = :channel_id";
         params.insert(":channel_id", channel_id);
     }
+    if (event_id > 0) {
+        sql += " AND p.event_id = :event_id";
+        params.insert(":event_id", event_id);
+    }
     sql += " ORDER BY p.picture_capture_time DESC, p.picture_id DESC";
     QSqlQuery query;
     if(!db.execPrepared(sql, params, query)){
         qDebug() << "查询图片失败";
-        return;
+        return false;
     }
     QVariantList rows;
     while(query.next()){
@@ -127,7 +132,11 @@ void videoModel::queryPictureList(const QDateTime start_at, const QDateTime end_
         };
         rows.append(QVariant::fromValue(row));
     }
+    if (query.lastError().isValid()) {
+        return false;
+    }
     emit picturesReady(rows);
+    return true;
 }
 
 void videoModel::queryChannels()

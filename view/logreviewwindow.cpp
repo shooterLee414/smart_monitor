@@ -183,6 +183,14 @@ void LogReviewWindow::initDetail(const QVariantMap& row)
         emit requestPlayEventVideo(video_path);
         detail->close();
     });
+    const int event_id = row.value("log_id").toInt();
+    auto* pictures_button = new QPushButton("查看关联照片", detail);
+    pictures_button->setEnabled(event_id > 0 && row.value("picture_count").toInt() > 0);
+    layout->addWidget(pictures_button);
+    connect(pictures_button, &QPushButton::clicked, detail, [this, detail, event_id] {
+        emit requestViewEventPictures(event_id);
+        detail->close();
+    });
     // 按钮
     auto* back = new QPushButton("返回", detail);
     layout->addWidget(back);

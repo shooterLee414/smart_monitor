@@ -55,6 +55,11 @@ void videoController::loadPictures()
     video_model.queryPictures();
 }
 
+bool videoController::loadEventPictures(int event_id)
+{
+    return event_id > 0 && video_model.queryPictureList(QDateTime{}, QDateTime{}, 0, event_id);
+}
+
 bool videoController::saveManualPicture(const QImage& image, int channel_number, const QDateTime& captured_at, const QString& path)
 {
     return video_model.saveManualPicture(image, channel_number, captured_at, path);

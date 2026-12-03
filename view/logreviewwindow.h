@@ -56,6 +56,7 @@ signals:
     void requestLogs(const QDate& date, int channel_number, const QTime& start, const QTime& end, int page);
     void requestOperationLogs();
     void requestPlayEventVideo(const QString& video_path);
+    void requestViewEventPictures(int event_id);
 
 public slots:
     void receiveDetailLogs(QVariantList logs, int page, int page_count, int total_count);

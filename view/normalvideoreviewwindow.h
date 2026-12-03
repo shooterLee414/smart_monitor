@@ -59,6 +59,7 @@ public:
     void showVideoList(const QVariantList& rows);
     void showChannels(const QVariantList& rows);
     void showPictures(const QVariantList& rows);
+    void openEventPictures(int event_id);
     void renderPicturePage();
     void showPictureAt(int index);
 

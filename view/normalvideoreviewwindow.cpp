@@ -383,6 +383,13 @@ void NormalVideoReviewWindow::showPictures(const QVariantList &rows)
     renderPicturePage();
 }
 
+void NormalVideoReviewWindow::openEventPictures(int event_id)
+{
+    picture_count_label->setText(QStringLiteral("事件 %1 · %2 张").arg(event_id).arg(picture_rows.size()));
+    tabs->setCurrentIndex(1);
+    body_stack->setCurrentIndex(1);
+}
+
 void NormalVideoReviewWindow::renderPicturePage()
 {
     // 刷新时先删除旧卡片
