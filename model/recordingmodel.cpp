@@ -163,7 +163,8 @@ bool RecordingModel::attachVideoToEvent(int event_id, int video_id)
     return true;
 }
 
-bool RecordingModel::saveEventPicture(int event_id, int channel_number, const QImage &image, const QDateTime &triggered_at, int shot_index)
+bool RecordingModel::saveEventPicture(int event_id, int channel_number, const QImage &image, const QDateTime &triggered_at,
+                                      int shot_index, const QString &picture_save_dir)
 {
     // 先做参数测验
     if(event_id <= 0 || channel_number < 1 || channel_number > 4 || image.isNull() || !triggered_at.isValid() || shot_index > 3 || shot_index < 1){
@@ -174,18 +175,20 @@ bool RecordingModel::saveEventPicture(int event_id, int channel_number, const QI
         return false;
     }
     // 准备文件夹
-    const QString pictures_dir = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
-    if(pictures_dir.isEmpty()){
-        return false;
+    QString dir_path = picture_save_dir;
+    if (dir_path.isEmpty()) {
+        const QString pictures_dir = QStandardPaths::writableLocation(QStandardPaths::PicturesLocation);
+        if (pictures_dir.isEmpty()) {
+            return false;
+        }
+        dir_path = QDir(pictures_dir).filePath("image/abnormal");
     }
-    const QString dir_path = QDir(pictures_dir).filePath("image/abnormal");
-    bool exist = QDir().mkpath(dir_path);
-    if(!exist){
+    if(!QDir().mkpath(dir_path)){
         return false;
     }
     // 完整照片路径
     const QString file_name = QStringLiteral("abnormal_CH0%1_%2_%3.jpg").arg(channel_number).arg(triggered_at.toString("yyyyMMddHHmmss")).arg(shot_index);
-    const QString full_path = QDir(dir_path).filePath(file_name);
+    const QString full_path = QDir(dir_path).absoluteFilePath(file_name);
     if(!image.save(full_path, "JPEG")){
         return false;
     }

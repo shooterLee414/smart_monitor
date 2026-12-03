@@ -34,7 +34,7 @@ private:
 signals:
 
 public slots:
-    void saveEventSnapshot(int channel_number, const QImage& image, int shot_index);
+    void saveEventSnapshot(int channel_number, const QImage& image, int shot_index, const QString& picture_save_dir);
 };
 
 #endif // RECORDINGCONTROLLER_H

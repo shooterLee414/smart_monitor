@@ -24,7 +24,8 @@ public:
     int insertCompletedVideo(int channel_number, const QString& path, const QDateTime& started_at, const QDateTime& ended_at, qint64 size, int video_type);
     int createDetectionEvent(int channel_number, const QDateTime& triggered_at);
     bool attachVideoToEvent(int event_id, int video_id);
-    bool saveEventPicture(int event_id, int channel_number, const QImage& image, const QDateTime& triggered_at, int shot_index);
+    bool saveEventPicture(int event_id, int channel_number, const QImage& image, const QDateTime& triggered_at,
+                          int shot_index, const QString& picture_save_dir);
 
 private:
     QString video_save_directory;

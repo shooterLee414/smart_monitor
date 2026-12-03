@@ -100,7 +100,8 @@ void RecordingController::requestEventRecording(int channel_number)
              << "通道：" << channel_number;
 }
 
-void RecordingController::saveEventSnapshot(int channel_number, const QImage &image, int shot_index)
+void RecordingController::saveEventSnapshot(int channel_number, const QImage &image, int shot_index,
+                                           const QString &picture_save_dir)
 {
     if(channel_number < 1 || channel_number > 4){
         return;
@@ -110,7 +111,7 @@ void RecordingController::saveEventSnapshot(int channel_number, const QImage &im
     if(event_id <= 0 || event_shot_count[channel_number - 1] >= 3){
         return;
     }
-    if(recording_model.saveEventPicture(event_id, channel_number, image, triggered_at, shot_index)){
+    if(recording_model.saveEventPicture(event_id, channel_number, image, triggered_at, shot_index, picture_save_dir)){
         qDebug() << "成功";
         ++event_shot_count[channel_number - 1];
     }else{

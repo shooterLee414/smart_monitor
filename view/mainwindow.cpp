@@ -273,7 +273,10 @@ void MainWindow::initRightWidget()
     connect(monitor, &MonitorMainWindow::selectedCameraAboutToChange, camera_control, &CameraController::resetDetectionState);
     connect(monitor, &MonitorMainWindow::singleFrameCapture, camera_control, &CameraController::processFrame);
     connect(camera_control, &CameraController::personEntered, recording_control, &RecordingController::requestEventRecording);
-    connect(camera_control, &CameraController::eventSnapshotReady, recording_control, &RecordingController::saveEventSnapshot);
+    connect(camera_control, &CameraController::eventSnapshotReady, recording_control,
+            [this, recording_control](int channel_number, const QImage& image, int shot_index) {
+                recording_control->saveEventSnapshot(channel_number, image, shot_index, picture_save_directory);
+            });
     connect(camera_control, &CameraController::previewFrameReady, monitor, &MonitorMainWindow::showSingleFrame);
     // 发送相关请求找到对应视频
     connect(normal_video_review, &NormalVideoReviewWindow::requestReleventVideo, video_control, &videoController::sendRequestSearchDatabase);
