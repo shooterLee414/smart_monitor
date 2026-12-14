@@ -82,3 +82,12 @@ CMakeLists.txt.user*
 .uic/
 /build*/
 /.qtcreator/
+
+# Local secrets & runtime configs
+config.ini
+.env
+channels.json
+
+# Large AI model weights (download or export locally; see models/README.md)
+models/*.onnx
+models/*.pt

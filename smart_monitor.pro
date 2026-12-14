@@ -2,7 +2,12 @@ QT += widgets sql core multimedia multimediawidgets
 
 CONFIG += c++17
 macx: QMAKE_INFO_PLIST = $$PWD/Info.plist
-OPENCV_ROOT = /opt/homebrew/opt/opencv@4
+isEmpty(OPENCV_ROOT) {
+    OPENCV_ROOT = $$(OPENCV_ROOT)
+}
+isEmpty(OPENCV_ROOT) {
+    OPENCV_ROOT = /opt/homebrew/opt/opencv@4
+}
 
 INCLUDEPATH += $$OPENCV_ROOT/include/opencv4
 LIBS += -L$$OPENCV_ROOT/lib -lopencv_dnn -lopencv_core -lopencv_imgcodecs -lopencv_imgproc -lopencv_highgui -lopencv_videoio
@@ -79,8 +84,12 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 
 DISTFILES += \
     Picture/bus.jpg \
+    README.md \
+    README.zh-CN.md \
+    config.example.ini \
     controller/README.md \
     model/README.md \
+    models/README.md \
     view/README.md \
     yolo_demo_test/README.md
 
