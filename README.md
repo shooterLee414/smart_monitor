@@ -1,104 +1,149 @@
-# 智能监控系统 (Smart Monitor)
+# Smart Monitor
 
-这是一个基于 **C++、Qt、OpenCV 和 MySQL** 开发的本地桌面智能监控项目
+<p align="center">
+  <strong>English</strong> | <a href="README.zh-CN.md">简体中文</a>
+</p>
 
-系统支持连接本地摄像头进行多画面实时监控，并在检测到有人出现时自动利用 **YOLO 模型**进行人体识别与画框标记，同时具备录像回放、事件截图查看和操作日志审计等功能。
-
----
-
-## 📌 主要功能
-
-1. **实时监控画面**
-   - 支持 1~4 路画面切换（单画面放大查看 / 四画面同屏监控）。
-   - 没有多余摄像头时，支持用本地测试视频模拟画面。
-   - 带有悬浮截屏按钮，可以随时手动抓拍当前画面。
-
-2. **AI 人体检测（移动侦测）**
-   - 结合 OpenCV 的 DNN 模块和 YOLO ONNX 权重文件，对画面中的人体进行实时识别并绘制绿色标记框。
-   - 经过测试，能够有效识别移动的人体，并尽量避免水流、光影等背景噪点的误报。
-
-3. **录像与回放**
-   - **常规录像回放**：可以按日期、时间段和通道筛选查看历史录像。
-   - **事件录像回放**：专门查看检测到人时触发的录像片段。
-
-4. **事件日志与截图溯源**
-   - 每次侦测到人，系统会记录一条事件日志，并自动保存触发瞬间的关键截图。
-   - 点击截图可以直接定位到该画面在录像中对应的秒数，方便快速回看。
-
-5. **用户登录与权限**
-   - **游客模式**：仅能浏览实时监控画面。
-   - **管理员模式**：登录后可查看录像回放、查阅事件日志以及配置摄像头和存储路径。
+<p align="center">
+  A local desktop multi-channel surveillance system built with <strong>C++17</strong>, <strong>Qt Widgets</strong>, <strong>OpenCV DNN (YOLO ONNX)</strong>, and <strong>MySQL 8</strong>, structured around a decoupled MVC architecture.
+</p>
 
 ---
 
-## 💻 开发环境与依赖
+## Key Features
 
-- **开发语言**：C++ 17
-- **开发工具**：Qt Creator
-- **界面框架**：Qt (Widgets, Multimedia, SQL 模块)
-- **视觉库**：OpenCV 4.x (主要用到 core, videoio, imgproc, highgui, dnn)
-- **数据库**：MySQL 8.0+
-- **检测模型**：YOLO ONNX 格式（保存在 `models/` 目录中）
+- **Multi-Channel Real-Time Monitoring**
+  - Supports 1-channel focus view and 4-channel split-screen monitoring (`MonitorMainWindow`).
+  - Supports physical USB cameras as well as local video files for offline simulation and testing.
+  - Floating capture trigger for on-demand snapshots during live monitoring and video playback.
+- **Native C++ YOLO Human Detection**
+  - Runs YOLO ONNX models natively via OpenCV's `dnn` module (`DetectionWorker` / `YoloDemo`) in background threads without Python runtime overhead.
+  - Configurable detection sampling intervals and debounced entry/exit state tracking to reduce false alarms.
+- **Event-Driven Recording & Traceable Burst Capture**
+  - Automatically switches into event recording upon human detection and triggers a 3-shot burst capture linked to both event logs and recordings via **MySQL transactions**.
+  - Records millisecond video offsets (`picture_from_video_position`), enabling one-click jump from an event log or snapshot directly to the corresponding timestamp in the video player.
+- **Storage Health Monitoring & Audit Logging**
+  - `StorageController` periodically checks available disk space on the configured storage path, surfaces low-space alerts across views, and persists alerts into `log_system`.
+  - Structured three-tier logging (`log_user`, `log_system`, `log_thing`) with filtering, result counts, and pagination.
+- **Role-Based Access Control**
+  - Separates **Guest** (live view only) and **Administrator** modes (playback, audit logs, channel & storage configuration).
+  - Tracks failed login attempts and temporary account lockouts (`failed_attempts`, `locked_until`).
 
 ---
 
-## 🚀 运行与配置指南
+## Architecture
 
-### 1. 导入数据库
-电脑上需要先启动 MySQL 服务，在终端进入项目根目录，运行建表脚本：
+The codebase follows a clean **Model–View–Controller (MVC)** layout with dedicated worker threads for frame acquisition and DNN inference:
+
+```text
+smart_monitor/
+├── main.cpp                      # Application entry point & externalized DB configuration loader
+├── smart_monitor.pro             # Qt qmake project configuration (C++17, configurable OPENCV_ROOT)
+├── config.example.ini            # Template for local MySQL credentials (copy to config.ini)
+├── model/                        # Data access, hardware capture, and inference workers
+│   ├── dbconn.*                  # MySQL connection wrapper with prepared statements & transactions
+│   ├── cameraworker.*            # OpenCV threaded video capture loop
+│   ├── detectionworker.*         # Background YOLO ONNX human detection worker
+│   ├── cameradevicemodel.*       # Camera & channel state persistence
+│   ├── recordingmodel.*          # Scheduled & event recording metadata + dual-table transactions
+│   ├── videomodel.*              # Playback & snapshot query model
+│   ├── logmodel.*                # User, system, and anomaly event log queries
+│   └── usermodel.*               # Authentication & lockout state model
+├── controller/                   # Business logic & signal orchestration
+│   ├── cameracontroller.*        # Frame routing, detection triggering, and overlay dispatch
+│   ├── recordingcontroller.*     # Normal/event recording lifecycle & burst capture scheduling
+│   ├── storagecontroller.*       # Periodic disk space monitoring & low-space alerting
+│   ├── videocontroller.*         # Playback filtering & snapshot-to-video seeking
+│   ├── logcontroller.*           # Audit log recording & paginated retrieval
+│   └── logincontroller.*         # Login/registration validation & permission switching
+├── view/                         # Qt Widgets UI & QSS-styled views
+│   ├── mainwindow.*              # Primary navigation shell & status bar
+│   ├── monitormainwindow.*       # 1/4-channel live monitoring view
+│   ├── normalvideoreviewwindow.* # Scheduled recording playback & playback capture
+│   ├── movingdetectvideoreviewwindow.* # Human-detection event video review
+│   ├── logreviewwindow.*         # Paginated log review & linked snapshot/video inspection
+│   ├── settingwindow.*           # Channel mapping, storage directories, and sampling settings
+│   └── loginwindow.*             # Login & registration dialog
+├── models/                       # Place local YOLO ONNX weights here (excluded from Git)
+├── sql/                          # MySQL schema initialization script & ER diagram
+├── styles/ & icons/              # QSS stylesheets & Qt resource bundles
+└── yolo_demo_test/               # Standalone OpenCV DNN YOLO inference test harness
+```
+
+### Database ER Diagram
+
+![Database ER Diagram](sql/smart_monitor.drawio.png)
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| **Language** | C++17 |
+| **GUI & Runtime** | Qt (Widgets, Multimedia, MultimediaWidgets, SQL, Core) |
+| **Computer Vision** | OpenCV 4.x (`core`, `imgproc`, `imgcodecs`, `videoio`, `highgui`, `dnn`) |
+| **AI Model** | YOLO exported to ONNX (`models/yolo26n.onnx`) |
+| **Database** | MySQL 8.0+ (with `CHECK` constraints, foreign keys, indexes, and transactions) |
+
+---
+
+## Getting Started
+
+### 1. Prerequisites
+
+- Qt 6 (or Qt 5.15+) with the **QMYSQL** SQL driver built/installed
+- OpenCV 4.x
+- MySQL 8.0+
+
+### 2. Initialize the Database
+
+Start your local MySQL service and run the schema script from the repository root:
+
 ```bash
 mysql -u root -p < sql/smart_monitor_database_sql.sql
 ```
-> 建表脚本会创建 `smart_monitor` 数据库及相关表（摄像头、通道、视频、图片、日志等）。
 
-### 2. 修改数据库密码
-打开 `main.cpp`，把里面的数据库密码改成你本地 MySQL 的密码：
-```cpp
-const QString user = "root";
-const QString password = "你的MySQL密码";
+This creates the `smart_monitor` database, tables (`camera`, `channel`, `user`, `video`, `picture`, `log`, `log_user`, `log_system`, `log_thing`), 4 default channels, and a local demo account.
+
+### 3. Configure Database Credentials
+
+Copy the template config file and fill in your local MySQL credentials (`config.ini` is git-ignored):
+
+```bash
+cp config.example.ini config.ini
 ```
 
-### 3. 配置 OpenCV 路径
-打开工程配置文件 `smart_monitor.pro`，确认其中的 OpenCV 路径与你电脑上的安装路径一致（默认配置为 macOS Homebrew 路径）：
-```qmake
-OPENCV_ROOT = /opt/homebrew/opt/opencv@4
+```ini
+[mysql]
+host=localhost
+port=3306
+user=root
+password=your_mysql_password_here
+database=smart_monitor
 ```
-*(如果是 Windows 或 Linux，修改为对应的 OpenCV 安装路径即可)*
 
-### 4. 编译与运行
-- 在 **Qt Creator** 中直接打开 `smart_monitor.pro`。
-- **重要**：在“项目” -> “运行设置”中，将**工作目录（Working Directory）**设置为本工程的根目录（否则可能找不到 `models/` 里的 AI 模型和样式表）。
-- 点击左下角“运行”按钮即可启动。
+Alternatively, credentials can be supplied via environment variables (which take precedence over `config.ini`):
+
+- `SMART_MONITOR_DB_HOST`
+- `SMART_MONITOR_DB_PORT`
+- `SMART_MONITOR_DB_USER`
+- `SMART_MONITOR_DB_PASSWORD`
+- `SMART_MONITOR_DB_NAME`
+
+### 4. Prepare the YOLO ONNX Model
+
+Large model weights are excluded from Git. Place `yolo26n.onnx` under `models/` (see [`models/README.md`](models/README.md) for export instructions).
+
+### 5. Build & Run
+
+- **OpenCV Path**: By default, `smart_monitor.pro` checks `OPENCV_ROOT` from qmake arguments or environment variables, falling back to `/opt/homebrew/opt/opencv@4` on macOS. On Linux/Windows, set `OPENCV_ROOT` accordingly (e.g., `qmake OPENCV_ROOT=/usr/local smart_monitor.pro`).
+- **Qt Creator**: Open `smart_monitor.pro`, set **Projects → Run → Working Directory** to the repository root so `config.ini` and `models/yolo26n.onnx` resolve properly, then build and run.
 
 ---
 
-## 📂 代码结构说明
+## Security Notes
 
-整个项目按照经典的 **MVC 模式** 进行划分，便于模块解耦和后续答辩讲解：
-
-```text
-├── model/                  # 【数据与硬件交互】
-│   ├── cameraworker.*      # 封装 OpenCV 摄像头底层采集（独立循环采帧）
-│   ├── usermodel.*         # 用户权限与数据模型
-│   └── dbconn.*            # 负责 MySQL 数据库连接与读写
-│
-├── controller/             # 【业务控制】
-│   ├── cameracontroller.*  # 负责接收图像帧，调用 YOLO 模型进行画框识别并传给界面
-│   └── logincontroller.*   # 负责用户登录逻辑控制
-│
-├── view/                   # 【界面展示】
-│   ├── mainwindow.*        # 软件主框架（左侧导航栏 + 页面切换）
-│   ├── monitormainwindow.* # 监控大屏（单/四画面、截屏）
-│   ├── normalvideoreviewwindow.*       # 普通录像回放界面
-│   ├── movingdetectvideoreviewwindow.* # 侦测事件录像界面
-│   ├── logreviewwindow.*   # 日志与抓拍照片查看界面
-│   ├── settingwindow.*     # 系统设置界面
-│   └── loginwindow.*       # 登录界面
-│
-├── yolo_demo_test/         # 独立测试 YOLO 人体检测效果的 Demo 代码
-├── models/                 # YOLO 的 ONNX 模型文件
-├── sql/                    # 数据库建表脚本与 ER 图
-└── styles/ / icons/        # 界面美化 QSS 样式表与图标素材
-```
-
----
+- All database queries use parameterized prepared statements (`QSqlQuery::prepare` + `bindValue`) via `DbConn::execPrepared`.
+- Database credentials are loaded externally from `config.ini` or environment variables and are never hardcoded in source control.
+- *Future Improvement*: User account storage in `UserModel` currently uses unsalted MD5 to stay compatible with the initial local schema; migrating to salted `SHA-256` or `Argon2` is recommended before any multi-user or networked deployment.
